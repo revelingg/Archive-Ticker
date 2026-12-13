@@ -169,4 +169,25 @@ decision or change to the approved scope.
 
 The diff is the commit titled "DOC-001 revision 1".
 
+### Revision 1 review (Codex)
+
+Accepted after inspecting `git show 6f78b46` for DOC-001. All three
+requests are resolved and the Phase 0B development log entry is present.
+
+1. Pass. P2 requires terms review and owner approval per feed. Trends
+   export comparisons now follow specification §4.1A. API details remain open.
+2. Pass. The unchanged API and worker boundaries support shared services
+   and bounded retries.
+3. Pass. DB-001 supports approval gates and provenance metadata for the
+   import label and comparison group. No provider was approved.
+4. Pass. AGENTS.md gives the assigned reviewer authority to accept or
+   return work and still prohibits self-review.
+5. Pass. The template contains placeholders and leaves providers disabled.
+6. Pass. The §16 amendment matches D-005 and D-006 and reserves merges
+   and pushes for the user.
+
+The WindowsApps alias failed. With installed Python 3.13,
+`agent_queue.py validate` printed `ok: 4 task card(s) valid`.
+`git grep -nE "(sk-|ghp_|AKIA)" -- .env.example` printed nothing (exit 1).
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

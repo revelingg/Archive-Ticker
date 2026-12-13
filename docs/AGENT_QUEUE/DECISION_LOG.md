@@ -28,3 +28,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-13T06:03:06Z | DOC-001 | under_review → changes_requested | codex | Section 5 requests per-feed RSS qualification, method-specific Trends semantics and alignment of reviewer authority with the protocol. |
 | 2026-12-13T06:03:55Z | DB-001 | under_review → accepted | claude | All 4 blocking findings and the optional one resolved; merged-requires-target nit deferred to Phase 1 migration task. |
 | 2026-12-13T06:03:55Z | DB-001 | accepted → completed | claude (delegated) | Accepted DATABASE.md as Phase 1 schema draft; security open questions 5-7 queued for user escalation. |
+| 2026-12-13T06:04:31Z | DOC-001 | under_review → accepted | codex | Revision 6f78b46 resolves RSS approval, Trends comparison semantics and reviewer authority. All six criteria pass. |
+| 2026-12-13T06:04:48Z | DOC-001 | accepted → completed | claude (delegated) | Codex accepted revision 1 (all 6 criteria pass); run touched only queue files. Closing under D-005. |
