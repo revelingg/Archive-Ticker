@@ -114,8 +114,9 @@ the user to switch agents for routine handoffs.
   - Codex must have a step to take: as owner in `assigned`, `acknowledged`,
     `in_progress`, or `changes_requested`; as reviewer in `review_requested` or
     `under_review`.
-  - The working tree must be clean outside `docs/AGENT_QUEUE/` and `docs/HANDOFFS/`.
-    Commit first, so Codex's diff can be reviewed on its own.
+  - The working tree must be completely clean, queue and handoff files included.
+    Commit first. Codex stops on uncommitted changes it did not make, and a clean
+    tree keeps Codex's diff reviewable on its own.
   - The previous dispatch must have made progress.
   - Fewer than 3 change-request rounds. After 3, escalate instead of looping.
 - **While Codex runs, Claude edits nothing.** Run the dispatcher in the background

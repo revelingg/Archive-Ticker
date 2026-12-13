@@ -95,8 +95,9 @@ add later sections below them.
     `CLAUDE.md`, `.gitignore`, `docs/AGENT_COORDINATION.md`, `docs/DECISIONS.md`,
     `docs/ROADMAP.md`, `docs/DEVELOPMENT_LOG.md`, and `docs/AGENT_QUEUE/README.md`.
     The README change keeps Codex's COORD-001 section and amends step 6.
-- **Diff (or how to view it):** `git show --stat HEAD` and `git show HEAD`, where HEAD is
-  the commit titled "COORD-002: ...".
+- **Diff (or how to view it):** `git diff 5dd31d0..HEAD`. It covers two commits:
+  `ef6b61c` (the main change) and a follow-up that fixes the dispatcher's printed
+  command.
 - **Commands actually run and their results:**
   - Throwaway repo (scratchpad): the helper was taken through a full lifecycle with
     delegated approvals, escalation, and de-escalation. These were all refused as

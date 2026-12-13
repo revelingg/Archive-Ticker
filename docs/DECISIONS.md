@@ -93,7 +93,7 @@ supersedes the old one rather than editing it.
 - **Decision:** Enable `dispatch_codex.py` for Claude only, with these rails:
   - `workspace-write` sandbox, so no network;
   - a fixed prompt in which only the validated task ID varies;
-  - a clean working tree required before dispatch;
+  - a clean working tree (queue files included) required before dispatch;
   - a no-progress guard and a cap of 3 change-request rounds;
   - every run logged on the card.
 - **Rejected:** `danger-full-access` and the bypass flags (unsafe); Codex → Claude

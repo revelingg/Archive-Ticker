@@ -11,7 +11,8 @@ Safety rails:
   `danger-full-access`, never the bypass flags, never `--trust`.
 - Refuses when Codex has nothing to do on the task, when the previous dispatch made no
   progress, after MAX_REVIEW_ROUNDS change-request rounds (escalate instead), or when
-  the working tree has uncommitted changes outside the queue/handoff folders.
+  the working tree has ANY uncommitted change. Codex is told to stop on changes it did
+  not make, so Claude commits (queue files included) before every dispatch.
 - Each run is logged on the card. Codex's final message and stderr are kept in
   `.agent-runs/` (gitignored).
 
@@ -35,7 +36,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import agent_queue as q  # noqa: E402
 
 MAX_REVIEW_ROUNDS = 3
-QUEUE_PATHS = ("docs/AGENT_QUEUE/", "docs/HANDOFFS/")
 OWNER_STATES = {"assigned", "acknowledged", "in_progress", "changes_requested"}
 REVIEWER_STATES = {"review_requested", "under_review"}
 
@@ -99,6 +99,9 @@ def main() -> None:
     ap.add_argument("--allow-dirty", action="store_true", help="dispatch despite uncommitted non-queue changes")
     ap.add_argument("--force", action="store_true", help="dispatch even though the last dispatch made no progress")
     a = ap.parse_args()
+    for stream in (sys.stdout, sys.stderr):  # Windows consoles default to cp1252
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
 
     path = q.card_path(a.id)
     meta, body = q.parse(path)
@@ -115,10 +118,10 @@ def main() -> None:
     rounds = sum(1 for e in entries if "-> changes_requested" in e)
     if rounds >= MAX_REVIEW_ROUNDS:
         q.die(f"{a.id}: {rounds} change-request rounds already. Escalate to the user instead of looping.")
-    dirty = [p for p in git_dirty() if not p.startswith(QUEUE_PATHS)]
+    dirty = git_dirty()
     if dirty and not a.allow_dirty:
-        q.die("uncommitted changes outside the queue (commit them first so Codex's diff is reviewable): "
-              + ", ".join(dirty[:8]))
+        q.die("working tree not clean: commit first (queue/handoff files included), because Codex stops "
+              "on changes it did not make: " + ", ".join(dirty[:8]))
 
     codex = find_codex()
     runs = q.ROOT / ".agent-runs"
