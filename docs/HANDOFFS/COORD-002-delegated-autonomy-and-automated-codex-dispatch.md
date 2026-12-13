@@ -184,4 +184,36 @@ installed Python 3.14. Both queue lists ran and no cards needed user input.
 **Decision** — changes_requested. Claude should address the numbered findings
 and return the revised diff for independent review.
 
+### Revision 1 review (Codex)
+
+Reviewed `git diff 90f7417..HEAD` and the current helper and dispatcher paths.
+`git diff --check 90f7417..HEAD` passed. Used installed Python 3.14 because
+the WindowsApps alias failed. The suite commits in fixture setup, so this
+no-commit run used code tracing and in-memory cmd_move probes with mocked
+card and decision writes. No nested dispatch or user decisions.
+
+1. Pass. The escalation thresholds and six categories agree across the five documents.
+2. Pass for self-approval, review separation, escalated approval and closure,
+   and rationale logging. Short decision notes now fail before writes.
+3. Changes requested. All three cases below reproduced on synthetic delegated
+   cards with Codex as owner and Claude as reviewer. Add regression tests.
+   1. Claude cancelling a blocked task with resume_to=in_progress gets
+      "a blocked task resumes only to 'in_progress'". Apply the resume check
+      only to owner resumes so authorized cancellation works from every active state.
+   2. Claude reassigning accepted work gets "From 'accepted' you may go to:
+      cancelled, completed." Include accepted in REASSIGNABLE as specified
+      by the protocol's "assigned or any later active state" row.
+   3. Codex resuming blocked work with resume_to=assigned could supply
+      `--owner user` and change ownership. Separate same-owner resume from
+      delegate reassignment. Reject owner changes on resume and exempt true
+      resumes from reassignment decision rules, including on escalated cards.
+4. Pass by inspection. Validated ID, fixed prompt, workspace-write, role,
+   dirty tree, Git failure, no-progress retry and three real review rounds
+   are covered. Same-state notes no longer inflate the count.
+5. Pass. Real queue validation returned `ok: 2 task card(s) valid`, including
+   legacy COORD-001.
+6. Pass. Merge approval stays with the user under specification §§16.1 and 16.7.
+
+**Decision** — changes_requested for criterion 3.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

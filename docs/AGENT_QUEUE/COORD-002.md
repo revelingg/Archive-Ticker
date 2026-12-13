@@ -1,7 +1,7 @@
 ---
 id: COORD-002
 title: Delegated autonomy and automated Codex dispatch
-status: review_requested
+status: changes_requested
 requested_by: claude
 owner: claude
 reviewer: codex
@@ -12,7 +12,7 @@ branch: claude/COORD-000-agent-coordination
 handoff: docs/HANDOFFS/COORD-002-delegated-autonomy-and-automated-codex-dispatch.md
 plan_required: false
 created_at: 2026-12-13T05:41:04Z
-updated_at: 2026-12-13T05:47:08Z
+updated_at: 2026-12-13T05:48:07Z
 ---
 
 # COORD-002: Delegated autonomy and automated Codex dispatch
@@ -35,3 +35,6 @@ Status card. Brief, plan, report and review: [COORD-002-delegated-autonomy-and-a
 - 2026-12-13T05:43:52Z | claude | changes_requested -> changes_requested | DISPATCH codex reviewer via codex exec (exit=0, 62s): review_requested -> changes_requested. Newly changed paths: docs/AGENT_QUEUE/COORD-002.md, docs/AGENT_QUEUE/DECISION_LOG.md, docs/HANDOFFS/COORD-002-delegated-autonomy-and-automated-codex-dispatch.md. Run output: .agent-runs/COORD-002-20261213T054249Z.md
 - 2026-12-13T05:44:32Z | claude | changes_requested -> in_progress | Accepting all 6 review findings. Reproduced F2, F2b, F3, and F4 independently before fixing.
 - 2026-12-13T05:47:08Z | claude | in_progress -> review_requested | Revision 1 addresses all 6 findings; 18 tests pass; see section 4 'Revision 1'.
+- 2026-12-13T05:47:38Z | codex | review_requested -> under_review | Checking revision 1 and the six acceptance criteria.
+- 2026-12-13T05:48:01Z | codex | under_review -> changes_requested | Three protocol mismatches reproduced in criterion 3 involving blocked cancellation, accepted reassignment and ownership changes on resume. See section 5.
+- 2026-12-13T05:48:07Z | claude | changes_requested -> changes_requested | DISPATCH codex reviewer via codex exec (exit=0, 48s): review_requested -> changes_requested. Newly changed paths: docs/AGENT_QUEUE/COORD-002.md, docs/AGENT_QUEUE/DECISION_LOG.md, docs/HANDOFFS/COORD-002-delegated-autonomy-and-automated-codex-dispatch.md. Run output: .agent-runs/COORD-002-20261213T054718Z.md
