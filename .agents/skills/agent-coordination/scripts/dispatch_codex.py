@@ -129,7 +129,7 @@ def main() -> None:
     prompt = PROMPT.format(id=a.id)
     cmd = [codex, "exec", "--sandbox", "workspace-write", "-C", str(q.ROOT), "-o", str(out_file), prompt]
     print(f"dispatch {a.id} as Codex {role} (status {status}); timeout {a.timeout_min} min")
-    print("  " + " ".join(cmd[:7]) + " -o <run file> <fixed prompt>")
+    print("  " + " ".join(cmd[:6]) + " -o <run file> <fixed prompt>")
     if a.dry_run:
         print("--- prompt ---\n" + prompt)
         return
