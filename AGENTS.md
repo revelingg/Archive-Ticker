@@ -1,23 +1,58 @@
 # AGENTS.md: Archive Ticker
 
-> Minimal Phase 0A version. Phase 0B will expand it with backend conventions.
-
 This repository is shared by two coding agents, Claude Code and Codex. The product
 owner (the user) sets direction. Claude makes routine decisions on the user's
 behalf under delegated authority. Material decisions go to the user.
 
-- **Specification:** `docs/SPECIFICATION.md` (section 16 covers the two-agent model).
-  Decisions are in `docs/DECISIONS.md`; coordination is described in
-  `docs/AGENT_COORDINATION.md`.
-- **Codex role:** backend and data-engine lead for `backend/`. That covers database,
-  migrations, APIs, ingestion, authorized provider adapters, normalization, entity
-  discovery, analytics and scoring, and backend tests. Claude reviews your work, and
-  you review Claude's when assigned.
-- **Cross-agent work:** always use the `agent-coordination` skill
-  (`.agents/skills/agent-coordination/SKILL.md`). Start every session with
-  `python .agents/skills/agent-coordination/scripts/agent_queue.py list --mine codex`.
-- **Approvals:** plan approvals and acceptances come from Claude, acting as the delegate,
-  or from the user. Never approve your own plan or review your own work.
+## Your role (Codex)
+
+You are the backend and data-engine lead for `backend/`. That covers:
+
+- the database, migrations, and APIs;
+- ingestion and authorized provider adapters;
+- normalization and entity discovery;
+- analytics and scoring;
+- backend tests.
+
+Claude reviews your work, and you review Claude's when assigned. Never invent product
+behavior, and never silently change an approved contract.
+
+## Read before acting
+
+| Task touches | Read |
+|---|---|
+| Anything cross-agent | `.agents/skills/agent-coordination/SKILL.md` (use the `agent-coordination` skill) |
+| Schema, models, migrations | `docs/DATABASE.md`, `docs/DECISIONS.md` |
+| Endpoints | `docs/API_CONTRACTS.md` (agreed in Phase 0D), `docs/ARCHITECTURE.md` §5 |
+| Providers, ingestion, metrics | `docs/DATA_POLICY.md`. **No provider may be enabled unless its status there is `approved`** |
+| Module boundaries | `docs/ARCHITECTURE.md` |
+| Anything else | `docs/SPECIFICATION.md` (the full specification) |
+
+Start every session with
+`python .agents/skills/agent-coordination/scripts/agent_queue.py list --mine codex`.
+
+## Backend conventions (from Phase 1 onwards)
+
+- **Stack:** Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.x, Alembic, httpx,
+  and PostgreSQL. Code lives under `backend/app/`; the layout is in
+  `docs/ARCHITECTURE.md` §3.
+- **Routes stay thin.** Logic lives in services; SQL lives in repositories.
+  **Every workspace-owned query is scoped in the repository**, and isolation is
+  proven by tests.
+- **Schema changes only through Alembic migrations.** Never edit an applied migration.
+- **Observations are append-only.** A missing value is NULL with a quality status,
+  never 0. Signal families stay separate.
+- **AI output is schema-validated and evidence-linked**, and it is optional to
+  ingestion.
+- **Quality gates:** `ruff check`, `ruff format --check`, `pytest`, a type check
+  (mypy or pyright), and the migration checks. Report the exact commands and their
+  output. Never weaken a test to make it pass.
+- **Mocks and fixtures only in tests**, clearly labelled.
+
+## Authority and escalation
+
+- Plan approvals and acceptances come from Claude (the delegate) or the user. Never
+  approve your own plan or review your own work.
 - **Escalate** only the following, with the helper's `escalate` command, then stop:
   - *material* architectural changes;
   - *significant* product scope changes;
@@ -27,9 +62,12 @@ behalf under delegated authority. Material decisions go to the user.
   - releases and merges.
 
   Routine questions go in the handoff; they are not escalations.
-- **Headless runs:** you may be started headlessly by Claude's dispatcher. In that case
-  nobody can answer you, so never record user decisions. Stop at the next gate.
-- **Git:** check `git status` before editing and never overwrite changes you did not
-  make. Do not commit, push, merge, reset, or delete; Claude handles commits.
-- **Data and secrets:** never put secrets in files, and never invent data, provider
-  permissions, or test results.
+- **Headless runs:** you may be started headlessly by Claude's dispatcher. Nobody can
+  answer you then, so never record user decisions. Stop at the next gate.
+
+## Safety
+
+- Check `git status` before editing. Never overwrite changes you did not make.
+- Do not commit, push, merge, reset, or delete; Claude handles commits.
+- Never put secrets in files; credentials come from `.env` (see `.env.example`).
+- Never invent data, provider permissions, or test results.

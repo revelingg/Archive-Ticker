@@ -1794,6 +1794,16 @@ external services are not configured.
 
 # 16. Two-agent development model: Claude Code + Codex
 
+> **Amendment (2026-12-13, decisions D-005 and D-006):** the owner has delegated
+> routine project decisions to Claude: task approval and assignment, plan approval,
+> review outcomes, and closure, each with a logged rationale in
+> `docs/AGENT_QUEUE/DECISION_LOG.md`. Claude may dispatch Codex headlessly. Where this
+> section says the user approves plans or reviews intermediate steps, Claude now
+> decides as the delegate. The user still decides material architecture, significant
+> scope, financial commitments, destructive operations, security-sensitive matters
+> (including provider access), and **releases, including merges into `main` and
+> pushes**. The operational protocol is `docs/AGENT_COORDINATION.md`.
+
 This project uses two coding agents with deliberately different primary
 responsibilities. The user is the product owner and final decision-maker.
 The agents must collaborate through written specifications, stable

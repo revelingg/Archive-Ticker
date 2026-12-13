@@ -1,6 +1,376 @@
-# Database
+# Archive Ticker database
 
-> **Status: placeholder.** To be written in Phase 0B/0C. Until then, the
-> source of truth is [SPECIFICATION.md](SPECIFICATION.md) §7, §24.19.
+Phase 0B draft for review. [Specification](SPECIFICATION.md) §§7, 8.1 and
+24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
+and Alembic for migrations. Use `archive_ticker` for the database identifier
+([D-003](DECISIONS.md)). This document describes intended storage only.
 
-Entities, relationships, constraints, indexes, and migration rules. Codex drafts; Claude reviews.
+## Principles and scope
+
+Preserve raw signals before scoring. Append observations and trace every claim
+to its source, time, method and limitations. Keep missingness explicit and
+private research workspace-bound even for a single user (§§1.2, 2.1–2.2,
+6.1, 13, 24.4, 25). No provider access or redistribution is assumed.
+
+**Proposed (Codex)** — The inventory below doubles as the column reference.
+Each heading gives the table's scope and each opening sentence its purpose.
+
+- **Global** covers shared catalog definitions and system registries. Accounts
+  and provider settings remain restricted. Tracking a shared item is private.
+- **Workspace** requires a workspace key or inherits one through the named parent.
+- **Mixed** uses nullable `workspace_id`. NULL identifies explicitly shared
+  catalog, permitted evidence or shared analysis, or a system-level run.
+  Missing request context must never select shared scope by default.
+
+Authorize every workspace operation and test isolation (§§7.2, 13, 24.4).
+**Proposed (Codex)** — Resolve membership and role server-side. Scope repository
+reads, writes, joins, exports, background jobs and aggregates to the authorized
+workspace. In a transaction, validate every parent and evidence link against
+that scope or an explicitly permitted shared record. Shared rows cannot depend
+on private inputs. Test with two workspaces using identical names, guessed IDs,
+cross-workspace inserts, indirect joins and counts. Verify denied writes leave
+no side effects. Enforcement mechanisms remain open.
+
+## Inventory and column reference
+
+§§7.1–7.2 require UUID primary keys, UTC timestamps, scoped unique canonical
+slugs and indexes on foreign keys, measurement and collection times, normalized
+keywords and dashboard filters. §24.19 also calls for scoped alias uniqueness.
+Keep common filters relational and reserve JSONB for variable metadata.
+
+**Proposed (Codex)** — All inferred details below, including scope assignments,
+types, nullability, constraints, indexes and deletion rules, are proposals.
+Each table includes `id uuid PRIMARY KEY` in addition to the listed fields.
+
+- Bare fields are PostgreSQL `text`. A suffix after a colon gives another
+  PostgreSQL type. `?` means nullable, otherwise NOT NULL. Use UTC `timestamptz`.
+- `field->table` is a UUID FK to that table's id with **ON DELETE RESTRICT**
+  throughout. Index each FK and each measured_at and collected_at. Archive
+  referenced parents where appropriate. Policy-driven erasure needs a separate
+  reviewed process.
+- U denotes additional uniqueness, I an additional index, C a check. Omitted
+  entries mean no additional rule. Treat NULLs as equal in U keys including
+  shared scope (equivalent partial unique indexes where needed).
+- JSON fields ending in `_json` have type `jsonb`. Use typed columns for
+  frequently queried attributes. Validate variable payloads before persistence.
+
+### Identity and workspaces
+
+#### users — Global
+Account identity for membership across workspaces.
+
+**Proposed (Codex)** · `email, password_hash?, external_auth_subject?, created_at:timestamptz, updated_at:timestamptz, is_active:boolean`
+
+U(email). §7.1 gives alternative authentication fields. Their presence and
+requiredness depend on the pending authentication decision. Never store plaintext passwords.
+
+#### workspaces — Workspace
+Root of a private research area, scoped by its own id.
+
+**Proposed (Codex)** · `name, owner_user_id->users, created_at:timestamptz, updated_at:timestamptz`
+
+I(owner_user_id, name). Keep ownership and membership consistent in one transaction.
+
+#### workspace_members — Workspace
+Connects an account to its workspace role.
+
+**Proposed (Codex)** · `workspace_id->workspaces, user_id->users, role, created_at:timestamptz`
+
+U(workspace_id, user_id). C role in owner, member (§24.4).
+
+### Catalog and knowledge graph
+
+#### designers — Global
+Canonical designer or brand profile.
+
+**Proposed (Codex)** · `canonical_name, slug, origin_country?, description?, status, created_at:timestamptz, updated_at:timestamptz`
+
+U(slug). C status in active, archived, pending. I(status, canonical_name).
+
+#### designer_aliases — Global
+Alternate names with verification and optional shared evidence.
+
+**Proposed (Codex)** · `designer_id->designers, alias, normalized_alias, verification_status, source_record_id?->source_records`
+
+U(designer_id, normalized_alias). I(normalized_alias). Review ambiguous matches.
+
+#### entities — Mixed
+Catalog nodes for collections, garments, models, people and other fashion concepts.
+
+**Proposed (Codex)** · `workspace_id?->workspaces, canonical_name, slug, entity_type, category?, description?, status, created_at:timestamptz, updated_at:timestamptz`
+
+U(workspace_id, slug). I(workspace_id, entity_type, status).
+
+#### entity_relationships — Mixed
+Directed claims between two catalog nodes.
+
+**Proposed (Codex)** · `workspace_id?->workspaces, source_entity_id->entities, target_entity_id->entities, relationship_type, confidence:numeric, evidence_reference?->source_records`
+
+I(workspace_id, source_entity_id, relationship_type). C source and target differ.
+
+#### keywords — Workspace
+Tracked terms with normalized spellings and discovery origin.
+
+**Proposed (Codex)** · `workspace_id->workspaces, keyword, normalized_keyword, language, status, discovery_method, created_by_user_id?->users, created_at:timestamptz, updated_at:timestamptz`
+
+U(workspace_id, normalized_keyword, language). I(normalized_keyword).
+I(workspace_id, status). C status in active, paused, archived.
+C discovery_method in manual, search_suggestion, AI, source_mention, import.
+
+#### keyword_entity_links — Workspace
+Maps a keyword to a visible entity within the keyword's workspace.
+
+**Proposed (Codex)** · `keyword_id->keywords, entity_id->entities, relationship_type, confidence:numeric, verified_at?:timestamptz`
+
+U(keyword_id, entity_id, relationship_type).
+
+### Sources and evidence
+
+#### data_sources — Global
+Provider registry with policy review state separate from operational enablement.
+
+**Proposed (Codex)** · `name, provider_type, documentation_url, approval_status, enabled:boolean, configuration_json, created_at:timestamptz, updated_at:timestamptz`
+
+C approval_status in pending, approved, denied, revoked. Default pending and
+disabled. C enabled implies approved. I(approval_status, enabled). Require a
+policy record and check the specific method, workspace and intended use before
+collection. No credentials in configuration.
+
+#### source_records — Mixed
+Permitted item metadata or restricted reference for a provider response.
+
+**Proposed (Codex)** · `workspace_id?->workspaces, data_source_id->data_sources, ingestion_run_id->ingestion_runs, external_id?, canonical_url?, published_at?:timestamptz, collected_at:timestamptz, content_hash?, dedup_key, title?, text_excerpt?, language?, raw_metadata_json, processing_status, created_at:timestamptz`
+
+U(workspace_id, data_source_id, external_id) for present IDs.
+U(workspace_id, data_source_id, dedup_key). C nonempty dedup_key.
+Use a stable provider ID first, otherwise a documented canonical URL or hash
+key (§24.8). Reject items without a reliable key. Keep the original capture
+and link subsequent measurements to the same identity.
+
+#### source_mentions — Mixed
+Evidence of a term or entity match within a permitted record.
+
+**Proposed (Codex)** · `workspace_id?->workspaces, source_record_id->source_records, entity_id?->entities, keyword_id?->keywords, mention_text, mention_type, classification_confidence:numeric, evidence_start?:integer, evidence_end?:integer, created_at:timestamptz`
+
+C offsets both absent or both present with 0 ≤ start < end. Retain spans and
+text only where permitted. I(workspace_id, mention_type).
+
+### Measurements and scores
+
+#### observations — Mixed
+Immutable measurement of a subject for one source, metric and time.
+
+**Proposed (Codex)** · `workspace_id?->workspaces, entity_id?->entities, keyword_id?->keywords, data_source_id->data_sources, source_record_id?->source_records, ingestion_run_id->ingestion_runs, metric_name, metric_value?:numeric, metric_unit, measured_at:timestamptz, collected_at:timestamptz, time_window_start?:timestamptz, time_window_end?:timestamptz, geography?, language?, methodology_version, is_derived:boolean, quality_status, metadata_json, collection_key, revision:integer, supersedes_id?->observations, created_at:timestamptz`
+
+C at least one subject. C window bounds both absent for snapshots or both
+present with start < end. C revision ≥ 0. U(supersedes_id) for non-NULL links.
+See History for the full retry key. I(workspace_id, entity_id, metric_name,
+measured_at) and the equivalent for keyword_id. I(data_source_id, collected_at).
+
+#### trend_scores — Mixed
+Versioned analytical estimate with component breakdown and confidence.
+
+**Proposed (Codex)** · `workspace_id?->workspaces, entity_id?->entities, keyword_id?->keywords, calculated_at:timestamptz, velocity_score?:numeric, confidence_score?:numeric, trend_label, component_scores_json, missing_signals_json, score_version, explanation_summary?`
+
+C at least one subject. I(workspace_id, entity_id, calculated_at) and the
+equivalent for keyword_id. Append recalculations with input observation IDs,
+baselines and actual weights in component metadata. Record unavailable
+components and reweight available ones (§§6.2–6.4). Keep confidence separate
+and use the insufficient-data label when calculation is unsupported.
+
+### Discovery
+
+#### keyword_discoveries — Workspace
+Candidate terms awaiting evidence-based review.
+
+**Proposed (Codex)** · `workspace_id->workspaces, candidate_text, normalized_candidate, candidate_type, related_entity_id?->entities, source_record_id?->source_records, evidence_count:integer, confidence:numeric, status, discovery_reason, created_at:timestamptz, reviewed_at?:timestamptz, reviewed_by_user_id?->users`
+
+C evidence_count ≥ 0. I(workspace_id, status, created_at).
+I(workspace_id, normalized_candidate).
+
+### Monitoring
+
+#### watchlists — Workspace
+Named collections of tracked subjects.
+
+**Proposed (Codex)** · `workspace_id->workspaces, name, created_at:timestamptz`
+
+I(workspace_id, name).
+
+#### watchlist_items — Workspace
+One tracked subject in the parent watchlist's workspace.
+
+**Proposed (Codex)** · `watchlist_id->watchlists, entity_id?->entities, keyword_id?->keywords, created_at:timestamptz`
+
+C exactly one subject. U(watchlist_id, entity_id, keyword_id).
+
+#### alerts — Workspace
+Configured trigger rules for tracked subjects.
+
+**Proposed (Codex)** · `workspace_id->workspaces, entity_id?->entities, keyword_id?->keywords, alert_type, threshold_json, enabled:boolean, last_triggered_at?:timestamptz, created_at:timestamptz`
+
+C exactly one subject. I(workspace_id, enabled, alert_type).
+
+#### alert_events — Workspace
+Trigger and delivery history inherited from the parent alert.
+
+**Proposed (Codex)** · `alert_id->alerts, triggered_at:timestamptz, observed_value:numeric, message, delivery_status`
+
+I(alert_id, triggered_at). I(delivery_status, triggered_at).
+
+### Operations
+
+#### ingestion_runs — Mixed
+Execution history for system and workspace collections.
+
+**Proposed (Codex)** · `workspace_id?->workspaces, data_source_id->data_sources, started_at:timestamptz, finished_at?:timestamptz, status, records_seen:bigint, records_inserted:bigint, records_skipped:bigint, error_summary?, cost_estimate?:numeric, request_json, warnings_json`
+
+I(data_source_id, status, started_at). C counts and known cost nonnegative,
+finish ≥ start when present. C status in queued, running, succeeded,
+partially_succeeded, failed, cancelled, skipped (§24.6). Use started_at for
+job initiation including queueing. Record requested scope and window. Preserve
+valid batches on partial success, flag incomplete coverage and record sanitized
+warnings. Record failure with finish time and safe error summary even when no
+observations were written. Counts describe processing, never signal values.
+
+#### audit_events — Workspace
+History of significant user and administrative actions.
+
+**Proposed (Codex)** · `workspace_id->workspaces, actor_user_id?->users, action, object_type, object_id:uuid, created_at:timestamptz, metadata_json`
+
+I(workspace_id, object_type, object_id, created_at). Polymorphic object_id
+has no FK so history survives object removal. Validate target scope on write.
+
+## Core relationships
+
+**Proposed (Codex)** — Selected foreign keys. Optional subject links are
+shown independently. The table checks above apply to their combinations.
+
+```mermaid
+erDiagram
+    users ||--o{ workspaces : owns
+    users ||--o{ workspace_members : joins
+    workspaces ||--o{ workspace_members : includes
+    designers ||--o{ designer_aliases : has
+    workspaces |o--o{ entities : scopes
+    workspaces ||--o{ keywords : tracks
+    keywords ||--o{ keyword_entity_links : maps
+    entities ||--o{ keyword_entity_links : matches
+    data_sources ||--o{ ingestion_runs : supplies
+    ingestion_runs ||--o{ source_records : captures
+    source_records ||--o{ source_mentions : contains
+    data_sources ||--o{ observations : supplies
+    source_records |o--o{ observations : supports
+    ingestion_runs ||--o{ observations : collects
+    entities |o--o{ observations : subject
+    keywords |o--o{ observations : subject
+    entities |o--o{ trend_scores : scored
+    keywords |o--o{ trend_scores : scored
+    workspaces ||--o{ watchlists : contains
+    watchlists ||--o{ watchlist_items : includes
+    workspaces ||--o{ alerts : configures
+    alerts ||--o{ alert_events : triggers
+```
+
+## History and measurement semantics
+
+- **Time** (§§7.1, 24.7–8, 24.12). Source publication or event time is
+  `published_at` when known. Leave it NULL when unavailable. The brief's
+  `observed_at` means `measured_at`, the instant represented by the metric.
+  `collected_at` records when the system obtained it. A later collection
+  can describe an earlier period. Preserve relevant original time zones
+  alongside UTC. **Proposed (Codex)** — Use half-open windows [start, end)
+  and their end as measured_at for period aggregates.
+- **Units** (§§6.1, 24.12, 25). Define each metric and its unit, source,
+  window and methodology independently. **Proposed (Codex)** — Store
+  search_interest (index points), search_count (queries), discussion_posts
+  (posts), discussion_comments (comments), video_views (views), likes,
+  shares, saves and editorial_mentions (respective counts), active_listings
+  (listings), completed_sales (transactions), median_asking_price and
+  median_sold_price (currency code per item) separately. Only valid completed
+  transactions support sold metrics. Compare like units and windows.
+- **Evidence** (§§24.7–8, 24.12). Preserve permitted original values alongside
+  normalized ones. **Proposed (Codex)** — Keep original value and unit, query
+  scope, parsing and matching versions, limitations, quality flags and all
+  contributing evidence IDs in metadata. Validate those IDs for existence and
+  scope. Use source_record_id for a single record. For an aggregate without
+  item records retain a permitted response reference and run provenance.
+  Require source and run consistency. Reject or quarantine invalid timestamps,
+  unsupported units, impossible values and malformed input.
+- **Gaps** (§25). Zero requires a measured zero. **Proposed (Codex)** —
+  Use NULL with unknown, unavailable or insufficient quality_status for a
+  known gap. Use measured for valid numbers. Flag stale or partial values
+  without replacing them. For a wholly failed collection explain absence
+  through run history. Never synthesize a measurement timestamp.
+- **Fixtures** (§§7.2, 25). Use isolated, explicitly labelled synthetic test
+  fixtures without production data or secrets. Label seed catalog data and
+  document its origin separately. Never present fixtures or seeds as live
+  evidence.
+
+### History
+
+Observations are append-only (§§7.1, 24.8, 24.12). Never update an earlier
+value to reflect a retry, correction or fresh collection.
+
+**Proposed (Codex)** — Enforce uniqueness over
+`(workspace_id, data_source_id, entity_id, keyword_id, source_record_id,
+metric_name, metric_unit, geography, language, measured_at, time_window_start,
+time_window_end, methodology_version, collection_key, revision)` with equal
+NULLs. Use a stable collection_key identifying the logical collection and
+query scope across attempts, independent of run ID and arrival time.
+
+1. Retry the same delivery with the original key and revision. Ignore an
+   identical conflict. Quarantine differing content for review.
+2. A deliberate fresh collection gets a new key even for the same period.
+   Keep both snapshots. Select one applicable snapshot per logical measurement
+   for scoring to avoid double counting.
+3. Start at revision zero. For a correction append the next revision with
+   the same collection key, supersedes_id pointing to the prior head and an
+   audit event explaining the change. Validate scope and chain in one
+   transaction. Exclude superseded rows from current results and preserve
+   them for historical reconstruction.
+
+## Privacy and retention
+
+§§13, 24.4 and 24.7 require minimization. Account emails, identifiers, audit
+actors and source authors or handles can be personal data. Retain author or
+channel identifiers only when necessary and permitted. Treat source content
+as untrusted. Prefer permitted metadata, links and short excerpts. Raw payload
+retention, attribution, deletion and redistribution depend on each provider's
+terms and docs/DATA_POLICY.md. Do not collect private or restricted content.
+Keep credentials outside ordinary tables and redact sensitive logs. Maintain
+a per-provider retention and deletion process covering unavailable records
+and dependent evidence. Append-only analytics cannot override required erasure.
+
+## Migrations
+
+Use version-controlled Alembic migrations for every schema change (§§7.2,
+24.19). Never edit an applied migration. Issue a new revision and separate
+data migrations from schema changes.
+
+**Proposed (Codex)** — Name revisions `<revision>_<snake_case_action>.py`
+and constraints/indexes with pk, fk, uq, ck or ix prefixes plus table and
+descriptive columns. Review generated operations manually. Test fresh builds,
+upgrades, repeatable backfills, uniqueness and isolation on fixtures. Document
+rollback or forward recovery and obtain independent review before acceptance.
+Escalate destructive changes and releases before execution (D-005).
+
+## Open questions
+
+1. **Routine** — Confirm the proposed retry key, correction chain, period
+   convention and snapshot selection. Escalate any isolation change.
+2. **Routine** — How should designers map to graph entities and private
+   tracking lists when §7.1 provides no direct designer-to-entity link?
+3. **Routine** — Should multi-record evidence, original payload versions and
+   score inputs use dedicated link tables for referential integrity? §7.1
+   provides only one source_record_id per observation.
+4. **Routine** — Confirm subject combinations, confidence ranges, structured
+   metric support, nullable gap values and the proposed JSONB exceptions for
+   variable application metadata under §§7.2 and 24.19.
+5. **Escalation (security)** — Which authentication approach and identity
+   fields are authorized? How should membership and ownership be enforced?
+6. **Escalation (security)** — Which evidence and derived results may be shared,
+   how should isolation be enforced across mixed scopes, and where should
+   system-wide audit events live?
+7. **Escalation (security)** — Which collection methods, retained fields,
+   deletion procedures and redistribution rights are permitted per provider?

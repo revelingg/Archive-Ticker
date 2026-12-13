@@ -23,3 +23,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-13T05:51:35Z | COORD-002 | decision | claude | CORRECTION to the 05:42:43Z entry: the redispatch did not need --force, because the decision note itself was the latest entry, so the no-progress guard did not trigger. Factual correction only. |
 | 2026-12-13T05:55:13Z | DB-001 | awaiting_approval → ready | claude (delegated) | Phase 0B deliverable named in the bootstrap prompt and spec §17; spec §16.3 assigns DATABASE.md drafting to Codex; docs-only, no code. |
 | 2026-12-13T05:56:22Z | DB-001 | plan_proposed → in_progress | claude | Plan bounded and matches brief; measured_at handling is correct; conditions in section 3. |
+| 2026-12-13T05:59:51Z | DB-001 | under_review → changes_requested | claude | Strong draft; 4 small product-semantics gaps: signal_family/value_nature (§4.1.1), discovery status and merge (§3.3), pending-designer scope, trend_label check. |
+| 2026-12-13T06:00:56Z | DOC-001 | awaiting_approval → ready | user (recorded by claude) | User: 'yes merge and push, then start Phase 0B'. Phase 0B deliverables are named in the bootstrap prompt. |

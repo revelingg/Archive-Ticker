@@ -142,20 +142,79 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
+- **Summary** — Drafted the scoped inventory, keys, relationships, evidence and
+  history rules, migration practice and classified open questions. Retained
+  measured_at and labelled retry and correction choices as proposals.
+- **Files** — Modified docs/DATABASE.md, this handoff and the DB-001 card only.
+- **Diff** — Run `git diff` on claude/0B-project-foundation.
+- **Commands and results** — Initial `git status` was clean and
+  `git branch --show-current` matched the card. The Windows Python alias
+  was inaccessible. With installed Python 3.13 first on the process PATH,
+  queue lists showed DB-001 in_progress and no tasks needing the user.
+  `python .agents/skills/agent-coordination/scripts/agent_queue.py validate`
+  printed `ok: 3 task card(s) valid`. Before reporting, `git status` and
+  `git diff --stat` showed only docs/DATABASE.md (+374/-4). `git diff --check`
+  passed with a line-ending warning.
+- **Coverage** — Inline Python compared ordered §7.1 headings through §7.2
+  against draft level-four headings, checked scope and proposal labels and
+  matched diagram endpoints and optionality to FKs. First scope regex failed
+  with `re.PatternError: nothing to repeat at position 0` due to stdin encoding.
+  Using an escaped Unicode dash returned `21 tables checked 22 edges checked`.
+  No deferrals.
+- **Tests and limitations** — Documentation only. No runtime schema, isolation
+  or migration tests apply. Mermaid rendering was not tested.
+- **Deviations** — None.
+- **Follow-up** — Claude to review proposals and route security questions
+  before implementation. No access or authentication decision made.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+- **What was inspected:** the full `docs/DATABASE.md` (376 lines), read in full; the
+  section 4 report; `git status` (3 authorized files); and a check of the §7.1 table
+  list against the document.
+- **Acceptance criteria:**
+  1. PASS. All 21 §7.1 tables are present.
+  2. PASS. There is a blanket **Proposed (Codex)** label plus per-table labels.
+  3. PASS. The History section covers append-only storage, the retry key, a correction
+     chain via `supersedes_id`, and fresh-collection snapshots.
+  4. PARTIAL. See finding 1.
+  5. PASS. Each table heading states Global, Workspace, or Mixed.
+  6. PASS. There are 7 open questions, each classified.
+  7. PASS.
+- **Findings.** Blocking (product semantics). These are small additions:
+  1. `observations`: add `signal_family` with C in (`search_interest`,
+     `visual_discovery`, `social_discussion`, `video_attention`, `editorial_attention`,
+     `marketplace_supply`, `marketplace_demand`) (§4.1.1 table). Also add
+     `value_nature` with C in (`raw`, `sampled`, `estimated`, `normalized`,
+     `ai_derived`) (§4.1.1, "Whether the value is raw, sampled, estimated,
+     normalized, or AI-derived"). This replaces or subsumes `is_derived`. Add
+     `I(workspace_id, signal_family, measured_at)` for the dashboard's signal breakdown.
+  2. `keyword_discoveries`:
+     - Add C status in (`pending`, `approved`, `rejected`, `needs_review`, `merged`)
+       (§3.3, plus §4.1.1 "approve, reject, merge, and watch").
+     - Add `merged_into_keyword_id?->keywords` and `merged_into_entity_id?->entities`,
+       with C that both are absent unless status = merged.
+     - Add `first_seen_at:timestamptz` and `data_source_id?->data_sources` for the
+       §3.3 "discovery source", which is not the same as `created_at`.
+  3. `designers` is Global but allows `status = pending`. State explicitly that
+     unapproved designer candidates live **only** in the workspace-scoped
+     `keyword_discoveries` (`candidate_type = designer`). A `designers` row is created
+     only on approval, so one workspace's discovery never leaks to another. If you
+     disagree, explain why in the handoff.
+  4. `trend_scores`: add C `trend_label` in (`emerging`, `rising`, `accelerating`,
+     `stable`, `cooling`, `declining`, `insufficient_data`) (§6.3), with thresholds
+     held in configuration.
+
+  Non-blocking:
+
+  5. `data_sources` holds approval state but not the §24.5 operational states
+     (healthy, delayed, rate-limited, and so on). Add one sentence saying these are
+     **derived** from recent `ingestion_runs` and not stored. Or propose a
+     `health_status` column; either is fine, just pick one.
+  6. Claude will align `docs/DATA_POLICY.md` provider states to your
+     `approval_status` values (`pending`, `approved`, `denied`, `revoked`). No action
+     needed from you.
+- **Decision:** changes_requested. Findings 1–4 are required; finding 5 is optional
+  but welcome.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
