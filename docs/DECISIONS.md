@@ -73,8 +73,9 @@ supersedes the old one rather than editing it.
   - These are escalated to the user: material architectural changes, significant scope
     changes, financial commitments, destructive operations, security-sensitive
     decisions (including credentials and provider access rights), and releases.
-    Pushing to the public remote counts as publishing, so it is escalated too, batched
-    per milestone.
+    Merges into `main` and pushes to the public remote are escalated, batched per
+    milestone. Specification §16.1/16.7 reserve merge approval for the user, and the
+    delegation did not name merges. Codex's COORD-002 review flagged this.
   - No agent approves its own plan or reviews its own work.
 - **Consequences:** The user steps in only for escalations and their periodic review of
   the decision log. The helper enforces the authority rules. On an escalated card,

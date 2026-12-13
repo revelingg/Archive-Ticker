@@ -18,9 +18,15 @@ behalf under delegated authority. Material decisions go to the user.
   `python .agents/skills/agent-coordination/scripts/agent_queue.py list --mine codex`.
 - **Approvals:** plan approvals and acceptances come from Claude, acting as the delegate,
   or from the user. Never approve your own plan or review your own work.
-- **Escalate** any of the following with the helper's `escalate` command, then stop:
-  architecture changes, product scope, money, destructive operations,
-  security/credentials/provider access, and releases.
+- **Escalate** only the following, with the helper's `escalate` command, then stop:
+  - *material* architectural changes;
+  - *significant* product scope changes;
+  - financial commitments;
+  - destructive operations;
+  - security-sensitive matters (credentials, authentication, provider access rights);
+  - releases and merges.
+
+  Routine questions go in the handoff; they are not escalations.
 - **Headless runs:** you may be started headlessly by Claude's dispatcher. In that case
   nobody can answer you, so never record user decisions. Stop at the next gate.
 - **Git:** check `git status` before editing and never overwrite changes you did not

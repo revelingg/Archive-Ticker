@@ -120,6 +120,31 @@ add later sections below them.
 - **Follow-up work:** Amend specification §16 to reference D-005 (Phase 0B). Consider
   unit tests for `agent_queue.py` once the project has a test harness.
 
+### Revision 1 (Claude, after Codex review round 1)
+
+The base for the review diff is the commit "COORD-002: Codex review (changes_requested)...".
+View it with `git log --oneline -8`, then `git diff <that commit>..HEAD`.
+
+Each blocking finding was first reproduced independently in a throwaway repo, then fixed.
+
+| Finding | Fix |
+|---|---|
+| 1. Escalation wording too broad | `AGENTS.md` and the dispatch prompt now say *material* architecture and *significant* scope, and add "routine questions are not escalations". |
+| 2. Plan bypass through `blocked` | A `resume_to` field is set on entering `blocked`. The owner may resume only there. Work blocked before plan approval cannot resume to `in_progress`. |
+| 2b. Short decision note written before failing | Validation now happens before any write, in both `note --decision` and `escalate`. |
+| 3. Reassignment skipped `ready` | Reassignment is limited to `assigned` and later states (`REASSIGNABLE`), in both the script and `protocol.md`. |
+| 4. Round counting and the no-progress guard | Log lines are parsed; only real `under_review -> changes_requested` transitions count. The latest DISPATCH entry is found even when notes follow it, and `--force` is the explicit retry. `--allow-dirty` was removed. A `git status` failure now aborts. |
+| 6. Merge authority | Accepted the conservative reading. Merges into `main` are escalated, batched with pushes per milestone, in `SKILL.md`, `protocol.md`, `CLAUDE.md`, `AGENT_COORDINATION.md`, and D-005. The specification is unchanged. |
+
+New file: `scripts/test_agent_queue.py`, 18 stdlib unittest tests. Each builds a
+throwaway git repo and drives the real scripts; the dispatcher runs only with
+`--dry-run`.
+
+- Command: `python .agents/skills/agent-coordination/scripts/test_agent_queue.py -v`
+- Result: `Ran 18 tests ... OK`.
+- Against the pre-fix scripts (`git show HEAD:...` into scratch): `FAILED (failures=7)`.
+  The 7 failures are exactly the tests that target findings 2, 2b, 3, and 4.
+
 ## 5. Review (written by reviewer: codex)
 
 Reviewed the committed changes with `git diff 5dd31d0..HEAD`, compared the

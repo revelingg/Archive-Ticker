@@ -15,8 +15,7 @@ user reviews those decisions afterwards in `docs/AGENT_QUEUE/DECISION_LOG.md`.
 - Closing, cancelling, reassigning, or reopening tasks.
 - Splitting or sequencing work.
 - Dispatching Codex runs.
-- Committing on task branches, and merging accepted work into the local `main`
-  branch without rewriting history.
+- Committing on task branches.
 
 **Always escalated to the user.** Set `decision_level: user` with the helper's
 `escalate` command, then stop and ask. These are:
@@ -38,8 +37,9 @@ user reviews those decisions afterwards in `docs/AGENT_QUEUE/DECISION_LOG.md`.
    - Personal data.
    - Data-provider access rights. Enabling any provider or collection method counts
      here.
-6. **Releases and publishing.** Deploying, and pushing to the public GitHub remote.
-   Claude batches pushes into one request per milestone.
+6. **Releases and publishing.** Merging into `main` (specification §16.1/16.7 reserve this
+   for the user), pushing to the public GitHub remote, and deploying. Claude batches
+   these into one request per milestone.
 
 When in doubt, escalate. Any agent may escalate a task. Only the user can return a
 task to delegated authority (the `deescalate` command, quoting the user). Even under
@@ -79,14 +79,14 @@ rationale of at least 20 characters, and the move is copied to the decision log.
 | plan_proposed | in_progress | requester, delegate, user (not the owner) | D | Section 3: approval and conditions |
 | plan_proposed | acknowledged | requester, delegate, user (not the owner) | D | Section 3: what must change |
 | assigned, acknowledged, plan_proposed, in_progress, changes_requested | blocked | owner | | What blocks it and who must act |
-| blocked | acknowledged, in_progress | owner | | How it was unblocked |
+| blocked | the state recorded in `resume_to` | owner | | How it was unblocked. Work blocked before plan approval cannot resume to `in_progress` |
 | in_progress | review_requested | owner | | Section 4 report |
 | review_requested | under_review | reviewer | | none |
 | under_review | changes_requested | reviewer (not the owner) | D | Section 5: specific numbered changes |
 | under_review | accepted | reviewer (not the owner) | D | Section 5: every criterion checked |
 | changes_requested | in_progress | owner | | Acknowledges the requested changes |
 | accepted | completed | delegate, user | D | Section 6: closure |
-| any active state | assigned | delegate, user | D | Reassign. `--owner` may change |
+| assigned or any later active state | assigned | delegate, user | D | Reassign. `--owner` may change. Never skips `ready` |
 | completed | assigned | requester, delegate, user | D | Note begins `REOPEN:` |
 | any active state | cancelled | delegate, user | D | Reason |
 

@@ -18,7 +18,7 @@ Safety rails:
 
 Usage:
   python .agents/skills/agent-coordination/scripts/dispatch_codex.py <ID> [--dry-run]
-      [--timeout-min 20] [--allow-dirty] [--force]
+      [--timeout-min 20] [--force]
 """
 from __future__ import annotations
 
@@ -58,10 +58,12 @@ No human is watching this run and nobody can answer questions during it.
      changes_requested.
 4. You may NOT record any user decision (never use --actor user). You may not commit, push,
    merge, reset, delete branches, install packages, or use the network.
-5. If the task needs a decision reserved for the user (architecture, product scope, money,
-   destructive operations, security or credentials, provider access rights, releases), or
-   the brief is ambiguous: run the helper's `escalate` command with the question. Then move
-   to `blocked` if you are the owner, and stop.
+5. Escalate only decisions reserved for the user: MATERIAL architectural changes,
+   SIGNIFICANT product scope changes, financial commitments, destructive operations,
+   security-sensitive matters (credentials, authentication, provider access rights), and
+   releases or merges. Routine questions are not escalations: record them in the
+   handoff. If you are the owner and cannot proceed, move to `blocked`. To escalate, run
+   the helper's `escalate` command with the question, then stop.
 6. Final message, 15 lines or fewer: the role you acted in, the status before and after,
    files changed, commands run with their results, and any escalation.
 """
@@ -83,12 +85,25 @@ def find_codex() -> str:
 
 
 def git_dirty() -> list[str]:
-    r = subprocess.run(["git", "status", "--porcelain"], cwd=q.ROOT, capture_output=True, text=True)
+    try:
+        r = subprocess.run(["git", "status", "--porcelain"], cwd=q.ROOT, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        q.die(f"git status failed ({e}); refusing to dispatch")
+        raise AssertionError
+    if r.returncode != 0:
+        q.die(f"git status failed (exit {r.returncode}): {r.stderr.strip()[:200]}; refusing to dispatch")
     return [ln[3:].strip().strip('"') for ln in r.stdout.splitlines() if ln.strip()]
 
 
-def log_entries(body: str) -> list[str]:
-    return [ln for ln in body.splitlines() if ln.startswith("- ")]
+def log_entries(body: str) -> list[tuple[str, str, str]]:
+    """Parse activity-log lines into (from, to, note). Ignores lines that are not log entries."""
+    out = []
+    for ln in body.splitlines():
+        parts = ln.split(" | ", 3)
+        if ln.startswith("- ") and len(parts) == 4 and " -> " in parts[2]:
+            frm, to = (s.strip() for s in parts[2].split(" -> ", 1))
+            out.append((frm, to, parts[3]))
+    return out
 
 
 def main() -> None:
@@ -96,8 +111,8 @@ def main() -> None:
     ap.add_argument("id")
     ap.add_argument("--timeout-min", type=int, default=20)
     ap.add_argument("--dry-run", action="store_true", help="check preconditions and print the command only")
-    ap.add_argument("--allow-dirty", action="store_true", help="dispatch despite uncommitted non-queue changes")
-    ap.add_argument("--force", action="store_true", help="dispatch even though the last dispatch made no progress")
+    ap.add_argument("--force", action="store_true",
+                    help="explicit retry after a dispatch that made no progress (fix the cause first)")
     a = ap.parse_args()
     for stream in (sys.stdout, sys.stderr):  # Windows consoles default to cp1252
         if hasattr(stream, "reconfigure"):
@@ -112,14 +127,20 @@ def main() -> None:
         q.die(f"{a.id}: nothing for Codex to do (status={status}, owner={meta.get('owner')}, "
               f"reviewer={meta.get('reviewer')}). Approve the plan or request review first.")
     entries = log_entries(body)
-    if entries and "DISPATCH" in entries[-1] and "no status change" in entries[-1] and not a.force:
-        q.die(f"{a.id}: the previous dispatch made no progress. Read .agent-runs/ output, fix the brief "
-              "or escalate. Use --force to retry anyway.")
-    rounds = sum(1 for e in entries if "-> changes_requested" in e)
+    # No-progress guard: find the latest DISPATCH entry, even if ordinary notes follow it.
+    # It blocks a re-dispatch unless a real status change happened afterwards.
+    last_dispatch = max((i for i, (_, _, n) in enumerate(entries) if n.startswith("DISPATCH")), default=None)
+    if last_dispatch is not None and "no status change" in entries[last_dispatch][2] and not a.force:
+        moved_since = any(f != t for f, t, _ in entries[last_dispatch + 1:])
+        if not moved_since:
+            q.die(f"{a.id}: the previous dispatch made no progress. Read the .agent-runs/ output, fix the cause "
+                  "(log a decision note saying what you fixed), then retry explicitly with --force, or escalate.")
+    # Review rounds: count only real under_review -> changes_requested transitions.
+    rounds = sum(1 for f, t, _ in entries if f == "under_review" and t == "changes_requested")
     if rounds >= MAX_REVIEW_ROUNDS:
         q.die(f"{a.id}: {rounds} change-request rounds already. Escalate to the user instead of looping.")
     dirty = git_dirty()
-    if dirty and not a.allow_dirty:
+    if dirty:
         q.die("working tree not clean: commit first (queue/handoff files included), because Codex stops "
               "on changes it did not make: " + ", ".join(dirty[:8]))
 

@@ -46,7 +46,10 @@ TRANSITIONS: dict[tuple[str, str], set[str]] = {
     ("acknowledged", "in_progress"): {"owner"},  # only if plan_required: false
     ("plan_proposed", "in_progress"): {"requester", "user", "delegate"},
     ("plan_proposed", "acknowledged"): {"requester", "user", "delegate"},
+    # Leaving `blocked`: the owner may only return to the state recorded in resume_to (F2).
+    ("blocked", "assigned"): {"owner"},
     ("blocked", "acknowledged"): {"owner"},
+    ("blocked", "plan_proposed"): {"owner"},
     ("blocked", "in_progress"): {"owner"},
     ("in_progress", "review_requested"): {"owner"},
     ("review_requested", "under_review"): {"reviewer"},
@@ -58,8 +61,12 @@ TRANSITIONS: dict[tuple[str, str], set[str]] = {
 }
 for _s in ("assigned", "acknowledged", "plan_proposed", "in_progress", "changes_requested"):
     TRANSITIONS[(_s, "blocked")] = {"owner"}
+# Reassignment applies only to tasks already approved and assigned. It can never skip `ready` (F3).
+REASSIGNABLE = ("assigned", "acknowledged", "plan_proposed", "in_progress", "blocked",
+                "review_requested", "under_review", "changes_requested")
+for _s in REASSIGNABLE:
+    TRANSITIONS.setdefault((_s, "assigned"), set()).update({"user", "delegate"})
 for _s in ACTIVE:
-    TRANSITIONS.setdefault((_s, "assigned"), set()).update({"user", "delegate"})  # reassign
     TRANSITIONS[(_s, "cancelled")] = {"user", "delegate"}
 
 # Decisions: when an agent makes one of these moves, it is copied to the decision log.
@@ -68,7 +75,7 @@ DECISIONS = {
     ("awaiting_approval", "ready"), ("awaiting_approval", "proposed"),
     ("plan_proposed", "in_progress"), ("plan_proposed", "acknowledged"),
     ("accepted", "completed"), ("completed", "assigned"),
-} | {(s, "cancelled") for s in ACTIVE} | {(s, "assigned") for s in ACTIVE if s != "ready"}
+} | {(s, "cancelled") for s in ACTIVE} | {(s, "assigned") for s in REASSIGNABLE}
 USER_ONLY_WHEN_ESCALATED = DECISIONS - {("awaiting_approval", "proposed")}  # requester may still revise
 # Review outcomes are always logged as decisions, but stay with the reviewer even on escalated cards.
 REVIEW_OUTCOMES = {("under_review", "accepted"), ("under_review", "changes_requested")}
@@ -77,10 +84,15 @@ NO_SELF = {("plan_proposed", "in_progress"), ("plan_proposed", "acknowledged")} 
 
 FIELD_ORDER = (
     "id", "title", "status", "requested_by", "owner", "reviewer", "priority",
-    "decision_level", "depends_on", "branch", "handoff", "plan_required",
+    "decision_level", "depends_on", "branch", "handoff", "plan_required", "resume_to",
     "created_at", "updated_at",
 )
-REQUIRED_FIELDS = tuple(f for f in FIELD_ORDER if f != "decision_level")  # absent = delegated
+OPTIONAL_FIELDS = ("decision_level", "resume_to")  # absent decision_level = delegated
+REQUIRED_FIELDS = tuple(f for f in FIELD_ORDER if f not in OPTIONAL_FIELDS)
+# Where an owner may resume after `blocked`: work authorized for implementation resumes
+# implementation; anything earlier returns to the same pre-approval state.
+RESUME_TO = {"in_progress": "in_progress", "changes_requested": "in_progress",
+             "plan_proposed": "plan_proposed", "acknowledged": "acknowledged", "assigned": "assigned"}
 LOG_HEADER = "## Activity log (append-only)"
 
 
@@ -291,6 +303,12 @@ def cmd_move(a: argparse.Namespace) -> None:
         die(f"{a.id}: the owner ({a.actor}) may not approve its own plan or review its own work")
     if (frm, to) == ("acknowledged", "in_progress") and meta.get("plan_required", "true") != "false":
         die(f"{a.id}: plan_required is true. Move to plan_proposed and wait for approval.")
+    reassign = frm == "blocked" and to == "assigned" and bool(roles & {"user", "delegate"})
+    if frm == "blocked" and not reassign:
+        resume = meta.get("resume_to", "")
+        if to != resume:
+            die(f"{a.id}: a blocked task resumes only to '{resume or '(unknown: reassign instead)'}', "
+                f"the state it was authorized to be in, not '{to}'")
     if frm == "completed" and to == "assigned" and not a.note.startswith("REOPEN:"):
         die("reopening requires a note starting with 'REOPEN:'")
     if not a.note.strip():
@@ -308,6 +326,10 @@ def cmd_move(a: argparse.Namespace) -> None:
         meta["owner"] = a.owner
     if a.branch:
         meta["branch"] = a.branch
+    if to == "blocked":
+        meta["resume_to"] = RESUME_TO[frm]
+    elif frm == "blocked":
+        meta.pop("resume_to", None)
     meta["status"] = to
     label = who(a.actor, a.by, delegated)
     append_body(path, meta, body, log_line(label, frm, to, a.note))
@@ -319,22 +341,22 @@ def cmd_move(a: argparse.Namespace) -> None:
 def cmd_note(a: argparse.Namespace) -> None:
     if a.actor == "user" and not a.by:
         die("recording a user note requires --by <agent>")
+    if a.decision and len(clean(a.note)) < MIN_RATIONALE:  # validate before writing anything
+        die(f"a decision note needs a rationale of at least {MIN_RATIONALE} characters")
     path = card_path(a.id)
     meta, body = parse(path)
     st = meta["status"]
     append_body(path, meta, body, log_line(who(a.actor, a.by), st, st, a.note))
     if a.decision:
-        if len(clean(a.note)) < MIN_RATIONALE:
-            die(f"a decision note needs a rationale of at least {MIN_RATIONALE} characters")
         record_decision(a.id, "decision", who(a.actor, a.by), a.note)
     print(f"{a.id}: note added" + (" [decision logged]" if a.decision else ""))
 
 
 def cmd_escalate(a: argparse.Namespace) -> None:
-    path = card_path(a.id)
-    meta, body = parse(path)
     if len(clean(a.note)) < MIN_RATIONALE:
         die(f"say what the user must decide (at least {MIN_RATIONALE} characters)")
+    path = card_path(a.id)
+    meta, body = parse(path)
     meta["decision_level"] = "user"
     st = meta["status"]
     append_body(path, meta, body, log_line(who(a.actor, a.by), st, st, "ESCALATION: " + a.note))

@@ -47,7 +47,7 @@ down why, and you review those decisions whenever you like.
 | Accepting or returning work after an independent review | Financial commitments (paid APIs, vendors, hosting) |
 | Closing, cancelling, reassigning, or reopening tasks | Destructive operations (resets, force-push, deleting data or branches) |
 | Sequencing and splitting work, and dispatching Codex | Security-sensitive matters: credentials, authentication, personal data, provider access rights |
-| Commits on task branches, and local merges of accepted work | Releases, deployments, and pushes to the public GitHub repo (batched per milestone) |
+| Commits on task branches | Releases: merges into `main`, pushes to the public GitHub repo, and deployments (batched per milestone) |
 
 Rules that apply even under delegation:
 
@@ -129,7 +129,8 @@ python .agents/skills/agent-coordination/scripts/agent_queue.py list --all
 | Records persist across sessions | Passed. Codex's fresh session read the records Claude wrote; Claude read Codex's records from disk. |
 | Delegated-authority rules (throwaway repo): self-review blocked, self-approval blocked, rationale required, escalation locks out the delegate, de-escalation, decision log | Passed, 2026-12-13 |
 | Headless `codex exec` smoke test, read-only: skill discovered, helper ran, no files changed | Passed, 2026-12-13 (22 s, 6,126 tokens) |
-| **COORD-002**, protocol change reviewed by Codex through `dispatch_codex.py` (automated, write sandbox) | See the COORD-002 card |
+| **COORD-002**, protocol change reviewed by Codex through `dispatch_codex.py` (automated, write sandbox) | Dispatch 1 stopped correctly on an uncommitted file, which exposed a dispatcher bug (fixed). Dispatch 2 completed a real review: 4 blocking findings, all confirmed and fixed. Round 2 review: see the card |
+| `scripts/test_agent_queue.py`, 18 stdlib tests | All pass. 7 of them fail on the pre-fix scripts, so they genuinely catch the review findings |
 
 Known quirks inside the Codex sandbox:
 

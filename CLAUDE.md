@@ -18,7 +18,7 @@
   - plan approval;
   - review outcomes;
   - closure;
-  - commits on task branches, and local merges of accepted work.
+  - commits on task branches.
 
   Decide, and record the rationale. The helper logs it to
   `docs/AGENT_QUEUE/DECISION_LOG.md`. **Escalate** the following and ask the user:
@@ -27,7 +27,8 @@
   - financial commitments;
   - destructive operations;
   - security-sensitive matters, including credentials and provider access;
-  - releases and pushes to the public remote.
+  - releases: merges into `main`, pushes to the public remote, and deployments
+    (batched per milestone).
 - **Cross-agent work:** use the `agent-coordination` skill.
   - Start every session with `list --mine claude` and `list --needs-user`.
   - Hand work to Codex with `scripts/dispatch_codex.py <ID>`, run in the background,
