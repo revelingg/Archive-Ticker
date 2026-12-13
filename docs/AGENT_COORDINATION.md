@@ -129,7 +129,7 @@ python .agents/skills/agent-coordination/scripts/agent_queue.py list --all
 | Records persist across sessions | Passed. Codex's fresh session read the records Claude wrote; Claude read Codex's records from disk. |
 | Delegated-authority rules (throwaway repo): self-review blocked, self-approval blocked, rationale required, escalation locks out the delegate, de-escalation, decision log | Passed, 2026-12-13 |
 | Headless `codex exec` smoke test, read-only: skill discovered, helper ran, no files changed | Passed, 2026-12-13 (22 s, 6,126 tokens) |
-| **COORD-002**, protocol change reviewed by Codex through `dispatch_codex.py` (automated, write sandbox) | Dispatch 1 stopped correctly on an uncommitted file, which exposed a dispatcher bug (fixed). Dispatch 2 completed a real review: 4 blocking findings, all confirmed and fixed. Round 2 review: see the card |
+| **COORD-002**, protocol change reviewed by Codex through `dispatch_codex.py` (automated, write sandbox) | Dispatch 1 stopped correctly on an uncommitted file, which exposed a dispatcher bug (fixed). Dispatch 2 completed a real review: 4 blocking findings, all confirmed and fixed. Round 2: 3 more findings, all fixed. Round 3: **accepted**. **Passed**: three fully automated review rounds with no manual agent switching |
 | `scripts/test_agent_queue.py`, 23 stdlib tests | All pass. Each review finding has a regression test that failed before its fix: 7 for round 1 and 4 for round 2 |
 
 Known quirks inside the Codex sandbox:

@@ -55,5 +55,18 @@ implementation, and Claude's final review.
 - Read-only headless `codex exec` smoke test: passed.
 - The write-mode dispatch is exercised by Codex's review of COORD-002.
 
-**Next:** Codex reviews COORD-002 (dispatched). Then Phase 0B, the repository audit
-and focused docs.
+**Outcome:**
+- COORD-002 was reviewed by Codex in 3 dispatched rounds.
+  - Round 1: 4 blocking findings: plan-approval bypass via `blocked`, reassignment
+    skipping `ready`, broken dispatch round counting, and merge authority conflicting
+    with specification §16.
+  - Round 2: 3 edge cases in the fixes.
+  - Round 3: accepted.
+- `test_agent_queue.py` was added: 23 tests, all passing. 11 of them failed before
+  their fixes.
+- Merges into `main` stay with the user, batched with pushes per milestone.
+- Dispatch 1 stopped on an uncommitted file. That led to the rule: commit before
+  every dispatch.
+
+**Next:** Phase 0B: repository audit, `CLAUDE.md` and `AGENTS.md` expansion, focused
+docs, and the specification §16 amendment referencing D-005.

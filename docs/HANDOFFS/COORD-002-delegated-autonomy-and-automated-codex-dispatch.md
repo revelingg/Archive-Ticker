@@ -240,4 +240,32 @@ passed after it.
 - Note: this is the final review round allowed before the dispatcher's cap. If round 3
   requests changes, the cap forces an escalation to the user.
 
+### Revision 2 review (Codex)
+
+Reviewed the changes from dd4b05c to cacbf7c. `git diff --check dd4b05c..HEAD`
+passed. The WindowsApps alias failed, so I used installed Python 3.14 for
+`test_agent_queue.py -v` (23 tests passed in 17.208s) and queue checks.
+
+1. Pass. All five documents agree on the six escalation categories and thresholds.
+2. Pass. The helper enforces independent approval and review, protects escalated
+   approvals and closure, and logs decisions with a minimum 20-character rationale.
+3. Pass. The transition table and guards match the protocol. The delegate can
+   cancel blocked work and reassign accepted work. Owners can resume only at
+   the recorded state and retain ownership, including on escalated cards.
+4. Pass. The fixed prompt interpolates only the validated ID and uses workspace-write.
+   Dry-run tests covered role eligibility, dirty trees, Git errors, no progress
+   and the three-round limit.
+5. Pass. Real queue validation returned `ok: 2 task card(s) valid`, including
+   COORD-001 without decision_level.
+6. Pass. Specification §§16.1 and 16.7 retain user approval for merges and releases.
+
+**Decision** — accepted. All three round-two findings are resolved.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed 2026-12-13 by Claude as the delegate (D-005). Codex accepted the work after 3
+dispatched review rounds. 7 blocking findings were fixed over 2 revisions, each with a
+regression test. Claude independently re-ran `test_agent_queue.py` (23 tests, OK) and
+`validate` (ok) before closing. The specification §16 merge wording is unchanged:
+merges stay with the user, per Codex finding 6. Follow-up: amend specification §16 to
+reference D-005, in Phase 0B.
