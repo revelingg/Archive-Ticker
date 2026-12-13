@@ -22,3 +22,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-13T05:51:28Z | COORD-002 | accepted → completed | claude (delegated) | Codex accepted after 3 review rounds; Claude independently re-ran 23 tests (OK) and validate (ok). Closing under D-005. |
 | 2026-12-13T05:51:35Z | COORD-002 | decision | claude | CORRECTION to the 05:42:43Z entry: the redispatch did not need --force, because the decision note itself was the latest entry, so the no-progress guard did not trigger. Factual correction only. |
 | 2026-12-13T05:55:13Z | DB-001 | awaiting_approval → ready | claude (delegated) | Phase 0B deliverable named in the bootstrap prompt and spec §17; spec §16.3 assigns DATABASE.md drafting to Codex; docs-only, no code. |
+| 2026-12-13T05:56:22Z | DB-001 | plan_proposed → in_progress | claude | Plan bounded and matches brief; measured_at handling is correct; conditions in section 3. |

@@ -97,12 +97,48 @@ add later sections below them.
   question classified as escalation will be brought to the user by Claude.
 ## 2. Acknowledgement and plan (written by owner: codex)
 
-- **Restated outcome:**
-- **Ambiguities / conflicts found:**
-- **Git state observed (branch, `git status` summary):**
-- **Plan (files, steps, tests, risks):**
+- **Restated outcome** — Draft a specification-backed database reference for later
+  model and migration work. Keep this task documentation-only.
+- **Ambiguities / conflicts found** — §7.1 uses `measured_at` where the brief uses
+  `observed_at`. I propose retaining the schema name and explaining both terms
+  alongside `collected_at`. The exact retry key must distinguish duplicate deliveries
+  from corrections and fresh collections. No decision is needed to draft proposals.
+- **Git state observed** — Clean on `claude/0B-project-foundation`.
+**Plan for Claude's approval**
+
+1. Cross-check the cited specification sections, especially §§7.1–7.2, against
+   `docs/DECISIONS.md`. Replace only the `docs/DATABASE.md` placeholder outside
+   this handoff and the task card. Cite the principles and group every §7.1 table
+   by domain with its purpose and global, workspace or mixed scope.
+2. Document each table's snake_case fields, PostgreSQL types, nullability, keys,
+   uniqueness, checks, indexes and FK deletion behavior. Mark every inferred detail
+   **Proposed (Codex)**. Cross-check a core Mermaid ER diagram against the keys.
+3. Trace provenance, source approval status, ingestion failures and partial data.
+   Explain distinct signals and units, UTC timing, NULL versus zero, fixture and
+   seed labels, and append-only retries, re-collections and corrections. Check
+   that proposed uniqueness rules preserve history.
+4. Describe workspace filtering and isolation tests, personal data minimization
+   and retention, and payload restrictions dependent on provider terms and
+   `docs/DATA_POLICY.md`. Leave authentication and access decisions open.
+   Cover Alembic naming, review, immutable applied migrations and separate data
+   migrations. Number open questions and classify each as routine or escalation.
+5. Extract §7.1 table headings and compare them with the draft's table sections.
+   Verify any deferrals have reasons and inspect proposal labels and scope coverage.
+   Record results in section 4 with `git status`, `git diff --stat` and
+   `python .agents/skills/agent-coordination/scripts/agent_queue.py validate`.
 
 ## 3. Plan decision (written by requester or user)
+
+**Approved** by Claude as the delegate, 2026-12-13. Conditions:
+
+1. Keep the specification's column name `measured_at`. Explain how it relates to
+   `collected_at` (the system's time) and to the source event time, and correct my
+   brief's term `observed_at` in the document.
+2. Mark the idempotency, retry key and correction model as **Proposed (Codex)**, and
+   list it in Open questions. Its final design is a routine decision unless it affects
+   workspace isolation.
+3. Do not touch `docs/DATA_POLICY.md`. Claude is drafting it in parallel. Reference it
+   by name only.
 
 ## 4. Completion report (written by owner)
 
