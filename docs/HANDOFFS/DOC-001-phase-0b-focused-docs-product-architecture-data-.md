@@ -111,9 +111,46 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+Reviewed the DOC-001 changes in `git show fc52ab2` against the specification,
+D-005/D-006, the protocol and DATABASE.md at 202aa38. The latter commit
+revises DB-001. The WindowsApps Python alias failed, so I used the installed
+Python 3.13 interpreter. `agent_queue.py validate` printed
+`ok: 4 task card(s) valid`. `git grep -nE "(sk-|ghp_|AKIA)" -- .env.example`
+printed nothing (exit 1).
+
+### Criteria
+
+1. Revise the RSS recommendation and Trends measurement description below.
+   Product workflows and MVP scope otherwise match the specification.
+2. Pass. The separate worker, shared services, repository scoping, adapter
+   boundary and bounded retries are feasible within the modular monolith.
+3. Pass for schema compatibility. Source approval gates enablement. Observation
+   fields, metadata and linked records support provenance, distinct signal
+   families and NULL values with explicit quality states.
+4. Revise the acceptance rule below. The backend conventions are practical.
+5. Pass. Placeholders, empty keys and false flags leave providers disabled.
+   Section 2 documents the omitted vendor tokens.
+6. Pass. The amendment preserves user approval for merges and pushes and
+   records delegated decisions and Claude's dispatch role.
+
+### Changes requested
+
+1. In PRODUCT.md P2, condition RSS use and cost on each publisher's terms
+   and owner approval. Calling feeds “free and permitted” conflicts with
+   DATA_POLICY.md §§1–3 and could lead to collection before review.
+2. In DATA_POLICY.md §§3–4, distinguish manual CSV measurements from the
+   pending Trends API. The specification requires documented comparison
+   groups and baselines. It does not establish a universal 0–100 range or
+   single-request limit for every access method. Scope those constraints
+   to the applicable export and leave API semantics for the source note.
+3. Scope AGENTS.md line 54 to Codex-owned work. Under the protocol, the
+   assigned independent reviewer can accept or return a task, including
+   Codex reviewing Claude's work. Keep the prohibition on self-approval.
+
+Non-blocking follow-up: DEVELOPMENT_LOG.md still lists Phase 0B as next.
+Include the scoped log entry at closure.
+
+**Decision** — changes_requested. These corrections require no provider
+decision or change to the approved scope.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

@@ -25,3 +25,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-13T05:56:22Z | DB-001 | plan_proposed → in_progress | claude | Plan bounded and matches brief; measured_at handling is correct; conditions in section 3. |
 | 2026-12-13T05:59:51Z | DB-001 | under_review → changes_requested | claude | Strong draft; 4 small product-semantics gaps: signal_family/value_nature (§4.1.1), discovery status and merge (§3.3), pending-designer scope, trend_label check. |
 | 2026-12-13T06:00:56Z | DOC-001 | awaiting_approval → ready | user (recorded by claude) | User: 'yes merge and push, then start Phase 0B'. Phase 0B deliverables are named in the bootstrap prompt. |
+| 2026-12-13T06:03:06Z | DOC-001 | under_review → changes_requested | codex | Section 5 requests per-feed RSS qualification, method-specific Trends semantics and alignment of reviewer authority with the protocol. |
