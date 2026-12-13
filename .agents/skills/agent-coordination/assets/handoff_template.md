@@ -1,0 +1,57 @@
+# {id}: {title}
+
+Task card: [docs/AGENT_QUEUE/{id}.md](../AGENT_QUEUE/{id}.md). The current status lives there,
+not here. Each section names who writes it. Leave earlier sections as they are and
+add later sections below them.
+
+---
+
+## 1. Request (written by requester: {requested_by})
+
+- **Requesting agent → receiving agent:** {requested_by} → {owner} (reviewer: {reviewer})
+- **User/product outcome and reason:**
+- **Background and relevant decisions:**
+- **Scope (included):**
+- **Explicit exclusions:**
+- **Dependencies and prerequisites:**
+- **Relevant repository paths and documents:**
+- **Interfaces / API contracts / schemas / expected inputs and outputs:**
+- **Database implications and migrations:**
+- **Data/provider permissions (if relevant):**
+- **Error, missing-data, and failure behavior:**
+- **Security, privacy, compliance requirements:**
+- **Acceptance criteria (each one verifiable):**
+  1.
+- **Required tests and exact expected verification:**
+- **Commands the owner is expected to run:**
+- **Branch/worktree expectations:**
+- **Approval gates and open questions for the user:**
+
+## 2. Acknowledgement and plan (written by owner: {owner})
+
+- **Restated outcome:**
+- **Ambiguities / conflicts found:**
+- **Git state observed (branch, `git status` summary):**
+- **Plan (files, steps, tests, risks):**
+
+## 3. Plan decision (written by requester or user)
+
+## 4. Completion report (written by owner)
+
+- **Summary:**
+- **Files created / modified / deleted:**
+- **Diff (or how to view it):**
+- **Commands actually run and their results:**
+- **Tests not run and why:**
+- **Mocked / incomplete / unverified behavior:**
+- **Deviations from the approved plan:**
+- **Follow-up work:**
+
+## 5. Review (written by reviewer: {reviewer})
+
+- **What was inspected (diff, files, commands re-run):**
+- **Acceptance criteria, one by one:**
+- **Findings (blocking / non-blocking):**
+- **Decision:** accepted | changes_requested
+
+## 6. Closure (written by user, or recorded on the user's behalf)
