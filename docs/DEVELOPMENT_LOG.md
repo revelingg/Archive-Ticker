@@ -36,3 +36,24 @@ COORD-001, which needs the owner to open Codex.
 
 **Next:** Codex picks up COORD-001, followed by Claude's plan review, Codex's
 implementation, and Claude's final review.
+
+## 2026-12-13: COORD-001 closed; COORD-002 delegated autonomy and dispatch (Claude)
+
+**Changed:**
+- COORD-001 was reviewed and accepted (5 of 5 criteria) and closed. The Phase 0A
+  end-to-end test passed.
+- Under COORD-002, added:
+  - delegated authority and escalation (`decision_level`);
+  - the automatic `DECISION_LOG.md`;
+  - enforcement that no agent approves its own plan or reviews its own work;
+  - `dispatch_codex.py` for headless Codex runs.
+- Updated the skill, the protocol, `AGENTS.md`, `CLAUDE.md`, and the docs. Recorded
+  decisions D-005 and D-006.
+
+**Tested:**
+- Authority rules in a throwaway repo: all expected refusals happened.
+- Read-only headless `codex exec` smoke test: passed.
+- The write-mode dispatch is exercised by Codex's review of COORD-002.
+
+**Next:** Codex reviews COORD-002 (dispatched). Then Phase 0B, the repository audit
+and focused docs.

@@ -1,89 +1,170 @@
-# Coordination protocol: transitions and failure handling
+# Coordination protocol: authority, transitions, dispatch, failure handling
+
+## Authority model (delegated autonomy)
+
+The user sets strategic direction. They have **delegated routine decisions to Claude**
+(the "delegate"). Claude decides using its best judgment and records a rationale. The
+user reviews those decisions afterwards in `docs/AGENT_QUEUE/DECISION_LOG.md`.
+
+**Delegated to Claude.** Claude decides these and they are logged automatically:
+
+- Creating, approving, prioritizing, and assigning tasks within the approved
+  roadmap and specification.
+- Approving or returning plans.
+- Accepting or returning work after an independent review.
+- Closing, cancelling, reassigning, or reopening tasks.
+- Splitting or sequencing work.
+- Dispatching Codex runs.
+- Committing on task branches, and merging accepted work into the local `main`
+  branch without rewriting history.
+
+**Always escalated to the user.** Set `decision_level: user` with the helper's
+`escalate` command, then stop and ask. These are:
+
+1. **Material architectural changes.** Changing the stack, adding a service or
+   infrastructure component, changing system boundaries, or departing from
+   `docs/ARCHITECTURE.md` or the specification.
+2. **Significant product scope changes.** Adding or removing user-facing
+   capabilities, changing MVP scope, or changing metric meaning or scoring
+   methodology.
+3. **Financial commitments.** Paid APIs, plans, vendors, or hosted services, and
+   anything that could incur charges.
+4. **Destructive operations.** `reset --hard`, force-push, deleting branches or
+   data, dropping tables, history rewrites, and removing files the user created.
+5. **Security-sensitive decisions.**
+   - Credentials and secrets.
+   - Authentication and authorization design.
+   - Workspace isolation.
+   - Personal data.
+   - Data-provider access rights. Enabling any provider or collection method counts
+     here.
+6. **Releases and publishing.** Deploying, and pushing to the public GitHub remote.
+   Claude batches pushes into one request per milestone.
+
+When in doubt, escalate. Any agent may escalate a task. Only the user can return a
+task to delegated authority (the `deescalate` command, quoting the user). Even under
+delegation, **no agent approves its own plan or reviews its own work**: the helper
+enforces this.
 
 ## Roles on a task
 
 The task card names three roles:
 
-- `requested_by`: the agent or user who created the task.
+- `requested_by`: who created the task.
 - `owner`: who does the work.
-- `reviewer`: who checks it.
+- `reviewer`: who checks it. The reviewer must differ from the owner.
 
-`user` always means the human product owner. An agent may record a user decision
-(`--actor user --by <agent>`) only when the user stated it in the current session.
-The note must quote or closely paraphrase the user's words.
+`decision_level` is either `delegated` (the default) or `user` (escalated). `user`
+always means the human product owner. An agent records a user decision
+(`--actor user --by <agent>`) only when the user stated it in that agent's session,
+and the note quotes the user. **A dispatched (headless) agent never records user
+decisions.**
 
 ## Transition table
 
-| From | To | Who | Evidence required (in handoff file and/or log note) |
-|---|---|---|---|
-| (new) | proposed | anyone | `new` creates the card and handoff |
-| proposed | awaiting_approval | requester | Section 1 complete; no empty required fields |
-| awaiting_approval | proposed | requester, user | Reason for the revision |
-| awaiting_approval | ready | user | The user's approval, quoted |
-| ready | assigned | requester, user | The owner is set on the card |
-| assigned | acknowledged | owner | Section 2: restated outcome, ambiguities, Git state |
-| acknowledged | plan_proposed | owner | Section 2: bounded plan (files, steps, tests, risks) |
-| acknowledged | in_progress | owner | Allowed only if `plan_required: false` |
-| plan_proposed | in_progress | requester, user | Section 3: "Approved", with any conditions. Scope changes need the user |
-| plan_proposed | acknowledged | requester, user | Section 3: what must change in the plan |
-| assigned, acknowledged, plan_proposed, in_progress, changes_requested | blocked | owner | Log note: what blocks it and who must act |
-| blocked | acknowledged, in_progress | owner | Log note: how it was unblocked |
-| in_progress | review_requested | owner | Section 4 completion report filled in |
-| review_requested | under_review | reviewer | none |
-| under_review | changes_requested | reviewer | Section 5: specific, numbered required changes |
-| under_review | accepted | reviewer | Section 5: every acceptance criterion checked individually |
-| changes_requested | in_progress | owner | Log note acknowledging the requested changes |
-| accepted | completed | user | Section 6: the user's closure or merge decision |
-| any active state | assigned | user | Reassign or reopen. `--owner` may change. Log says why |
-| completed | assigned | user, requester | Reopen. Log note starts with `REOPEN:` and gives the reason |
-| any non-terminal | cancelled | user | Reason |
+"Delegate" means Claude acting on delegated authority. That authority is not
+available on escalated cards. Rows marked **D** are decisions: an agent must give a
+rationale of at least 20 characters, and the move is copied to the decision log.
 
-The helper script enforces this table. Each move is checked against the card's
-current status, so a stale session cannot apply a move that another session has
-already made. This is what prevents duplicate pickup. When a move is refused,
-re-read the card. Do not force it.
+| From | To | Who | D | Evidence required |
+|---|---|---|---|---|
+| (new) | proposed | anyone | | `new` creates the card and handoff |
+| proposed | awaiting_approval | requester | | Section 1 complete |
+| awaiting_approval | proposed | requester, delegate, user | D | Reason for the revision |
+| awaiting_approval | ready | delegate, user | D | Why it fits the approved roadmap or scope |
+| ready | assigned | requester, delegate, user | | Owner set |
+| assigned | acknowledged | owner | | Section 2: restated outcome, ambiguities, Git state |
+| acknowledged | plan_proposed | owner | | Section 2: bounded plan |
+| acknowledged | in_progress | owner | | Only if `plan_required: false` |
+| plan_proposed | in_progress | requester, delegate, user (not the owner) | D | Section 3: approval and conditions |
+| plan_proposed | acknowledged | requester, delegate, user (not the owner) | D | Section 3: what must change |
+| assigned, acknowledged, plan_proposed, in_progress, changes_requested | blocked | owner | | What blocks it and who must act |
+| blocked | acknowledged, in_progress | owner | | How it was unblocked |
+| in_progress | review_requested | owner | | Section 4 report |
+| review_requested | under_review | reviewer | | none |
+| under_review | changes_requested | reviewer (not the owner) | D | Section 5: specific numbered changes |
+| under_review | accepted | reviewer (not the owner) | D | Section 5: every criterion checked |
+| changes_requested | in_progress | owner | | Acknowledges the requested changes |
+| accepted | completed | delegate, user | D | Section 6: closure |
+| any active state | assigned | delegate, user | D | Reassign. `--owner` may change |
+| completed | assigned | requester, delegate, user | D | Note begins `REOPEN:` |
+| any active state | cancelled | delegate, user | D | Reason |
+
+On an **escalated** card, every **D** row except the review outcomes (accepted or
+changes_requested) and a requester revising their own brief belongs to the user
+alone.
+
+The helper checks every move against the card's *current* status. A stale session
+therefore cannot repeat a move another session has already made, which prevents
+duplicate pickup. When a move is refused, re-read the card. Do not force it.
+
+## Automated Codex dispatch
+
+`scripts/dispatch_codex.py <ID>` runs Codex headlessly with `codex exec`. Codex then
+performs its next step on the task and stops at the next gate. This replaces asking
+the user to switch agents for routine handoffs.
+
+- **Claude-only.** Codex never dispatches itself or Claude.
+- **Fixed prompt.** The prompt is a fixed template. Only the validated task ID varies.
+  Codex reads the brief from the repository under its own `AGENTS.md`, so handoff
+  text cannot rewrite its instructions.
+- **Sandbox.** Always `--sandbox workspace-write`: writes are confined to the repo and
+  there is no network access. Never `danger-full-access`, the bypass flags, or `--trust`.
+- **Preconditions.**
+  - Codex must have a step to take: as owner in `assigned`, `acknowledged`,
+    `in_progress`, or `changes_requested`; as reviewer in `review_requested` or
+    `under_review`.
+  - The working tree must be clean outside `docs/AGENT_QUEUE/` and `docs/HANDOFFS/`.
+    Commit first, so Codex's diff can be reviewed on its own.
+  - The previous dispatch must have made progress.
+  - Fewer than 3 change-request rounds. After 3, escalate instead of looping.
+- **While Codex runs, Claude edits nothing.** Run the dispatcher in the background
+  and wait for it to finish.
+- **Record.** Every run is logged on the card: exit code, duration, status change,
+  and newly changed paths. Codex's final message and stderr go to `.agent-runs/`,
+  which is gitignored.
+- **Afterwards, Claude verifies.** Claude reads the card, the handoff, and the actual
+  diff. It never trusts the run summary alone.
+- **Cost.** Runs use the user's existing ChatGPT plan (Codex is logged in with ChatGPT,
+  not an API key), so they draw on plan usage limits, not per-call billing. If Codex is
+  ever switched to API-key billing, dispatch becomes a financial decision: escalate.
+
+Manual pickup still works at any time: open Codex and say
+`Use $agent-coordination and pick up task <ID>.`
 
 ## Failure handling
 
-- **Duplicate pickup:** only the named owner may acknowledge. If the card is already
-  `acknowledged` or further along, another session has it. Do not work on it, and
-  tell the user.
+- **Duplicate pickup:** only the named owner may acknowledge. If the card has moved
+  on, stop. Another session has the task.
 - **Stale task:** `list --stale` flags active tasks with no update for 3 or more days.
-  The requester asks the user whether to wait, reassign (`→ assigned`), or cancel.
-  Never take over another agent's task without the user's decision.
-- **Missing context or ambiguity:** do not guess. Record the questions in section 2,
-  move to `blocked` (or `plan_proposed` with explicit open questions), and tell the user.
-- **Failed tests:** report the exact failing output in section 4. Do not weaken or
-  delete tests to get a pass. If you cannot fix the failure in scope, stay in
-  `in_progress` or move to `blocked`, and explain why.
-- **Conflicting edits:** if `git status` or `git diff` shows changes you did not make
-  in files you need, stop and ask. Do not overwrite, stash, or reset. When both agents
-  need the same file, agree first in the handoff. One agent edits; the other reviews.
-- **Disagreement:** each agent writes its position with reasoning in the handoff.
-  The user decides. Record material decisions in `docs/DECISIONS.md`.
-- **Tool unavailable:** say what you could not run and give the exact command for the
-  user to run. Never mark a check as passed when you did not run it.
-- **Scope change mid-task:** stop, move to `blocked`, and ask the user. Do not quietly
-  expand or shrink the scope.
+  The delegate decides whether to wait, reassign, or cancel, and logs the rationale.
+- **Missing context or ambiguity:** do not guess. Record questions in section 2.
+  If the questions are routine, the delegate answers them. If they fall in an
+  escalation category, escalate.
+- **Failed tests:** report the exact failing output. Never weaken or delete tests
+  to get a pass. If you cannot fix the failure in scope, move to `blocked`.
+- **Conflicting edits:** if Git shows changes you did not make in files you need, stop.
+  Never overwrite, stash, or reset them.
+- **Disagreement:** each agent writes its position in the handoff. If the dispute is
+  routine, the delegate decides and logs the rationale. If it is material,
+  escalate. Record material decisions in `docs/DECISIONS.md`.
+- **Dispatch failure:** a non-zero exit, a timeout, or no progress. Read the
+  `.agent-runs/` output. Fix the brief, or fall back to a manual pickup, or escalate.
+- **Scope change mid-task:** stop and move to `blocked`. Escalate if the change is
+  significant; otherwise the delegate decides.
 
 ## Branches and worktrees
 
-- Small, documentation-only tasks done one after another may use the current branch.
-  Commit only when the user asks.
-- Code tasks use a task branch such as `codex/BE-001-database-foundation` or
-  `claude/FE-001-editorial-shell`. Record the branch name in the card's `branch:` field.
-- If both agents must work at the same time, use separate `git worktree`s. Create
-  them only with the user's approval. Never share one working tree for concurrent edits.
+- Small, sequential documentation tasks may share the current branch.
+- Code tasks use a task branch, for example `codex/BE-001-database-foundation`.
+  The helper records the current branch on `new`; `move --branch` updates it.
+- Only one agent works in a working tree at a time. Concurrent work needs separate
+  `git worktree`s, which are routine and delegated.
 
-## Task IDs
+## Task IDs and log format
 
-`<PREFIX>-<NNN>`. Suggested prefixes: `COORD` (coordination), `DOC`, `FE`, `BE`,
-`DB`, `ING` (ingestion), `AN` (analytics), `API`. The script assigns the next
-free number for a prefix.
-
-## Log line format
-
-`- <UTC ISO timestamp> | <actor>[ (recorded by <agent>)] | <from> -> <to> | <note>`
-
-Free-form notes that do not change status use `<status> -> <status>` (the same state on
-both sides) via `agent_queue.py note`.
+- **IDs:** `<PREFIX>-<NNN>`, using `COORD`, `DOC`, `FE`, `BE`, `DB`, `ING`, `AN`, or `API`.
+- **Card log line:**
+  `- <UTC time> | <actor>[ (delegated) | (recorded by <agent>)] | <from> -> <to> | <note>`
+- **Decision log row:**
+  `| <UTC time> | <ID> | <decision> | <by> | <rationale> |`

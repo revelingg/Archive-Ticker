@@ -6,8 +6,8 @@
 
 | Phase | Objective | Status |
 |---|---|---|
-| 0A | Claude Code ↔ Codex coordination skill and handoff queue, tested end to end | **In progress.** Skill, queue, and helper are built. End-to-end test COORD-001 is awaiting Codex pickup |
-| 0B | Repository audit; agent instructions; focused docs | Not started (blocked on 0A) |
+| 0A | Claude Code ↔ Codex coordination skill and handoff queue, tested end to end | **Done** (2026-12-13). COORD-001 passed. Delegated autonomy and automated dispatch were added under COORD-002 |
+| 0B | Repository audit; agent instructions; focused docs | Next |
 | 0C | Product architecture and editorial frontend direction | Not started |
 | 0D | First API and backend contract agreed with Codex | Not started |
 | 0E | Milestone roadmap and first implementation handoff | Not started |

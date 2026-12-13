@@ -1,8 +1,8 @@
 # Agent coordination: Claude Code ↔ Codex
 
-How the two coding agents in this repository hand work to each other, and what each
-of them can and cannot actually do. The agents' instructions live in the skill.
-This page is the explanation for people.
+How the two coding agents in this repository divide work, who decides what, and how
+work moves between them. The agents' own instructions are in the skill
+(`.agents/skills/agent-coordination/`). This page is the explanation for people.
 
 ## 1. What was verified, and when
 
@@ -10,74 +10,87 @@ Checked on **2026-12-13** by Claude Code.
 
 | Source | URL | Key facts used |
 |---|---|---|
-| Claude Code skills | https://code.claude.com/docs/en/skills | Project skills: `.claude/skills/<name>/SKILL.md`, loaded from the start directory up to the repo root. Frontmatter fields are optional; `description` drives automatic use. Invoked as `/name` or automatically. Supporting files allowed. Skill directories are watched for changes. |
+| Claude Code skills | https://code.claude.com/docs/en/skills | Project skills: `.claude/skills/<name>/SKILL.md`, loaded from the start directory up to the repo root. `description` drives automatic use. Invoked as `/name` or automatically. Skill directories are watched for changes. |
 | Claude Code memory | https://code.claude.com/docs/en/memory | Claude reads `AGENTS.md` only when no `CLAUDE.md` exists. A `CLAUDE.md` can import with `@path`. |
-| Codex skills | https://learn.chatgpt.com/docs/build-skills (redirected from developers.openai.com/codex/skills) | Repo skills: `.agents/skills/` from the working directory up to the repo root. `name` and `description` are **required**. Invoked with `$name` or `/skills`, or implicitly. Changes are auto-detected. Symlinked skill folders are supported. |
+| Codex skills | https://learn.chatgpt.com/docs/build-skills (redirected from developers.openai.com/codex/skills) | Repo skills: `.agents/skills/`, from the working directory up to the repo root. `name` and `description` are required. Invoked with `$name` or implicitly. Symlinks are supported. |
 | Codex AGENTS.md | https://learn.chatgpt.com/docs/agent-configuration/agents-md | Read from the repo root down to the working directory. 32 KiB combined default limit. |
-| Codex non-interactive | https://learn.chatgpt.com/docs/non-interactive-mode | `codex exec` runs headless. It uses a read-only sandbox by default; `--sandbox workspace-write` lets it edit. |
+| Codex non-interactive | https://learn.chatgpt.com/docs/non-interactive-mode | `codex exec` runs headless. It uses a read-only sandbox by default; `--sandbox workspace-write` lets it edit. `-o` saves the final message. |
 
-Installed versions found on this machine:
+Installed on this machine:
 
 - Claude Code VS Code extension **2.1.346**.
-- OpenAI ChatGPT/Codex VS Code extension, which bundles **codex-cli 0.177.4**. It is not
-  on `PATH`; it lives in the extension's `bin/windows-x86_64/codex.exe`.
+- OpenAI VS Code extension, which bundles **codex-cli 0.177.4** (not on `PATH`).
+  Codex is logged in with a ChatGPT account, not an API key.
 - Python **3.14.6**.
 - Git `core.symlinks=false`.
 
 ## 2. What the agents can and cannot do
 
-| Capability | Available? | Notes |
+| Capability | Status | Notes |
 |---|---|---|
-| Both agents load one shared protocol | **Yes** | Via the skill (section 3). |
-| Durable, repository-backed handoff that survives closed sessions | **Yes** | Task cards plus handoff files (section 4). This is the default mechanism. |
-| One agent automatically noticing new work from the other | **No** | Nothing wakes an idle session. **You** open the receiving agent and tell it to check the queue. |
-| Claude starting a Codex run | **Technically possible, not enabled** | Claude can run the bundled `codex exec` (headless) or `codex queue --thread <id> --message ...` (queues a message into an existing Codex session). It uses your Codex account and can edit files. It stays off unless you approve it. |
-| Codex starting a Claude run | **Technically possible, not enabled** | The bundled `claude.exe -p` exists in the Claude extension folder. It stays off for the same reasons. |
-| Live two-way chat between the agents | **No** | Not supported by either product as configured. |
+| Both agents load one shared protocol | **Working** | Via the skill (section 4). |
+| Durable records that survive closed sessions | **Working** | Task cards, handoff threads, and the decision log (section 5). |
+| **Claude starts Codex automatically** | **Enabled** (2026-12-13) | `dispatch_codex.py <ID>` runs `codex exec` with the `workspace-write` sandbox. Codex does its next step and stops at the next gate. Verified: a read-only smoke test (22 s), and the COORD-002 review run (section 8). |
+| Codex starts Claude automatically | **Not enabled** | Possible through the bundled `claude.exe -p`, but unnecessary. Claude drives the loop and checks the queue whenever you talk to it. |
+| Live two-way chat between the agents | **No** | Not supported. The agents take turns through the queue. |
+| Manual pickup | **Always available** | In Codex: `Use $agent-coordination and pick up task <ID>.` |
 
-So in practice, "handing off" means: **agent A writes the task, then you switch to
-agent B and say "check the queue."**
+## 3. Who decides what (delegated autonomy)
 
-## 3. Skill layout (one canonical source)
+You set direction. **Claude makes routine project decisions on your behalf**, writes
+down why, and you review those decisions whenever you like.
+
+| Claude decides, and logs the rationale | Comes to you (escalated) |
+|---|---|
+| Approving and assigning tasks within the roadmap and specification | Material architectural changes |
+| Approving or returning plans | Significant product scope changes |
+| Accepting or returning work after an independent review | Financial commitments (paid APIs, vendors, hosting) |
+| Closing, cancelling, reassigning, or reopening tasks | Destructive operations (resets, force-push, deleting data or branches) |
+| Sequencing and splitting work, and dispatching Codex | Security-sensitive matters: credentials, authentication, personal data, provider access rights |
+| Commits on task branches, and local merges of accepted work | Releases, deployments, and pushes to the public GitHub repo (batched per milestone) |
+
+Rules that apply even under delegation:
+
+- No agent approves its own plan or reviews its own work. The helper enforces this.
+- Any agent can escalate a task. Once a task is escalated (`decision_level: user`),
+  Claude can no longer approve or close it. Only you can hand it back.
+- Every delegated decision needs a written rationale, which is copied automatically to
+  **[docs/AGENT_QUEUE/DECISION_LOG.md](AGENT_QUEUE/DECISION_LOG.md)**. That file is
+  your review list. To overturn a decision, tell Claude; the reversal is logged too.
+
+## 4. Skill layout (one canonical source)
 
 ```
 .agents/skills/agent-coordination/      ← CANONICAL (Codex discovers this path)
-├── SKILL.md                            ← the protocol the agents follow
-├── references/protocol.md              ← transition table and failure handling
+├── SKILL.md                            ← protocol summary the agents follow
+├── references/protocol.md              ← authority, transition table, dispatch, failures
 ├── assets/handoff_template.md          ← handoff file template
-└── scripts/agent_queue.py              ← queue helper (stdlib-only Python)
+└── scripts/
+    ├── agent_queue.py                  ← queue helper: lifecycle, authority, decision log
+    └── dispatch_codex.py               ← Claude-only: run Codex headlessly on a task
 .claude/skills/agent-coordination/
 └── SKILL.md                            ← pointer only: "read the canonical file"
 ```
 
-**Why a pointer rather than a copy or a symlink:** symlinks are unreliable in this
-Windows checkout, and two full copies would drift apart. The Claude stub repeats
-only the frontmatter (`name` and `description`). Keeping it in sync is simple: if
-the canonical frontmatter changes, change the stub's frontmatter too. Nothing else
-is duplicated.
+There is one source of truth. The Claude stub repeats only the `name` and
+`description` (decision D-002).
 
-## 4. Queue and handoff records
+## 5. Records
 
-- `docs/AGENT_QUEUE/<ID>.md` is the **task card**. Its frontmatter holds the status,
-  requester, owner, reviewer, priority, dependencies, branch, handoff link, and
-  timestamps. Its body is an **append-only activity log** with one line per transition
-  or note.
+- `docs/AGENT_QUEUE/<ID>.md` is the **task card**. It holds the status, roles,
+  `decision_level`, branch, and timestamps, plus an append-only activity log.
 - `docs/HANDOFFS/<ID>-<slug>.md` is the **handoff thread**:
-  1. Request: the full brief.
+  1. Request.
   2. Acknowledgement and plan.
   3. Plan decision.
   4. Completion report.
   5. Review.
   6. Closure.
+- `docs/AGENT_QUEUE/DECISION_LOG.md` lists **delegated decisions and escalations**.
+- `.agent-runs/` holds the transcripts of Codex's dispatched runs. It is local only and
+  gitignored.
 
-  Each section names who writes it.
-- The helper `agent_queue.py` creates both files, assigns IDs, enforces the
-  lifecycle (who may move what), stamps UTC timestamps, and validates the cards.
-
-Everything is a plain Markdown file in the repo. You can read it, diff it in Git,
-and it survives closing every session.
-
-## 5. Lifecycle
+## 6. Lifecycle
 
 ```
 proposed → awaiting_approval → ready → assigned → acknowledged → plan_proposed
@@ -85,58 +98,42 @@ proposed → awaiting_approval → ready → assigned → acknowledged → plan_
 side states: blocked · changes_requested · cancelled
 ```
 
-The stages fall into three groups:
-
-- **Your approval:** approving a new task (`awaiting_approval → ready`), closing it
-  (`accepted → completed`), cancelling, and reassigning.
-- **The requester's approval (or yours):** approving the owner's plan
-  (`plan_proposed → in_progress`). Any change of scope needs you.
-- **The agents' own steps:** acknowledging, planning, implementing, and reporting
-  belong to the **owner**. Reviewing belongs to the **reviewer**.
-
-The full table, with the evidence each step needs, is in
+The full table of who may move what is in
 `.agents/skills/agent-coordination/references/protocol.md`.
 
-**How duplicate pickup is prevented:** every move is checked against the card's
-*current* status. If a second session tries to acknowledge a task that is already
-acknowledged, the script refuses.
+## 7. Day-to-day use (for you)
 
-**Stale tasks:** `list --stale` flags active tasks with no update for 3 or more days.
-You decide whether to wait, reassign, or cancel.
+1. Tell Claude what you want, at whatever level of detail you like.
+2. Claude turns that into tasks, approves the routine ones, and dispatches Codex. It
+   then reviews Codex's plan and work and closes tasks, all without you.
+3. Claude reports back briefly:
+   - **escalations first** (these need your decision);
+   - then decisions it made;
+   - then progress.
+4. Review `docs/AGENT_QUEUE/DECISION_LOG.md` when convenient.
+5. Approve pushes and releases when Claude batches them at milestones.
 
-**Reopening:** `completed → assigned`, with a note starting `REOPEN:`. The history is
-never rewritten.
+Useful commands:
 
-## 6. Day-to-day use (for you)
+```
+python .agents/skills/agent-coordination/scripts/agent_queue.py list --needs-user
+python .agents/skills/agent-coordination/scripts/agent_queue.py list --all
+```
 
-1. Ask Claude for a feature or task. Claude writes the brief and puts the task in
-   `awaiting_approval`.
-2. Read the handoff file. Tell Claude "approve <ID>" (or ask for changes).
-3. Open Codex in VS Code and say:
-   **`Use $agent-coordination and pick up task <ID>.`**
-   Codex acknowledges the task and writes a plan.
-4. Back in Claude, say: **`Check the queue. Review <ID>'s plan.`** Claude approves the plan
-   or asks for changes. Anything that changes scope comes to you.
-5. In Codex: **`Continue <ID>.`** Codex implements the task and writes its completion report.
-6. In Claude: **`Review <ID>.`** Claude inspects the actual diff and either accepts the
-   work or returns it with changes.
-7. You close the task (`completed`). You decide on commits and merges.
+## 8. Verification record
 
-At any time, run `python .agents/skills/agent-coordination/scripts/agent_queue.py list --all`.
-
-## 7. End-to-end test record (COORD-001)
-
-See `docs/AGENT_QUEUE/COORD-001.md` and its handoff for the full history.
-
-| Step | Result |
+| Test | Result |
 |---|---|
-| Helper script dry run (full lifecycle plus 7 refusal cases, in a throwaway repo) | Passed, 2026-12-13 |
-| 1. Claude creates the task and queues it | see COORD-001 log |
-| 2. Codex discovers the skill and reads the task | pending |
-| 3. Codex acknowledges and proposes a plan | pending |
-| 4. Claude approves the plan or asks for clarification | pending |
-| 5. Codex makes the documentation-only change | pending |
-| 6. Codex writes the completion report with diff and checks | pending |
-| 7. Claude reviews independently | pending |
-| 8. Task closed with full history | pending |
-| 9. Records persist after both sessions are closed and reopened | pending |
+| Helper dry run: full lifecycle plus 7 refusal cases (throwaway repo) | Passed, 2026-12-13 |
+| **COORD-001**, a manual Claude → Codex → Claude round trip (Codex in the VS Code panel) | **Passed**, 2026-12-13. Codex discovered the skill in a fresh session, acknowledged the task, planned, implemented, and reported. Claude reviewed it independently: 5 of 5 criteria passed. |
+| Records persist across sessions | Passed. Codex's fresh session read the records Claude wrote; Claude read Codex's records from disk. |
+| Delegated-authority rules (throwaway repo): self-review blocked, self-approval blocked, rationale required, escalation locks out the delegate, de-escalation, decision log | Passed, 2026-12-13 |
+| Headless `codex exec` smoke test, read-only: skill discovered, helper ran, no files changed | Passed, 2026-12-13 (22 s, 6,126 tokens) |
+| **COORD-002**, protocol change reviewed by Codex through `dispatch_codex.py` (automated, write sandbox) | See the COORD-002 card |
+
+Known quirks inside the Codex sandbox:
+
+- It runs under a different Windows account, so Git needs
+  `-c safe.directory=C:/dev/Archive-Ticker`.
+- The WindowsApps `python` alias is inaccessible, so Codex falls back to another
+  installed Python.

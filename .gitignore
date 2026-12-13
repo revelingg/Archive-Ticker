@@ -37,3 +37,6 @@ next-env.d.ts
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# --- Agent run transcripts (local only) ---
+.agent-runs/

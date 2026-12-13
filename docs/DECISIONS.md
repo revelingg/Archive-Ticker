@@ -60,3 +60,44 @@ supersedes the old one rather than editing it.
 - **Consequences:** Agents read `docs/SPECIFICATION.md` as their source of truth.
   The owner guide existed in Git history only as an empty file, so no private
   content has been published.
+
+## D-005: Delegated autonomy for routine project decisions (2026-12-13)
+
+- **Decided by:** user. Their instruction: "You are authorized to make routine project
+  management, task assignment, plan approval, implementation review, and task closure
+  decisions using your best judgment."
+- **Decision:**
+  - Claude acts as the delegate for routine decisions. Each needs a written rationale,
+    which the queue helper copies to `docs/AGENT_QUEUE/DECISION_LOG.md` for the user's
+    later review.
+  - These are escalated to the user: material architectural changes, significant scope
+    changes, financial commitments, destructive operations, security-sensitive
+    decisions (including credentials and provider access rights), and releases.
+    Pushing to the public remote counts as publishing, so it is escalated too, batched
+    per milestone.
+  - No agent approves its own plan or reviews its own work.
+- **Consequences:** The user steps in only for escalations and their periodic review of
+  the decision log. The helper enforces the authority rules. On an escalated card,
+  Claude cannot approve or close.
+
+## D-006: Automated Codex dispatch via `codex exec` (2026-12-13)
+
+- **Proposed by:** Claude, after evaluating headless invocation at the user's request.
+  **Approved under:** D-005; no new cost, see below.
+- **Evaluation:**
+  - The bundled `codex exec` works headlessly. A read-only smoke test discovered the
+    skill and ran the helper with no file changes (22 s).
+  - Codex is logged in with ChatGPT, not an API key, so runs draw on existing plan usage
+    rather than creating new charges.
+  - Codex invoking Claude is not needed, because Claude drives the loop.
+- **Decision:** Enable `dispatch_codex.py` for Claude only, with these rails:
+  - `workspace-write` sandbox, so no network;
+  - a fixed prompt in which only the validated task ID varies;
+  - a clean working tree required before dispatch;
+  - a no-progress guard and a cap of 3 change-request rounds;
+  - every run logged on the card.
+- **Rejected:** `danger-full-access` and the bypass flags (unsafe); Codex → Claude
+  invocation (unnecessary); a long-running orchestrator service (over-engineered for
+  two agents).
+- **Revisit if:** Codex switches to API-key billing, which would make dispatch a
+  financial decision, or the runs prove unreliable.
