@@ -57,7 +57,7 @@ going, not whether collection is allowed.
 
 | Provider | Signal family | Access path | Status | Notes |
 |---|---|---|---|---|
-| Google Trends | Search interest (relative index) | Official Trends API: alpha, tester access only | **pending**: the owner must apply | Normalized 0–100 index; not search volume. Series are comparable only within one request group. A manual CSV import from trends.google.com is permitted for development, labelled `manual_import` |
+| Google Trends | Search interest (relative index) | Official Trends API: alpha, tester access only | **pending**: the owner must apply | A relative, normalized measure; never search volume. Use documented comparison groups and baselines (specification §4.1A). **Manual CSV export** from trends.google.com, for development: the values are relative within that export's query set and time range. Label them `manual_import` and record the comparison group. The **API's** semantics are to be documented in its source note before approval |
 | Editorial RSS feeds | Editorial attention | Publisher RSS | **pending**: per-feed review | Store metadata, links, and only short excerpts where allowed. Never full articles; no training corpus |
 | Reddit | Social discussion | Reddit Data API, with app registration | **pending** | Rate limits, attribution, and retention or deletion obligations. Commercial use requires Reddit's agreement |
 | YouTube | Video attention | YouTube Data API v3 | **pending** | Quota-bound. Views are not unique interested people; store snapshots, never just lifetime counts |
@@ -75,7 +75,7 @@ Different metrics are never merged into a generic "mentions" count.
 
 | Signal family | Example metrics | Can indicate | Cannot be treated as |
 |---|---|---|---|
-| Search interest | `trends_interest_index` (0–100, relative) | Information-seeking | An absolute search count |
+| Search interest | `trends_interest_index` (relative; the scale depends on the access method and comparison group) | Information-seeking | An absolute search count, or comparable across separately normalized series |
 | Visual discovery | `pin_save_count` (if available) | Saved inspiration | Demand, when saves are not exposed |
 | Social discussion | `reddit_post_count`, `reddit_comment_count` | People referencing an item | Sentiment. Mentions may be ironic or promotional |
 | Video attention | `youtube_view_count_delta` | Audience attention over a window | Unique buyers |

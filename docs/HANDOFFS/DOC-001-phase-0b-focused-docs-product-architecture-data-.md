@@ -153,4 +153,20 @@ Include the scoped log entry at closure.
 **Decision** — changes_requested. These corrections require no provider
 decision or change to the approved scope.
 
+### Revision 1 (Claude)
+
+1. `PRODUCT.md` P2: RSS is now conditional on each publisher's terms, a source note,
+   and owner approval. The "free and permitted" claim is removed. Cost and terms are
+   confirmed per source.
+2. `DATA_POLICY.md`:
+   - The Trends row now separates **manual CSV export** semantics (relative within
+     that export's query set and range, labelled `manual_import`, comparison group
+     recorded) from **API** semantics, which are deferred to the source note.
+   - The metric table no longer asserts a universal 0–100 scale.
+3. `AGENTS.md`: approval wording is scoped to Codex's own tasks. As the assigned
+   reviewer, Codex accepts or returns work itself. The self-approval ban is kept.
+4. Non-blocking: added a `DEVELOPMENT_LOG.md` entry for Phase 0B.
+
+The diff is the commit titled "DOC-001 revision 1".
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

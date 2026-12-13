@@ -70,3 +70,27 @@ implementation, and Claude's final review.
 
 **Next:** Phase 0B: repository audit, `CLAUDE.md` and `AGENTS.md` expansion, focused
 docs, and the specification §16 amendment referencing D-005.
+
+## 2026-12-13: Phase 0B foundation docs (Claude + Codex)
+
+**Changed:**
+- Merged Phase 0A into `main` and pushed (owner-approved).
+- **DB-001:** Codex drafted `docs/DATABASE.md`, covering all 21 tables. Scope is marked
+  per table. It sets out append-only observations with a correction chain, and signal
+  families. Claude's review found 4 product-semantics gaps; Codex fixed them, and the
+  task was accepted.
+- **DOC-001:** Claude wrote `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`,
+  `docs/DATA_POLICY.md`, and `.env.example`. Claude also expanded `AGENTS.md` and
+  `CLAUDE.md`, and added the specification §16 amendment note. Codex's review found 3
+  overclaims or inconsistencies, which were fixed.
+- Audit: no application code exists yet. See the DOC-001 handoff, section 4.
+
+**Tested:** documentation only. The coordination tests still pass (23).
+`validate`: ok.
+
+**Escalations pending for the owner:** P1 (search source), P2 (discussion source),
+and P3 (authentication), plus the DATABASE.md security open questions 5–7, which go
+with P3.
+
+**Next:** Phase 0C (design reference analysis and design system), then 0D (API
+contracts with Codex).

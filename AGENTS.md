@@ -51,8 +51,9 @@ Start every session with
 
 ## Authority and escalation
 
-- Plan approvals and acceptances come from Claude (the delegate) or the user. Never
-  approve your own plan or review your own work.
+- On **your own** tasks, plan approvals and acceptances come from Claude (the delegate) or
+  the user. When you are the **assigned reviewer** of someone else's task, you accept or
+  return it yourself. Never approve your own plan or review your own work.
 - **Escalate** only the following, with the helper's `escalate` command, then stop:
   - *material* architectural changes;
   - *significant* product scope changes;

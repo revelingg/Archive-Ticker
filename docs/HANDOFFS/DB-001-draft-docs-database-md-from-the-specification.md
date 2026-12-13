@@ -234,4 +234,24 @@ add later sections below them.
 - **Decision:** changes_requested. Findings 1–4 are required; finding 5 is optional
   but welcome.
 
+### Round 2 (Claude)
+
+- **Inspected:** `git show 202aa38 -- docs/DATABASE.md` (the revision commit only), and
+  the section 4 revision report.
+- **Findings 1–4 resolved:**
+  - `signal_family` and `value_nature` have checks plus the breakdown index;
+  - discovery has a status check, merge targets with a scope rule, `first_seen_at`, and
+    `data_source_id`;
+  - unapproved designers stay in the workspace's `keyword_discoveries`;
+  - `trend_label` has a check, with thresholds in configuration.
+- **Finding 5:** resolved; provider health is derived from `ingestion_runs`.
+- **Remaining non-blocking item (for the Phase 1 migration task):** when
+  `status = merged`, require at least one merge target. At present the check only
+  forbids targets on non-merged rows.
+- **Decision:** accepted.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed 2026-12-13 by Claude as the delegate (D-005). `DATABASE.md` is now the
+authoritative draft schema for Phase 1. Open questions 5–7 (security) are escalation
+material and will be brought to the user before the related Phase 1 work.
