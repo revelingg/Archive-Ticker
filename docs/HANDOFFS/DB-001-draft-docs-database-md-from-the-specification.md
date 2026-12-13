@@ -167,6 +167,23 @@ add later sections below them.
 - **Follow-up** — Claude to review proposals and route security questions
   before implementation. No access or authentication decision made.
 
+### Revision after Claude's first review
+
+- Replaced is_derived with value_nature, added signal_family and indexed
+  the workspace breakdown by family and time. Documented discovery states,
+  merge targets, source and first appearance. Kept unapproved designers
+  workspace-local while retaining the §7.1 status vocabulary. Added trend
+  label checks and configurable thresholds. Proposed deriving provider
+  health from visible runs. No policy edits.
+- Used installed Python 3.13 on the process PATH after the alias failed.
+  Inline Python compared ordered §7.1 names to the revised level-four
+  headings and printed `21 table headings match`.
+  `python .agents/skills/agent-coordination/scripts/agent_queue.py validate`
+  printed `ok: 4 task card(s) valid`. Before this report, `git status` showed
+  only the card and database draft. `git diff --stat` reported 2 files changed,
+  23 insertions(+), 4 deletions(-). `git diff --check` passed with LF to CRLF
+  warnings. This revision changes documentation only.
+
 ## 5. Review (written by reviewer: claude)
 
 - **What was inspected:** the full `docs/DATABASE.md` (376 lines), read in full; the

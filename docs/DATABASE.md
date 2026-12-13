@@ -86,6 +86,10 @@ Canonical designer or brand profile.
 **Proposed (Codex)** · `canonical_name, slug, origin_country?, description?, status, created_at:timestamptz, updated_at:timestamptz`
 
 U(slug). C status in active, archived, pending. I(status, canonical_name).
+**Proposed (Codex)** Keep unapproved designer candidates exclusively in the
+originating workspace's `keyword_discoveries` with `candidate_type = designer`.
+Create a global `designers` row only on approval. The §7.1 `pending` status
+does not authorize publishing a candidate.
 
 #### designer_aliases — Global
 Alternate names with verification and optional shared evidence.
@@ -135,6 +139,9 @@ C approval_status in pending, approved, denied, revoked. Default pending and
 disabled. C enabled implies approved. I(approval_status, enabled). Require a
 policy record and check the specific method, workspace and intended use before
 collection. No credentials in configuration.
+**Proposed (Codex)** Derive operational health (healthy, delayed, rate-limited)
+from recent `ingestion_runs` visible in scope without storing it on the provider
+record (§24.5).
 
 #### source_records — Mixed
 Permitted item metadata or restricted reference for a provider response.
@@ -160,8 +167,12 @@ text only where permitted. I(workspace_id, mention_type).
 #### observations — Mixed
 Immutable measurement of a subject for one source, metric and time.
 
-**Proposed (Codex)** · `workspace_id?->workspaces, entity_id?->entities, keyword_id?->keywords, data_source_id->data_sources, source_record_id?->source_records, ingestion_run_id->ingestion_runs, metric_name, metric_value?:numeric, metric_unit, measured_at:timestamptz, collected_at:timestamptz, time_window_start?:timestamptz, time_window_end?:timestamptz, geography?, language?, methodology_version, is_derived:boolean, quality_status, metadata_json, collection_key, revision:integer, supersedes_id?->observations, created_at:timestamptz`
+**Proposed (Codex)** · `workspace_id?->workspaces, entity_id?->entities, keyword_id?->keywords, data_source_id->data_sources, source_record_id?->source_records, ingestion_run_id->ingestion_runs, metric_name, metric_value?:numeric, metric_unit, measured_at:timestamptz, collected_at:timestamptz, time_window_start?:timestamptz, time_window_end?:timestamptz, geography?, language?, methodology_version, signal_family, value_nature, quality_status, metadata_json, collection_key, revision:integer, supersedes_id?->observations, created_at:timestamptz`
 
+C signal_family in search_interest, visual_discovery, social_discussion,
+video_attention, editorial_attention, marketplace_supply, marketplace_demand.
+C value_nature in raw, sampled, estimated, normalized, ai_derived (§4.1.1).
+I(workspace_id, signal_family, measured_at).
 C at least one subject. C window bounds both absent for snapshots or both
 present with start < end. C revision ≥ 0. U(supersedes_id) for non-NULL links.
 See History for the full retry key. I(workspace_id, entity_id, metric_name,
@@ -172,6 +183,8 @@ Versioned analytical estimate with component breakdown and confidence.
 
 **Proposed (Codex)** · `workspace_id?->workspaces, entity_id?->entities, keyword_id?->keywords, calculated_at:timestamptz, velocity_score?:numeric, confidence_score?:numeric, trend_label, component_scores_json, missing_signals_json, score_version, explanation_summary?`
 
+C trend_label in emerging, rising, accelerating, stable, cooling, declining,
+insufficient_data. Document the thresholds and keep them in configuration (§6.3).
 C at least one subject. I(workspace_id, entity_id, calculated_at) and the
 equivalent for keyword_id. Append recalculations with input observation IDs,
 baselines and actual weights in component metadata. Record unavailable
@@ -183,10 +196,15 @@ and use the insufficient-data label when calculation is unsupported.
 #### keyword_discoveries — Workspace
 Candidate terms awaiting evidence-based review.
 
-**Proposed (Codex)** · `workspace_id->workspaces, candidate_text, normalized_candidate, candidate_type, related_entity_id?->entities, source_record_id?->source_records, evidence_count:integer, confidence:numeric, status, discovery_reason, created_at:timestamptz, reviewed_at?:timestamptz, reviewed_by_user_id?->users`
+**Proposed (Codex)** · `workspace_id->workspaces, candidate_text, normalized_candidate, candidate_type, first_seen_at:timestamptz, data_source_id?->data_sources, merged_into_keyword_id?->keywords, merged_into_entity_id?->entities, related_entity_id?->entities, source_record_id?->source_records, evidence_count:integer, confidence:numeric, status, discovery_reason, created_at:timestamptz, reviewed_at?:timestamptz, reviewed_by_user_id?->users`
 
 C evidence_count ≥ 0. I(workspace_id, status, created_at).
 I(workspace_id, normalized_candidate).
+C status in pending, approved, rejected, needs_review, merged (§§3.3, 4.1.1).
+C both merge targets must be NULL unless status = merged. A target keyword
+must belong to this workspace and a target entity must be visible to it.
+Record when the candidate first appeared in the discovery source in
+`first_seen_at`. The row creation time `created_at` may be later.
 
 ### Monitoring
 
