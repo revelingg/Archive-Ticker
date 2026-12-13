@@ -16,3 +16,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 |---|---|---|---|---|
 | 2026-12-13T05:41:35Z | COORD-002 | awaiting_approval → ready | user (recorded by claude) | User: 'update our agent coordination protocol to establish delegated autonomy ... Evaluate automated Codex invocation to minimize manual handoffs.' |
 | 2026-12-13T05:42:43Z | COORD-002 | decision | claude | Dispatch 1 made no progress: Codex correctly stopped on Claude's uncommitted handoff edit. Root cause: the dispatcher exempted queue/handoff files from the clean-tree check, contradicting the protocol. Fixed (fully clean tree required) and fixed a cp1252 console crash. Redispatching with --force because the cause is fixed. |
+| 2026-12-13T05:43:46Z | COORD-002 | under_review → changes_requested | codex | Approval gates can be skipped, dispatch counts duplicate rounds, and local merge instructions conflict with specification section 16. See handoff section 5. |

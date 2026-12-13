@@ -122,9 +122,41 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+Reviewed the committed changes with `git diff 5dd31d0..HEAD`, compared the
+instructions with specification §16, and traced helper and dispatcher paths
+for criteria 2–4. No nested dispatch. The WindowsApps alias failed, so I used
+installed Python 3.14. Both queue lists ran and no cards needed user input.
+
+### Criteria and requested changes
+
+1. Partial. All six categories appear. Align AGENTS.md and the dispatch prompt
+   with the material architecture and significant scope thresholds in D-005.
+   Both currently direct Codex to escalate even routine work.
+2. Blocking. Direct self-approval, self-review and delegated approval or closure
+   on escalated cards are rejected. Decision moves enforce 20 characters and
+   log the rationale. But an owner can move a required plan from plan_proposed
+   through blocked to in_progress without approval. Restrict resume to work
+   previously authorized for implementation. Test both pre- and post-approval
+   blocks. Also validate short decision notes before cmd_note writes the card.
+3. Blocking. The transition rows match, including a loophole in both tables.
+   Reassignment from any active state lets Claude move awaiting_approval
+   straight to assigned, skipping ready. Limit reassignment to previously
+   assigned tasks in both places and verify unapproved tasks cannot start.
+4. Blocking. The fixed prompt, validated ID, workspace-write and role checks
+   pass. In dispatch_codex.py count only actual under_review to changes_requested
+   transitions. The current substring also counts the dispatch summary and
+   same-state notes, so one round can reach the cap. Check the latest dispatch
+   even after an ordinary note, and require an explicit retry after no progress.
+   Remove --allow-dirty and stop on Git status errors to enforce D-006.
+   Verify refusal after three real rounds and successful eligibility after two.
+5. Pass. `agent_queue.py validate` returned `ok: 2 task card(s) valid`,
+   including COORD-001 without decision_level.
+6. Blocking. Specification §§16.1 and 16.7 reserve merge approval for the user.
+   D-005 does not explicitly delegate merges. Keep user approval for local
+   merges in the operational instructions until the conflict is resolved.
+   Leave the specification unchanged in this task.
+
+**Decision** — changes_requested. Claude should address the numbered findings
+and return the revised diff for independent review.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

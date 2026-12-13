@@ -1,7 +1,7 @@
 ---
 id: COORD-002
 title: Delegated autonomy and automated Codex dispatch
-status: review_requested
+status: changes_requested
 requested_by: claude
 owner: claude
 reviewer: codex
@@ -12,7 +12,7 @@ branch: claude/COORD-000-agent-coordination
 handoff: docs/HANDOFFS/COORD-002-delegated-autonomy-and-automated-codex-dispatch.md
 plan_required: false
 created_at: 2026-12-13T05:41:04Z
-updated_at: 2026-12-13T05:42:43Z
+updated_at: 2026-12-13T05:43:52Z
 ---
 
 # COORD-002: Delegated autonomy and automated Codex dispatch
@@ -30,3 +30,6 @@ Status card. Brief, plan, report and review: [COORD-002-delegated-autonomy-and-a
 - 2026-12-13T05:41:36Z | claude | in_progress -> review_requested | Implementation committed; report in handoff section 4.
 - 2026-12-13T05:42:22Z | claude | review_requested -> review_requested | DISPATCH codex reviewer via codex exec (exit=0, 19s): no status change. Newly changed paths: (none new). Run output: .agent-runs/COORD-002-20261213T054203Z.md
 - 2026-12-13T05:42:43Z | claude | review_requested -> review_requested | Dispatch 1 made no progress: Codex correctly stopped on Claude's uncommitted handoff edit. Root cause: the dispatcher exempted queue/handoff files from the clean-tree check, contradicting the protocol. Fixed (fully clean tree required) and fixed a cp1252 console crash. Redispatching with --force because the cause is fixed.
+- 2026-12-13T05:43:17Z | codex | review_requested -> under_review | Checking the committed diff against all six criteria.
+- 2026-12-13T05:43:46Z | codex | under_review -> changes_requested | Approval gates can be skipped, dispatch counts duplicate rounds, and local merge instructions conflict with specification section 16. See handoff section 5.
+- 2026-12-13T05:43:52Z | claude | changes_requested -> changes_requested | DISPATCH codex reviewer via codex exec (exit=0, 62s): review_requested -> changes_requested. Newly changed paths: docs/AGENT_QUEUE/COORD-002.md, docs/AGENT_QUEUE/DECISION_LOG.md, docs/HANDOFFS/COORD-002-delegated-autonomy-and-automated-codex-dispatch.md. Run output: .agent-runs/COORD-002-20261213T054249Z.md
