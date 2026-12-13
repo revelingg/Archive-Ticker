@@ -57,7 +57,9 @@ No human is watching this run and nobody can answer questions during it.
      inspect the actual diff, re-run the checks, write section 5, and move to accepted or
      changes_requested.
 4. You may NOT record any user decision (never use --actor user). You may not commit, push,
-   merge, reset, delete branches, install packages, or use the network.
+   merge, reset, delete branches, install packages, or use the network in this repository.
+   You MAY run `scripts/test_agent_queue.py`, and other test suites the task names. That suite
+   commits only inside temporary throwaway repositories, which is allowed.
 5. Escalate only decisions reserved for the user: MATERIAL architectural changes,
    SIGNIFICANT product scope changes, financial commitments, destructive operations,
    security-sensitive matters (credentials, authentication, provider access rights), and

@@ -79,7 +79,8 @@ rationale of at least 20 characters, and the move is copied to the decision log.
 | plan_proposed | in_progress | requester, delegate, user (not the owner) | D | Section 3: approval and conditions |
 | plan_proposed | acknowledged | requester, delegate, user (not the owner) | D | Section 3: what must change |
 | assigned, acknowledged, plan_proposed, in_progress, changes_requested | blocked | owner | | What blocks it and who must act |
-| blocked | the state recorded in `resume_to` | owner | | How it was unblocked. Work blocked before plan approval cannot resume to `in_progress` |
+| blocked | the state recorded in `resume_to` | owner (resume) | | How it was unblocked. Same owner, not a decision; allowed on escalated cards. Work blocked before plan approval cannot resume to `in_progress` |
+| blocked | assigned (reassign) or cancelled | delegate, user | D | Only the delegate or user may reassign or change ownership |
 | in_progress | review_requested | owner | | Section 4 report |
 | review_requested | under_review | reviewer | | none |
 | under_review | changes_requested | reviewer (not the owner) | D | Section 5: specific numbered changes |

@@ -216,4 +216,28 @@ card and decision writes. No nested dispatch or user decisions.
 
 **Decision** — changes_requested for criterion 3.
 
+### Revision 2 (Claude, after Codex review round 2)
+
+The diff base is the commit "COORD-002: Codex review round 2 (changes_requested)...".
+View it with `git log --oneline -4`.
+
+All three findings reproduced as new tests that failed before the fix (4 failures), then
+passed after it.
+
+| Finding | Fix |
+|---|---|
+| 3.1 Delegate could not cancel a blocked task | The resume check now applies only to an owner resume (`is_resume`). Cancellation and reassignment out of `blocked` follow the normal role and decision rules. |
+| 3.2 Accepted work could not be reassigned | `accepted` was added to `REASSIGNABLE`, matching the protocol row "assigned or any later active state". |
+| 3.3 An owner resume could change ownership | `--owner` now requires the delegate or user role. A true resume (owner, target equal to `resume_to`, no `--owner`) is not a decision and works on escalated cards. Only the delegate or user may reassign a blocked task. |
+
+- `protocol.md`: the `blocked` rows are split into an owner-resume row and a
+  delegate/user reassign-or-cancel row.
+- Dispatch prompt: says explicitly that `test_agent_queue.py` may be run, because its
+  commits happen only in temporary repos. This addresses the round-2 note that the
+  suite was skipped.
+- Command: `python .agents/skills/agent-coordination/scripts/test_agent_queue.py`.
+  Result: `Ran 23 tests ... OK`.
+- Note: this is the final review round allowed before the dispatcher's cap. If round 3
+  requests changes, the cap forces an escalation to the user.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

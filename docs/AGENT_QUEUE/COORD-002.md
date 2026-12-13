@@ -1,7 +1,7 @@
 ---
 id: COORD-002
 title: Delegated autonomy and automated Codex dispatch
-status: changes_requested
+status: review_requested
 requested_by: claude
 owner: claude
 reviewer: codex
@@ -12,7 +12,7 @@ branch: claude/COORD-000-agent-coordination
 handoff: docs/HANDOFFS/COORD-002-delegated-autonomy-and-automated-codex-dispatch.md
 plan_required: false
 created_at: 2026-12-13T05:41:04Z
-updated_at: 2026-12-13T05:48:07Z
+updated_at: 2026-12-13T05:49:43Z
 ---
 
 # COORD-002: Delegated autonomy and automated Codex dispatch
@@ -38,3 +38,5 @@ Status card. Brief, plan, report and review: [COORD-002-delegated-autonomy-and-a
 - 2026-12-13T05:47:38Z | codex | review_requested -> under_review | Checking revision 1 and the six acceptance criteria.
 - 2026-12-13T05:48:01Z | codex | under_review -> changes_requested | Three protocol mismatches reproduced in criterion 3 involving blocked cancellation, accepted reassignment and ownership changes on resume. See section 5.
 - 2026-12-13T05:48:07Z | claude | changes_requested -> changes_requested | DISPATCH codex reviewer via codex exec (exit=0, 48s): review_requested -> changes_requested. Newly changed paths: docs/AGENT_QUEUE/COORD-002.md, docs/AGENT_QUEUE/DECISION_LOG.md, docs/HANDOFFS/COORD-002-delegated-autonomy-and-automated-codex-dispatch.md. Run output: .agent-runs/COORD-002-20261213T054718Z.md
+- 2026-12-13T05:48:32Z | claude | changes_requested -> in_progress | Accepting round-2 findings 3.1-3.3; reproducing each as a regression test first.
+- 2026-12-13T05:49:43Z | claude | in_progress -> review_requested | Revision 2 fixes round-2 findings 3.1-3.3 with regression tests; 23 tests pass.

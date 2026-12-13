@@ -6,6 +6,9 @@ scripts through subprocess. The dispatcher is exercised only with --dry-run, and
 CODEX_BIN pointing at a dummy file.
 
 Run:  python .agents/skills/agent-coordination/scripts/test_agent_queue.py -v
+
+Safe to run anywhere, including in a headless review: every git commit it makes happens in
+a temporary throwaway repository, never in the real one.
 """
 from __future__ import annotations
 
@@ -128,6 +131,39 @@ class QueueTests(unittest.TestCase):
         self.r.ok("move", t, "blocked", "--actor", "codex", "--note", "waiting")
         self.r.refused("move", t, "plan_proposed", "--actor", "codex", "--note", "x")
         self.r.ok("move", t, "in_progress", "--actor", "codex", "--note", "unblocked")
+
+    def test_delegate_can_cancel_blocked_task(self):  # round 2, finding 3.1
+        t = self.r.new_task()
+        self.r.to_in_progress(t)
+        self.r.ok("move", t, "blocked", "--actor", "codex", "--note", "waiting")
+        self.r.ok("move", t, "cancelled", "--actor", "claude", "--note", self.r.R)
+
+    def test_delegate_can_reassign_accepted_work(self):  # round 2, finding 3.2
+        t = self.r.new_task()
+        self.r.to_in_progress(t)
+        self.r.review_round(t, "accepted")
+        self.r.ok("move", t, "assigned", "--actor", "claude", "--note", self.r.R)
+
+    def test_owner_resume_cannot_change_owner(self):  # round 2, finding 3.3
+        t = self.r.new_task()
+        self.r.to_assigned(t)
+        self.r.ok("move", t, "blocked", "--actor", "codex", "--note", "waiting")
+        self.r.refused("move", t, "assigned", "--actor", "codex", "--owner", "user", "--note", self.r.R)
+        self.r.ok("move", t, "assigned", "--actor", "codex", "--note", "resumed")  # plain resume: no rationale needed
+        self.assertIn("owner: codex", self.r.card(t))
+
+    def test_owner_resume_works_on_escalated_card(self):  # round 2, finding 3.3
+        t = self.r.new_task()
+        self.r.to_assigned(t)
+        self.r.ok("move", t, "blocked", "--actor", "codex", "--note", "waiting")
+        self.r.ok("escalate", t, "--actor", "codex", "--note", "Needs the user to choose a data provider.")
+        self.r.ok("move", t, "assigned", "--actor", "codex", "--note", "resumed")
+
+    def test_owner_cannot_reassign_from_blocked_to_other_state(self):
+        t = self.r.new_task()
+        self.r.to_in_progress(t)
+        self.r.ok("move", t, "blocked", "--actor", "codex", "--note", "waiting")
+        self.r.refused("move", t, "assigned", "--actor", "codex", "--note", self.r.R)
 
     def test_no_plan_task_may_start_directly(self):
         t = self.r.new_task(no_plan=True)

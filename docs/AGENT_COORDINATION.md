@@ -130,7 +130,7 @@ python .agents/skills/agent-coordination/scripts/agent_queue.py list --all
 | Delegated-authority rules (throwaway repo): self-review blocked, self-approval blocked, rationale required, escalation locks out the delegate, de-escalation, decision log | Passed, 2026-12-13 |
 | Headless `codex exec` smoke test, read-only: skill discovered, helper ran, no files changed | Passed, 2026-12-13 (22 s, 6,126 tokens) |
 | **COORD-002**, protocol change reviewed by Codex through `dispatch_codex.py` (automated, write sandbox) | Dispatch 1 stopped correctly on an uncommitted file, which exposed a dispatcher bug (fixed). Dispatch 2 completed a real review: 4 blocking findings, all confirmed and fixed. Round 2 review: see the card |
-| `scripts/test_agent_queue.py`, 18 stdlib tests | All pass. 7 of them fail on the pre-fix scripts, so they genuinely catch the review findings |
+| `scripts/test_agent_queue.py`, 23 stdlib tests | All pass. Each review finding has a regression test that failed before its fix: 7 for round 1 and 4 for round 2 |
 
 Known quirks inside the Codex sandbox:
 

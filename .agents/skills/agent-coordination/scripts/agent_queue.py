@@ -63,7 +63,7 @@ for _s in ("assigned", "acknowledged", "plan_proposed", "in_progress", "changes_
     TRANSITIONS[(_s, "blocked")] = {"owner"}
 # Reassignment applies only to tasks already approved and assigned. It can never skip `ready` (F3).
 REASSIGNABLE = ("assigned", "acknowledged", "plan_proposed", "in_progress", "blocked",
-                "review_requested", "under_review", "changes_requested")
+                "review_requested", "under_review", "changes_requested", "accepted")
 for _s in REASSIGNABLE:
     TRANSITIONS.setdefault((_s, "assigned"), set()).update({"user", "delegate"})
 for _s in ACTIVE:
@@ -297,23 +297,28 @@ def cmd_move(a: argparse.Namespace) -> None:
         die(f"{a.id}: '{a.actor}' may not move {frm} -> {to} (allowed roles: {', '.join(sorted(allowed))};"
             f" requester={meta.get('requested_by')}, owner={meta.get('owner')}, reviewer={meta.get('reviewer')},"
             f" decision_level={level(meta)}).{hint}")
-    if (frm, to) in USER_ONLY_WHEN_ESCALATED and level(meta) == "user" and a.actor != "user":
+    # An owner RESUME from `blocked` returns to the state recorded in resume_to, with the
+    # same owner. It is not a decision. Anything else leaving `blocked` (a reassignment or a
+    # cancellation) is judged by the normal role and decision rules.
+    is_resume = (frm == "blocked" and "owner" in roles and to == meta.get("resume_to", "")
+                 and not a.owner)
+    if frm == "blocked" and to in ("acknowledged", "plan_proposed", "in_progress") and not is_resume:
+        die(f"{a.id}: a blocked task resumes only to '{meta.get('resume_to') or '(unknown)'}', "
+            f"the state it was authorized to be in, not '{to}'")
+    if frm == "blocked" and to == "assigned" and not is_resume and not (roles & {"user", "delegate"}):
+        die(f"{a.id}: only the delegate or the user may reassign a blocked task; the owner may only "
+            f"resume to '{meta.get('resume_to') or '(unknown)'}'")
+    if (frm, to) in USER_ONLY_WHEN_ESCALATED and level(meta) == "user" and a.actor != "user" and not is_resume:
         die(f"{a.id}: card is ESCALATED (decision_level: user). Only the user may move {frm} -> {to}.")
     if (frm, to) in NO_SELF and a.actor == meta.get("owner") and a.actor != "user":
         die(f"{a.id}: the owner ({a.actor}) may not approve its own plan or review its own work")
     if (frm, to) == ("acknowledged", "in_progress") and meta.get("plan_required", "true") != "false":
         die(f"{a.id}: plan_required is true. Move to plan_proposed and wait for approval.")
-    reassign = frm == "blocked" and to == "assigned" and bool(roles & {"user", "delegate"})
-    if frm == "blocked" and not reassign:
-        resume = meta.get("resume_to", "")
-        if to != resume:
-            die(f"{a.id}: a blocked task resumes only to '{resume or '(unknown: reassign instead)'}', "
-                f"the state it was authorized to be in, not '{to}'")
     if frm == "completed" and to == "assigned" and not a.note.startswith("REOPEN:"):
         die("reopening requires a note starting with 'REOPEN:'")
     if not a.note.strip():
         die("--note is required: say what evidence supports this transition")
-    is_decision = (frm, to) in DECISIONS or (frm, to) in REVIEW_OUTCOMES
+    is_decision = ((frm, to) in DECISIONS or (frm, to) in REVIEW_OUTCOMES) and not is_resume
     # Labelled "(delegated)" only when the delegate role alone is what authorizes this move.
     delegated = a.actor == DELEGATE and "delegate" in roles and not (roles & (allowed - {"delegate"}))
     if is_decision and a.actor != "user" and len(clean(a.note)) < MIN_RATIONALE:
@@ -321,6 +326,8 @@ def cmd_move(a: argparse.Namespace) -> None:
     if a.owner:
         if to != "assigned":
             die("--owner can only be changed on a move to 'assigned'")
+        if not (roles & {"user", "delegate"}):
+            die("only the delegate or the user may change a task's owner")
         if a.owner == meta.get("reviewer") and a.owner != "user":
             die("new owner may not be the task's reviewer")
         meta["owner"] = a.owner
