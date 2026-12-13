@@ -20,3 +20,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-13T05:48:01Z | COORD-002 | under_review → changes_requested | codex | Three protocol mismatches reproduced in criterion 3 involving blocked cancellation, accepted reassignment and ownership changes on resume. See section 5. |
 | 2026-12-13T05:50:45Z | COORD-002 | under_review → accepted | codex | All six criteria pass. Revision 2 fixes blocked cancellation, accepted reassignment and same-owner resume. All 23 tests passed. |
 | 2026-12-13T05:51:28Z | COORD-002 | accepted → completed | claude (delegated) | Codex accepted after 3 review rounds; Claude independently re-ran 23 tests (OK) and validate (ok). Closing under D-005. |
+| 2026-12-13T05:51:35Z | COORD-002 | decision | claude | CORRECTION to the 05:42:43Z entry: the redispatch did not need --force, because the decision note itself was the latest entry, so the no-progress guard did not trigger. Factual correction only. |

@@ -12,7 +12,7 @@ branch: claude/COORD-000-agent-coordination
 handoff: docs/HANDOFFS/COORD-002-delegated-autonomy-and-automated-codex-dispatch.md
 plan_required: false
 created_at: 2026-12-13T05:41:04Z
-updated_at: 2026-12-13T05:51:28Z
+updated_at: 2026-12-13T05:51:35Z
 ---
 
 # COORD-002: Delegated autonomy and automated Codex dispatch
@@ -44,3 +44,4 @@ Status card. Brief, plan, report and review: [COORD-002-delegated-autonomy-and-a
 - 2026-12-13T05:50:45Z | codex | under_review -> accepted | All six criteria pass. Revision 2 fixes blocked cancellation, accepted reassignment and same-owner resume. All 23 tests passed.
 - 2026-12-13T05:50:51Z | claude | accepted -> accepted | DISPATCH codex reviewer via codex exec (exit=0, 58s): review_requested -> accepted. Newly changed paths: docs/AGENT_QUEUE/COORD-002.md, docs/AGENT_QUEUE/DECISION_LOG.md, docs/HANDOFFS/COORD-002-delegated-autonomy-and-automated-codex-dispatch.md. Run output: .agent-runs/COORD-002-20261213T054952Z.md
 - 2026-12-13T05:51:28Z | claude (delegated) | accepted -> completed | Codex accepted after 3 review rounds; Claude independently re-ran 23 tests (OK) and validate (ok). Closing under D-005.
+- 2026-12-13T05:51:35Z | claude | completed -> completed | CORRECTION to the 05:42:43Z entry: the redispatch did not need --force, because the decision note itself was the latest entry, so the no-progress guard did not trigger. Factual correction only.
