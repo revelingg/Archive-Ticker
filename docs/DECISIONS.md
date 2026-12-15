@@ -157,3 +157,13 @@ supersedes the old one rather than editing it.
     Authentication is required before any non-local exposure.
 - **Consequence:** UI work prioritizes function, correctness, and data states over
   visual polish. Visual refinement is a later, low-priority task.
+
+## D-009: Owner approves the Phase 0E plan and the first slice (2026-12-14)
+
+- **Decided by:** user ("yes approve all, merge and push, then start M1").
+- **Decisions:**
+  1. Milestone order M1 → M5 (ROADMAP.md).
+  2. Undercover is the first slice entity.
+  3. Provider A (a manual Google Trends CSV import) is **selected** for the slice. It is
+     authorized at M3 through the DATA_POLICY §2 process.
+  4. M1 starts through BE-001.

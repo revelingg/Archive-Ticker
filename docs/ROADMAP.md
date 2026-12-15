@@ -15,7 +15,7 @@ slices**, each working end to end, rather than layer by layer.
 | 0B | Repository audit, agent instructions, focused docs | **Done** 2026-12-13 |
 | 0C | MVP design adopted (D-007), docs lint, design system approved (D-008) | **Done** 2026-12-14 |
 | 0D | API contracts v1 agreed; DATABASE.md v3 | **Done** 2026-12-14 |
-| 0E | This milestone plan, and the first slice proposal | **In review.** Needs the owner's approval of the slice (§Approval) |
+| 0E | This milestone plan, and the first slice proposal | **Done** 2026-12-14. Approved (D-009) |
 
 ## Milestones
 
@@ -26,7 +26,7 @@ Every milestone shares one definition of done:
 - the task is closed;
 - the dev log has an entry.
 
-### M1: Backend foundation and catalog *(Codex owns; Claude reviews)*
+### M1: Backend foundation and catalog *(Codex owns; Claude reviews)*: **in progress** (BE-001)
 
 - **Outcome:** the backend runs locally and stores and serves the catalog.
 - **Deliverables:**
@@ -180,7 +180,7 @@ scoring, on day one. Add B in M8.
 
 ## Approval
 
-The owner approves:
+**Approved 2026-12-14 (D-009).** The owner approved:
 
 1. the milestone order M1 → M5;
 2. Undercover as the slice entity;
