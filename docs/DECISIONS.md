@@ -372,7 +372,7 @@ supersedes the old one rather than editing it.
 - **Decisions:**
   1. **Layers.** Raw research lives in `data/knowledge_raw/` and the curated Obsidian
      vault in `data/knowledge_vault/`. Both are gitignored and private. PostgreSQL
-     becomes authoritative after BE-011.
+     becomes authoritative after BE-010.
   2. **Claims.** Knowledge is stored as cited, dated claims, each with confidence and
      verification status.
   3. **Sources** record licence and permission fields: commercial use,
@@ -382,7 +382,7 @@ supersedes the old one rather than editing it.
   5. **News is a separate catalyst layer.** Catalysts are confirmed or refuted only by
      measured observations.
   6. **Design:** [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md). Material database and
-     infrastructure changes go through BE-011.
+     infrastructure changes go through BE-010.
 - **Still owner decisions:** the news provider, the embedding model (P4 and O5), and
   any publication of vault content.
 

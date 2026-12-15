@@ -1,6 +1,6 @@
 # Fashion knowledge base
 
-> **Status:** Proposed (DOC-011, D-015). The research layer is active; PostgreSQL, retrieval and the MCP server are planned in BE-011 · Last reviewed: 2026-12-15 (DOC-011).
+> **Status:** Proposed (DOC-011, D-015). The research layer is active; PostgreSQL, retrieval and the MCP server are planned in BE-010 · Last reviewed: 2026-12-15 (DOC-011).
 
 A persistent, structured research system shared by Claude, Codex and the Archive
 Ticker application. It holds what is *known* about each designer: its history, people,
@@ -14,11 +14,11 @@ measures trends.** Observations and scores in the application database do that.
 |---|---|---|---|
 | **Raw research** | `data/knowledge_raw/` (gitignored, private) | Downloaded pages, API responses, harvest logs. Never committed. Deleted on request or when retention expires | Active |
 | **Curated vault** | `data/knowledge_vault/` (gitignored, private), an Obsidian vault | Human-readable notes with `[[wikilinks]]`. Each catalog note carries its `entity_id`. Facts are written in our own words, with claim tables and citations (§4) | Active |
-| **Authoritative store** | PostgreSQL (planned, BE-011) | Entities, claims, citations, sources with permissions, dated relationships, terms, news and catalysts | Planned |
+| **Authoritative store** | PostgreSQL (planned, BE-010) | Entities, claims, citations, sources with permissions, dated relationships, terms, news and catalysts | Planned |
 | **Retrieval** | PostgreSQL full-text search, then pgvector | Search across claims, terms and permitted text; semantic retrieval for RAG | Planned |
 | **Access** | A shared MCP server (planned) | One read and propose interface for Claude, Codex and the app | Planned |
 
-The vault is the editing surface now. Once BE-011 lands, an importer loads the vault's
+The vault is the editing surface now. Once BE-010 lands, an importer loads the vault's
 claims into PostgreSQL. PostgreSQL then becomes authoritative, and the vault can be
 regenerated from it.
 
@@ -76,7 +76,7 @@ The unit of knowledge is a **claim**: one fact, citable and dated.
 | `note` | Conflicts and caveats, for example "Wikipedia list 2005; prose 2004" |
 
 In the vault, claims sit in a `## Claims` table on the subject's note (see
-[[Claim format]] in the vault), so the BE-011 importer can parse them. The narrative
+[[Claim format]] in the vault), so the BE-010 importer can parse them. The narrative
 sections link entities for people to read.
 
 **Dated relationships** are the claims whose object is an entity. Discovery and
@@ -117,7 +117,7 @@ News is **catalyst intelligence, not measurement**.
   - Confirmed catalysts appear as drivers beside the trend, like news on a stock page
     (D-013).
 - **The news provider needs the owner's approval** under DATA_POLICY before any
-  collection. A source note is to be proposed with BE-011.
+  collection. A source note is to be proposed with BE-010.
 
 ## 7. Retrieval, RAG and MCP (planned)
 
@@ -147,7 +147,7 @@ News is **catalyst intelligence, not measurement**.
 
 1. **KB-0 (now).** Research into the vault: designer notes, people, collections,
    items, sources and events, with claim tables.
-2. **KB-1 (BE-011).** PostgreSQL schema for knowledge entities, claims, citations,
+2. **KB-1 (BE-010).** PostgreSQL schema for knowledge entities, claims, citations,
    sources with permissions, terms, news and catalysts, plus a vault importer.
 3. **KB-2.** Full-text search and terms feeding the discovery query generator (M6).
 4. **KB-3.** pgvector, RAG and the MCP server, once the embedding model and news
