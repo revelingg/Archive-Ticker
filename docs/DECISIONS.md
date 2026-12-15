@@ -231,3 +231,44 @@ supersedes the old one rather than editing it.
      per-run item limits and a configurable monthly budget.
 - **Supersedes:** in DATA_POLICY §3, TikTok's "denied by policy" status (for local
   research only), and the Reddit and YouTube API plans in PRODUCT.md P2.
+
+## D-012: Source set narrowed, and smart scraping extended to items and creative directors (2026-12-15)
+
+- **Decided by:** the user. Their words: "ditch the reels scraper. so our sources will
+  now be google trends scraper, instagram hashtags, instsgram scraper itself, and
+  tiktok". On smart scraping: it "should incude the designer brand, its aliases and
+  such, specific items like jackets denim etc and learn from that to maybe start
+  scraping by specifc item ie dior lusters etc but it should also include the creator
+  ... that should apply for all desiger brands in the seeds as well ie jun takahashi
+  for undercover".
+- **Evidence:** live checks on 2026-12-15, recorded in DOC-006 and BE-005.
+  - Reddit through `trudax/reddit-scraper-lite`, without a session token, has a
+    10-result minimum. It returned 4 posts in 5 minutes for $0.063, about 4× the cost
+    per result of Instagram or TikTok.
+  - The reel scraper cannot search; it only takes profiles or reel URLs.
+- **Decisions:**
+  1. **Sources:**
+     - Google Trends (`apify/google-trends-scraper`);
+     - Instagram hashtag posts (`apify/instagram-hashtag-scraper`);
+     - Instagram hashtag details (`apify/instagram-scraper`);
+     - TikTok (`clockworks/tiktok-scraper`).
+
+     **Reddit and `apify/instagram-reel-scraper` are not used.** Reddit can be
+     revisited with a cheaper access path.
+  2. **Smart scraping (M6) will expand each designer's queries beyond the brand and
+     its aliases:**
+     - to **item categories**, such as jackets and denim;
+     - from there, to **specific named items** it learns about, such as the owner's
+       "Dior lusters" example;
+     - to the brand's **creative directors**, such as Jun Takahashi for Undercover.
+       A creative director's own momentum (attention to their name and work) feeds
+       their brands' trend evidence. This applies to every seeded designer.
+  3. **Creative directors are entities linked to brands, with dated tenures,** so
+     attention is credited only to the brand they led at that time.
+     - Every person-to-brand role and its dates is verified from a cited source before
+       seeding. Nothing is seeded from memory.
+     - Creative directors are public figures acting in a professional role. They are
+       distinct from post authors, who stay unstored (D-011).
+- **Supersedes:** in D-011, Reddit as a source and the reel scraper as an Instagram
+  Actor. DATA_POLICY, PRODUCT P2 and ROADMAP M3b/M6 follow.
+

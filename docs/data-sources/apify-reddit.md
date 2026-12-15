@@ -1,6 +1,10 @@
 # Reddit via Apify (`trudax/reddit-scraper-lite`)
 
-> **Status:** approved: local research only (D-011) · Last reviewed: 2026-12-15 (BE-005).
+> **Status:** not used (D-012) · Last reviewed: 2026-12-15 (DOC-007).
+
+The live check on 2026-12-15 found a 10-result minimum and a cost of $0.063 for 4 posts
+in 5 minutes without a session token. Reddit stays out until a cheaper access path is
+found. The details below are kept for that review.
 
 - **Actor:** `trudax/reddit-scraper-lite`. It is a community Actor, not Apify's own,
   described as an "unofficial Reddit API".

@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-15 (BE-005). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-15 (DOC-007). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -74,7 +74,7 @@ Every milestone shares one definition of done:
 
 ### M3: Collection through Apify, with observations *(Codex owns; Claude reviews)*: in progress (D-011)
 
-Sources (D-011): **Google Trends, Instagram, TikTok, and Reddit**, collected through Apify
+Sources (D-011, D-012): **Google Trends, Instagram and TikTok**, collected through Apify
 Actors for local research only. It is split into two reviewable halves.
 
 **M3a: collection framework and search interest.** Done: verified offline (BE-003, BE-004) and with one live Dior Jeans backfill on 2026-12-15.
@@ -121,14 +121,14 @@ Actors for local research only. It is split into two reviewable halves.
 - **Slice entities:** Saint Laurent (its seeded aliases) and **Dior Jeans**, a new
   `garment` entity under Dior with the aliases "Dior Denim" and "Dior Denim Jeans".
 
-**M3b: social sources.** Offline implementation in review. PostgreSQL,
-Compose and live smoke checks pending. Social snapshots default to weekly,
-with one search per entity and separate Instagram posts, reels and details.
+**M3b: social sources.** Offline implementation in review (BE-005). Reddit and reels
+are being removed per D-012. Social snapshots default to weekly, with one search per
+entity, and Instagram posts and details are collected separately.
 Reconciliation checks stale runs without collecting again.
 
-- **Deliverables:** Instagram (hashtag `postsCount` snapshots, plus sampled posts and
-  reels), TikTok (sampled videos per query), and Reddit (sampled posts per
-  query, at least weekly), with the metrics from their source notes. **Data
+- **Deliverables:** Instagram (hashtag `postsCount` snapshots, plus sampled hashtag
+  posts) and TikTok (sampled videos per query), with the metrics from their source
+  notes. **Data
   minimization:** no author identities and no comment text; caption excerpts only,
   redacted 90 days after original collection even for evidence, or immediately on
   confirmed provider deletion. M3b adds redaction time and deletion status, applies
@@ -191,7 +191,7 @@ Reconciliation checks stale runs without collecting again.
 
 | Milestone | Outcome | Gates |
 |---|---|---|
-| M6 Discovery | **Smart alias and keyword research** (D-010, raised priority) plus AI-assisted designer discovery with a review queue | Owner action O5 (an AI key, paid) |
+| M6 Discovery | **Smart alias and keyword research** (D-010, raised priority), expanded by D-012 to item categories, learned named items, and **creative directors with dated, source-verified tenures** across all seeded designers. Plus AI-assisted designer discovery with a review queue | Owner action O5 (an AI key, paid) |
 | M7 Watchlists and alerts | Watch, in-app alerts | n/a |
 | M8 More sources | A second and third source, one at a time | Owner approval of each provider |
 | M9 Hardening and SaaS readiness | Authentication, deployment, backups, CI, rate limits | Escalated: release, security, cost |
@@ -241,10 +241,18 @@ your local `.env` using the variable names shown.
 | O5 | AI provider key, *if* approved (P4) and you approve the spend; set a monthly limit | M6 (smart alias research) | Paid | `ANTHROPIC_API_KEY` |
 | ~~O1, O2, O4~~ | ~~Google Trends API, Reddit app, YouTube key~~ | Not needed (D-011: Apify instead) | n/a | n/a |
 
-**Apify cost estimate (slice: 2 entities, daily collection).** Each day: about 50 results
-per query on each of Instagram, TikTok, and Reddit, across about 2 queries per entity,
-plus a few Trends runs. That is about 600 results a day, or about 18,000 a month. At about
-$1–3 per 1,000 results, that comes to about **$18-54 a month** before extras. Halving the sample size
-roughly halves it. Apify's free plan ($5 a month) covers only a few days; the **Starter
-plan is $19 a month** (including $19 of usage). The in-app budget guard stops collection
+**Apify cost estimate (slice: 2 entities, one query each).** These use the free-tier
+prices measured on 2026-12-15 (DOC-006):
+
+| Source | Per collection, both entities |
+|---|---|
+| Instagram: 20 hashtag posts at $0.0026, plus 1 details result at $0.0027 | about $0.11 |
+| TikTok: 20 videos at $0.0037, plus a $0.001 start | about $0.15 |
+| Daily Trends refresh | about $0.012 a day |
+
+That is about $0.26 per social collection. **Weekly** (the default) comes to about
+**$1.50 a month** with daily Trends, which fits the free plan ($5 a month). **Daily**
+comes to about $8 a month, which needs the **Starter plan** ($19 a month, including $19
+of usage). TikTok runs also reserve a $0.50 minimum cap each until they settle, so set
+`APIFY_MONTHLY_BUDGET_USD` to at least about $2. The in-app budget guard stops collection
 at your cap.
