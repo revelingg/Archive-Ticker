@@ -125,3 +125,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T09:04:06Z | BE-009 | awaiting_approval → ready | claude (delegated) | M4 is next in owner-approved milestone order; windows per D-014. |
 | 2026-12-15T09:06:09Z | BE-009 | plan_proposed → in_progress | claude | Plan and contract proposal approved with notes: social null until BE-010 with explicit reason; thresholds provisional config; Claude refreshes Trends before live scoring. |
 | 2026-12-15T09:25:26Z | BE-009 | under_review → changes_requested | claude | Seasonal context without headline comparison; popularity percentile from 1 peer. Otherwise sound: 130 tests incl. PostgreSQL, live scoring works. |
+| 2026-12-15T09:28:10Z | BE-009 | under_review → accepted | claude | Seasonal gating and minimum peers fixed; 132 tests incl. PostgreSQL; live rescore correct. |
+| 2026-12-15T09:28:13Z | BE-009 | accepted → completed | claude (delegated) | M4 scoring v0 verified live on the slice; closing. |

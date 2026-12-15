@@ -39,7 +39,10 @@ comparability within each version. The active score_version is `v0`.
 
 - Popularity is 100 times the fraction of eligible workspace peers at or below
   this 30-day level, including self. Compare the same subject kind, source, unit,
-  geography, language and methodology family. A lone eligible subject ranks 100.
+  geography, language and methodology family. Require at least five eligible
+  subjects including self (provisional `MIN_PEERS`). With a supported level
+  but fewer peers, popularity is null and peaking cannot apply. Components
+  record `popularity_reason` as `insufficient_peers` alongside `peer_count`.
   Trends scales are relative to each batch. This ranks index strength within
   each subject's own range and cannot establish absolute audience size.
 - For each eligible family compute 200 times (current minus baseline) divided by
@@ -60,6 +63,7 @@ comparability within each version. The active score_version is `v0`.
 
 ## Seasonal context
 
+Seasonal context is null without a supported headline 14-day comparison.
 Require a valid sample at least 13 calendar months old and supported paired
 windows in one daily or weekly batch. Choose the newest eligible batch.
 Compare against 52 weeks earlier to align weekdays. Weekly points count seven
@@ -84,7 +88,9 @@ No author data or excerpt copies go into scores.
 
 The latest scored entity cycle feeds the moving-now report. Medium and high
 confidence rises go to buy_or_source. Other rises and stable rows with positive
-7d change go to watch. Peaking and fading share the last bucket. Sort by velocity
+7d change go to watch. On the first scored cycle, change_7d is null, so stable
+rows need a later cycle with a comparable prior velocity to enter watch.
+Peaking and fading share the last bucket. Sort by velocity
 descending (ascending in the last bucket), confidence descending, then entity ID.
 Include the first three available drivers. Dashboard lead uses highest supported
 velocity and most accelerated uses up to ten supported accelerations descending.

@@ -16,6 +16,7 @@ DAY = timedelta(days=1)
 SEARCH = "search_interest"
 WEIGHTS = {SEARCH: 1, "social_discussion": 1, "video_attention": 1}
 MIN_COVERAGE = 0.5
+MIN_PEERS = 5
 PARTIAL_WEIGHT = 0.5
 RISING, FADING, PEAK = 55, 45, 80
 MEDIUM, HIGH = 30, 70
@@ -207,7 +208,7 @@ def calculate(
     ]
     popularity = (
         100 * sum(x <= data["level"] for x in levels) / len(levels)
-        if levels and data["level"] is not None
+        if len(levels) >= MIN_PEERS and data["level"] is not None
         else None
     )
     eligible = {SEARCH: data} if data["change"] is not None else {}
@@ -236,7 +237,7 @@ def calculate(
         else "no supported comparison"
     )
     components = {
-        "search_interest": data,
+        "search_interest": data if delta is not None else {**data, "season": None},
         "social_discussion": None,
         "video_attention": None,
         "weights": weights,
@@ -246,6 +247,9 @@ def calculate(
         "peer_count": len(levels),
         "confidence_band": band(confidence),
     }
+    if data["level"] is not None and len(levels) < MIN_PEERS:
+        components["popularity_reason"] = "insufficient_peers"
+        reasons += ", popularity: insufficient_peers"
     return {
         "popularity_score": popularity,
         "velocity_score": velocity,

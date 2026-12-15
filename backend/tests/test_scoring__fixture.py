@@ -62,6 +62,29 @@ def test_seasonal_gate() -> None:
     assert unusual and unusual["context"] == "unusual"
 
 
+def test_weekly_context_requires_daily_comparison() -> None:
+    weekly = seasonal([sample(i, 10) for i in range(7, 407, 7)], END, 7)
+    assert weekly and weekly["context"] == "seasonal"
+    for days in (0, 28):
+        data = compare([sample(i, 10) for i in range(1, days + 1)], END)
+        data["season"] = weekly
+        result = calculate(data, [data], None, [])
+        context = result["component_scores_json"]["search_interest"]["season"]
+        assert context == (weekly if days else None)
+
+
+def test_popularity_requires_five_comparable_levels() -> None:
+    data = compare([sample(i, 10) for i in range(1, 29)], END)
+    peers = [data, {"level": None}, {"level": 12, "peer_group": ["other"]}]
+    peers.extend({"level": n} for n in (1, 2, 3))
+    result = calculate(data, peers, 60, [])
+    assert result["component_scores_json"]["peer_count"] == 4
+    assert result["popularity_score"] is None and result["trend_label"] == "stable"
+    result = calculate(data, [*peers, {"level": 11}], 60, [])
+    assert result["popularity_score"] == 80 and result["trend_label"] == "peaking"
+    assert "popularity_reason" not in result["component_scores_json"]
+
+
 def test_scored_api(db: Connection, client: TestClient) -> None:
     assert score(db) == 0
     assert client.get(BASE + "/reports/moving-now").json()["cycle_end"] is None
@@ -172,6 +195,9 @@ def test_scored_api(db: Connection, client: TestClient) -> None:
     detail = client.get(path).json()
     assert detail["history"] == [detail["current"]] == [row["scores"]]
     assert detail["components"]["video_attention"] is None
+    assert detail["current"]["popularity"] is None
+    assert detail["components"]["peer_count"] == 1
+    assert detail["components"]["popularity_reason"] == "insufficient_peers"
     assert "social: sample coverage unverified" in detail["explanation_summary"]
     assert client.get(path + "?period=14d").status_code == 400
     assert (

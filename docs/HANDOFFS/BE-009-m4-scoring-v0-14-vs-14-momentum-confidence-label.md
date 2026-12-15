@@ -249,6 +249,32 @@ Notes:
   gave `docs lint: ok (31 files checked)`. `python scripts/sanitize.py --all`
   gave `sanitize: ok`. No allow markers added.
 
+### Round 1 revisions (Codex, 2026-12-15)
+
+- In `backend/app/services/scoring.py`, omit seasonal context when the
+  headline comparison is unavailable. Require five eligible subjects
+  including self for popularity. Store `insufficient_peers` in the component
+  popularity_reason and explanation, keeping missing_signals family-only.
+- `backend/tests/test_scoring__fixture.py` covers weekly history with and
+  without daily momentum, one eligible subject through the API, excluded
+  levels and groups, and the four-to-five boundary for peaking.
+- **Docs updated** in `docs/SCORING.md` for both gates and first-cycle watch.
+  Low-confidence rises can enter immediately. Stable rows need a 7d delta.
+- Backend virtual environment, from backend:
+  - `python -m ruff check` gave `All checks passed!`
+  - `python -m ruff format --check` gave `49 files already formatted`
+  - `python -m mypy app tests` gave `Success: no issues found in 43 source files`
+  - `python -m pytest -m "not postgres" -q --basetemp=".pytest_cache/be009-$([guid]::NewGuid())" --tb=short --disable-warnings`
+    gave `72 passed, 60 deselected, 1 warning in 3.76s`.
+  - `python -m alembic heads` gave `0005 (head)`.
+    `python -m alembic upgrade head --sql | Select-Object -Last 3` and
+    `python -m alembic downgrade 0005:0004 --sql | Select-Object -Last 3`
+    both ended in `COMMIT;`.
+- Root `python scripts/check_docs.py` gave `docs lint: ok (138 files checked)`.
+  `python scripts/sanitize.py --all` gave `sanitize: ok`.
+  PostgreSQL and live checks remain with Claude. Rerun scoring to refresh
+  the latest cycle since existing stored scores are unchanged by this edit.
+
 ## 5. Review (written by reviewer: claude)
 
 **Round 1: Claude, 2026-12-15.**
@@ -286,4 +312,17 @@ Notes:
     moving-now `watch` bucket therefore needs a second cycle. Note this in SCORING.md.
 - **Decision:** changes_requested.
 
+**Round 2: Claude, 2026-12-15.**
+
+- **Re-run:** ruff and mypy clean; **full pytest, including PostgreSQL: 132 passed.**
+  Compose `alembic check` is clean.
+- **Live rescore:**
+  - Dior Jeans: `stable`, velocity 54.3, popularity `null` (1 peer), seasonal
+    context `seasonal`.
+  - Saint Laurent: `insufficient_data`, with seasonal context `null`.
+- **Findings 1 and 2:** resolved.
+- **Decision:** accepted.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed by Claude under delegated authority on 2026-12-15. M4 scoring v0 is live on the slice.
