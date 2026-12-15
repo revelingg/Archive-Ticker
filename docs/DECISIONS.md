@@ -348,6 +348,11 @@ supersedes the old one rather than editing it.
        - what is peaking or fading.
      - Each line carries its drivers (D-013 item 4).
      - Trends refreshes run in the same cycle, using `today 1-m` at daily resolution.
+- **Supersedes in D-013:**
+  - Item 1 (the 30 vs 90 headline).
+  - Item 2's Trends refresh range: `today 3-m` becomes `today 1-m`.
+  - Item 3's reference to "30 vs 90". Seasonal context is still kept as a label
+    beside the 14-vs-14 headline, with the same 13-month minimum.
 - **Affects:** M4 (windows, report), M6 (extraction and candidate promotion), the
   worker schedule (`SOCIAL_SCHEDULE` gains `biweekly` as the default, BE-008), and
   PRODUCT question 5.

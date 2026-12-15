@@ -113,3 +113,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:48:52Z | BE-007 | accepted → completed | claude (delegated) | D-013 history rule implemented. |
 | 2026-12-15T08:49:49Z | DOC-009 | awaiting_approval → ready | user (recorded by claude) | Owner 2026-12-15: 'sub 30 days'; 'every 2 weeks the scrapers go out'; 'your supposed to DISCOVER'. |
 | 2026-12-15T08:49:50Z | BE-008 | awaiting_approval → ready | claude (delegated) | Implements owner D-014 cadence. |
+| 2026-12-15T08:50:38Z | DOC-009 | under_review → changes_requested | codex | D-014 also replaces D-013 item 2 Trends guidance. Distinguish the BE-008 target from the current refresh range in both docs and complete section 4. |

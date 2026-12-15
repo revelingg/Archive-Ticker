@@ -115,7 +115,8 @@ Actors for local research only. It is split into two reviewable halves.
     ceiling until reported cost replaces it. Record refusals as `skipped` with a reason.
   - only entities with `monitoring = true` are collected, and the seed sets this only
     for the slice entities.
-- **History (D-013):** refreshes use `today 3-m`. Each entity's initial Trends pull
+- **History (D-013, D-014):** refreshes currently use `today 3-m`. D-014 approves
+  `today 1-m` in a biweekly cycle, which is **pending BE-008**. Each entity's initial Trends pull
   uses `customTimeRange` for 15 months of weekly history. Seasonal context remains
   unavailable until 13 months of history exist. The CSV
   importer is built, but `trends_csv` stays disabled until the owner approves its note.

@@ -33,18 +33,36 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Scope delivered:**
+  - D-014 in DECISIONS.
+  - ROADMAP: M4 (14-vs-14 headline, biweekly report), M6 (discovery-first), and the
+    M3a history line.
+  - PRODUCT question 5.
+  - The Trends source note's refresh line.
+- **Diff:** `git diff 53a4c8a~ HEAD -- docs/`.
+- **Checks:** check_docs ok; sanitize `--all` ok.
+
+### Round 1 changes (Claude, 2026-12-15)
+
+1. D-014 now lists exactly what it supersedes in D-013: item 1, item 2's refresh
+   range, and item 3's headline reference. Seasonal context is kept.
+2. ROADMAP M3a and the Trends note separate the current `today 3-m` from the approved
+   `today 1-m`, which is pending BE-008.
+3. Section 4 is completed.
 
 ## 5. Review (written by reviewer: codex)
+
+Codex reviewed commit 53a4c8a with `git diff HEAD~ HEAD -- docs/DECISIONS.md docs/PRODUCT.md docs/ROADMAP.md` and searched the docs for headline windows and refresh ranges.
+
+- Criterion 1 fails. D-014 quotes the owner and supersedes D-013 item 1, but also changes the Trends refresh range in item 2 without identifying that partial replacement.
+- Criterion 2 passes. PRODUCT question 5 and ROADMAP M4 use consecutive 14-day windows. The old headline survives only in historical records. M4 includes the biweekly report and M6 covers discovery from seeds.
+- Criterion 3 passes. Using `backend/.venv/Scripts/python.exe`, `scripts/check_docs.py` returned `docs lint: ok (29 files checked)` and `scripts/sanitize.py --all` returned `sanitize: ok`.
+
+**Decision — changes_requested.** The refresh guidance conflicts. Please address these items.
+
+1. Append a clarification to D-014 that also supersedes the Trends refresh bullet in D-013 item 2 and updates item 3's reference to the old headline while retaining seasonal context.
+2. In ROADMAP line 118 and data-sources/apify-google-trends.md line 40, distinguish the current `today 3-m` setting from the approved `today 1-m` target pending BE-008. Keep implementation in BE-008.
+3. Complete the empty section 4 with the owner’s scope, diff and check results.
 
 - **What was inspected (diff, files, commands re-run):**
 - **Acceptance criteria, one by one:**
