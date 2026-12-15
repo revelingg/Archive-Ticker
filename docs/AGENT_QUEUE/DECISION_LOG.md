@@ -58,3 +58,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T03:45:15Z | BE-001 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-14: 'yes approve all, merge and push, then start M1' (D-009). |
 | 2026-12-15T03:47:03Z | BE-001 | plan_proposed → in_progress | claude | Plan approved: covers all 7 criteria; seed in default workspace, NFC+casefold matching; Claude handles network setup. |
 | 2026-12-15T03:57:35Z | BE-001 | under_review → changes_requested | claude | One blocking finding: workspace is a module constant; needs request-context dependency + bidirectional isolation test. All else verified. |
+| 2026-12-15T03:59:59Z | BE-001 | under_review → accepted | claude | Finding 1 resolved; 27/27 incl. Postgres, alembic check clean, live API verified. |
+| 2026-12-15T03:59:59Z | BE-001 | accepted → completed | claude (delegated) | M1 backend foundation complete; closing under D-005. |

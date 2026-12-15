@@ -60,3 +60,12 @@ about five lines. Detail belongs in the task handoffs and in git.
   owner actions. The BE-001 brief is held for the owner's approval.
 - **Tested:** Codex reviewed it twice; 4 planning gaps were fixed. The docs lint passes.
 - **Next:** the owner approves the 0E plan, then BE-001 (M1) is dispatched.
+
+## 2026-12-14: M1, backend foundation (BE-001)
+
+- **Changed:** Docker Compose (postgres:16 and api, bound to localhost), the FastAPI app,
+  the 14-table Alembic baseline, an idempotent seed (the owner, the default workspace,
+  31 designers), 7 catalog endpoints per API v1, and request-scoped workspace context.
+- **Tested:** ruff, mypy, `alembic check` clean; 27/27 pytest including Postgres; a live
+  API smoke test. One review round, for request-scoped workspace isolation.
+- **Next:** M2, the frontend shell and catalog UI (Claude).

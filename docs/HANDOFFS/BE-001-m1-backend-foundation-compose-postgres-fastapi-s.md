@@ -353,4 +353,22 @@ The smoke-test entity Claude created was removed afterwards, leaving 31 entities
 
 **Decision:** changes_requested (finding 1 only). Everything else is verified and solid.
 
+### Round 2 (Claude)
+
+- **Finding 1 resolved:**
+  - The `current_context` dependency produces a `RequestContext(user_id, workspace_id)`.
+  - `Catalog(db, workspace_id, user_id)` scopes on the request's workspace. The
+    constant remains only in `repositories/seed.py`, for seeding.
+  - The isolation test overrides `current_context` to act **as the second workspace**,
+    in both directions.
+- **Re-verified by Claude:**
+  - `ruff check`, `ruff format --check`, `mypy`: green.
+  - `alembic check`: no new operations.
+  - `pytest -q` (including postgres): **27 passed**.
+  - Live: health ok, search finds `Undercover`, and a case-insensitive duplicate returns
+    409. The entity count is still 31.
+- **Decision:** accepted.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed 2026-12-14 by Claude as the delegate (D-005). **M1 is complete.**
