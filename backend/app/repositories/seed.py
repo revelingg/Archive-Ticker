@@ -14,6 +14,7 @@ from app.models.tables import (
     data_sources,
     entities,
     entity_aliases,
+    entity_social_settings,
     users,
     workspace_members,
     workspaces,
@@ -23,6 +24,13 @@ from app.repositories.catalog import DEFAULT_NAME, OWNER_EMAIL, Catalog, resolve
 
 def stable_id(key: str) -> UUID:
     return uuid5(NAMESPACE_URL, "archive-ticker:" + key)
+
+
+BRANDS = {stable_id("Dior Jeans"): "dior", stable_id("Saint Laurent"): "ysl"}
+
+
+def hashtag(name: str) -> str:
+    return "".join(c for c in name.lower() if c.isalnum())
 
 
 OWNER = stable_id("owner")
@@ -190,6 +198,22 @@ def seed(db: Connection, path: Path = CATALOG_PATH) -> None:
             )
             .on_conflict_do_nothing(index_elements=["id"])
         )
+    for entity_id, name in db.execute(
+        select(entities.c.id, entities.c.canonical_name).where(
+            entities.c.workspace_id == WORKSPACE
+        )
+    ):
+        db.execute(
+            insert(entity_social_settings)
+            .values(
+                workspace_id=WORKSPACE,
+                entity_id=entity_id,
+                search_query=name,
+                instagram_hashtag=hashtag(name),
+                instagram_profile=BRANDS.get(entity_id),
+            )
+            .on_conflict_do_nothing()
+        )
     for source, provider, url, approved in [
         (
             "apify_google_trends",
@@ -197,6 +221,14 @@ def seed(db: Connection, path: Path = CATALOG_PATH) -> None:
             "https://apify.com/apify/google-trends-scraper",
             True,
         ),
+        (
+            "apify_instagram",
+            "apify",
+            "https://apify.com/apify/instagram-hashtag-scraper",
+            True,
+        ),
+        ("apify_tiktok", "apify", "https://apify.com/clockworks/tiktok-scraper", True),
+        ("apify_reddit", "apify", "https://apify.com/trudax/reddit-scraper-lite", True),
         ("trends_csv", "csv", "https://trends.google.com", False),
     ]:
         db.execute(
@@ -208,7 +240,11 @@ def seed(db: Connection, path: Path = CATALOG_PATH) -> None:
                 documentation_url=url,
                 approval_status="approved" if approved else "pending",
                 enabled=approved,
-                expected_cadence_hours=24 if approved else None,
+                expected_cadence_hours=168
+                if source in ("apify_instagram", "apify_tiktok", "apify_reddit")
+                else 24
+                if approved
+                else None,
                 configuration_json={},
                 created_at=now,
                 updated_at=now,

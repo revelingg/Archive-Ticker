@@ -1,6 +1,6 @@
 # Archive Ticker database
 
-> **Status:** v3, M3a · Last reviewed: 2026-12-15 (BE-003). Owner: Codex.
+> **Status:** v4, M3b · Last reviewed: 2026-12-15 (BE-005). Owner: Codex.
 
 [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
@@ -11,7 +11,20 @@ Revision `0001` implements users, workspaces, workspace_members, entities,
 entity_aliases, entity_relationships, keywords, keyword_aliases, keyword_entity_links,
 data_sources, ingestion_runs, source_records, observations and trend_scores on
 PostgreSQL 16. Revision `0002` adds keyword_discoveries and discovery_evidence.
-Other tables remain proposals.
+Revision `0003` adds `entity_social_settings` and social retention fields.
+The settings primary key (workspace_id, entity_id) references the same pair
+on entities. Search_query defaults at seed to the canonical name and
+instagram_hashtag to its lowercase alphanumerics. Nullable instagram_profile
+allows only the seeded public brands ysl (Saint Laurent) and dior (Dior Jeans).
+Seed repeats preserve overrides. Other tables remain proposals.
+
+Each social Actor stores its kind, term and available provider run ID in
+request_json. A social-v1 snapshot uses the ingestion run UUID as collection_key,
+no keyword or time window, and measured_at equal to collected_at. Its metadata
+includes sample_size, components_present, components_total and record_ids
+referencing the original scoped posts. A repeat capture appends observations
+without refreshing the original record or its retention clock. Hashtag totals
+have run provenance only. Evidence links store no text copies.
 
 M3a serializes account-wide Apify admission and settlement with a PostgreSQL
 transaction advisory lock. Each run records the ceiling in `cost_estimate` and
@@ -200,7 +213,11 @@ record (§24.5).
 #### source_records — Mixed
 Permitted item metadata or restricted reference for a provider response.
 
-**Proposed (Codex)** · `workspace_id?->workspaces, data_source_id->data_sources, ingestion_run_id->ingestion_runs, external_id?, canonical_url?, published_at?:timestamptz, collected_at:timestamptz, content_hash?, dedup_key, title?, text_excerpt?, language?, raw_metadata_json, processing_status, created_at:timestamptz`
+**Proposed (Codex)** · `workspace_id?->workspaces, data_source_id->data_sources, ingestion_run_id->ingestion_runs, external_id?, canonical_url?, published_at?:timestamptz, collected_at:timestamptz, content_hash?, dedup_key, title?, text_excerpt?, excerpt_redacted_at?:timestamptz, source_status (active default or deleted), language?, raw_metadata_json, processing_status, created_at:timestamptz`
+
+Social titles and excerpts expire after 90 days even for evidence. Confirmed
+deletion clears both immediately and sets deleted. Both operations record the
+first redaction time.
 
 U(workspace_id, data_source_id, external_id) for present IDs.
 U(workspace_id, data_source_id, dedup_key). C nonempty dedup_key.

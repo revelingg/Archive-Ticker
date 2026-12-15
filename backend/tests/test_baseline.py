@@ -20,6 +20,7 @@ def test_from_empty(postgres: Connection) -> None:
         "workspaces",
         "workspace_members",
         "entities",
+        "entity_social_settings",
         "entity_aliases",
         "entity_relationships",
         "keywords",

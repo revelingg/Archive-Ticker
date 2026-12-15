@@ -6,8 +6,8 @@ authorized data sources. It aims to show what is rising, how fast, and how
 confident that reading is, so emerging demand is visible before it becomes
 mainstream.
 
-> **Status: pre-alpha.** M3a adds local Trends ingestion to the catalog API and PostgreSQL
-> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-15 (BE-003).
+> **Status: pre-alpha.** M3b adds local social snapshots and Trends ingestion to the catalog API and PostgreSQL
+> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-15 (BE-005).
 
 ## Principles
 
@@ -65,10 +65,30 @@ designers in older catalogs. Subsequent runs preserve monitoring edits.
 The worker exits when scheduling is disabled. Keep `APIFY_LIVE=false` and
 `WORKER_SCHEDULE_ENABLED=false` for offline work. Check existing local
 configuration separately because updating the example file leaves it untouched.
-The default monthly allowance is USD 1.00. Live admission also requires a token,
+The default monthly allowance is USD 1.00. Live Trends admission also requires a token,
 positive `APIFY_PRICE_PER_ITEM_USD` and positive `APIFY_MARGIN_USD`. Verify both
 against provider pricing and set the account limit before any authorized run.
 The reservation covers this application's estimates only. CSV stays disabled.
+
+### Social snapshots (M3b, local research only)
+
+After migrating to head and rerunning the seed, preview a single source with
+`docker compose run --rm worker python -m app.worker collect --source apify_instagram --entity dior-jeans --dry-run`.
+Use `apify_tiktok` or `apify_reddit` with the same entity, or select `saint-laurent`.
+Each Actor requires positive result, start and margin allowances in USD.
+See the commented examples in `.env.example` and verify prices before live use.
+Instagram reserves posts, optional brand reels and details separately.
+TikTok reserves at least USD 0.50. The default limits are 20 posts or videos
+and 3 reels or details. No personal profiles or commercial use.
+
+With scheduling enabled, Trends runs daily at 03:00 UTC and social collection
+at 04:00 UTC on Mondays (`SOCIAL_SCHEDULE=weekly`) or daily (`daily`).
+At 02:00 UTC the worker clears social titles and excerpts aged 90 days.
+With scheduling off, run `python -m app.worker redact` daily from the backend.
+Use `python -m app.worker reconcile` for running jobs older than 30 minutes.
+It checks run and dataset metadata only. Offline or missing-ID runs fail with
+`stale_run` and keep their reservation. Unverified charges remain reserved.
+A recovered provider success does not imply that observations were ingested.
 
 ### Backend checks
 

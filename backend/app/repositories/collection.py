@@ -1,7 +1,7 @@
 """Workspace-scoped collection writes and account-wide Apify reservations."""
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
 from uuid import UUID, uuid4
@@ -11,8 +11,10 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.core.names import normalized
 from app.models import tables as t
+from app.providers.social import SOURCES, Snapshot
 from app.providers.trends import Batch, Point
 from app.repositories.catalog import resolve_context
+from app.repositories.seed import BRANDS, hashtag
 
 e, a, s, r = t.entities, t.entity_aliases, t.data_sources, t.ingestion_runs
 k, o, d = t.keywords, t.observations, t.keyword_discoveries
@@ -31,10 +33,31 @@ class Job:
     run: UUID
     backfill: bool
     reason: str | None
+    kind: str = ""
+    provider_run_id: str | None = None
 
     @property
     def request(self) -> dict[str, object]:
-        return {"entity_id": str(self.entity), "backfill": self.backfill}
+        data: dict[str, object] = {
+            "entity_id": str(self.entity),
+            "backfill": self.backfill,
+        }
+        if self.kind:
+            data.update(actor=self.kind, term=self.terms[0])
+        if self.provider_run_id:
+            data["provider_run_id"] = self.provider_run_id
+        return data
+
+
+def social_cadence(db: Connection, daily: bool) -> None:
+    """Keep source freshness aligned with the enabled worker schedule."""
+    db.execute(
+        s.update()
+        .where(s.c.name.in_(list(SOURCES)))
+        .values(
+            expected_cadence_hours=24 if daily else 168, updated_at=datetime.now(UTC)
+        )
+    )
 
 
 def monitored(db: Connection) -> list[str]:
@@ -61,6 +84,7 @@ def reserve(
     ceiling: Decimal | None,
     budget: Decimal,
     dry: bool = False,
+    kind: str = "",
 ) -> Job:
     w = resolve_context(db).workspace_id
     if not dry:
@@ -71,15 +95,42 @@ def reserve(
     except ValueError:
         match = e.c.slug == target
     entity = db.execute(select(e).where(e.c.workspace_id == w, match)).one()
-    terms = [
-        entity.canonical_name,
-        *db.scalars(
-            select(a.c.alias)
-            .join(e, a.c.entity_id == e.c.id)
-            .where(e.c.workspace_id == w, e.c.id == entity.id)
-            .order_by(a.c.normalized_alias)
-        ),
-    ]
+    terms = (
+        []
+        if kind
+        else [
+            entity.canonical_name,
+            *db.scalars(
+                select(a.c.alias)
+                .join(e, a.c.entity_id == e.c.id)
+                .where(e.c.workspace_id == w, e.c.id == entity.id)
+                .order_by(a.c.normalized_alias)
+            ),
+        ]
+    )
+    if kind:
+        cfg = t.entity_social_settings
+        settings = db.execute(
+            select(cfg).where(cfg.c.workspace_id == w, cfg.c.entity_id == entity.id)
+        ).one_or_none()
+        if kind == "ig_reels":
+            if not settings or not settings.instagram_profile:
+                return Job(w, source.id, entity.id, [], uuid4(), False, "no_profile")
+            if settings.instagram_profile != BRANDS.get(entity.id):
+                gate = "invalid_profile"
+            terms = [settings.instagram_profile]
+        elif kind.startswith("ig_"):
+            terms = [
+                settings.instagram_hashtag
+                if settings
+                else hashtag(entity.canonical_name)
+            ]
+            if not terms[0].isalnum():
+                gate = "invalid_hashtag"
+        else:
+            terms = [settings.search_query if settings else entity.canonical_name]
+            if not terms[0].strip():
+                gate = "invalid_query"
     now = datetime.now(UTC)
     prior = db.execute(
         select(r.c.request_json, r.c.status).where(
@@ -92,6 +143,7 @@ def reserve(
         status
         for request, status in prior
         if request.get("entity_id") == str(entity.id)
+        and request.get("actor", "") == kind
     }
     reason = None
     if source.approval_status != "approved" or not source.enabled:
@@ -106,7 +158,7 @@ def reserve(
         reason = "in_flight"
     elif gate != "ready":
         reason = gate
-    elif name == "apify_google_trends" and source.provider_type != "apify":
+    elif name.startswith("apify_") and source.provider_type != "apify":
         reason = "invalid_source"
     elif source.provider_type == "apify":
         # Only the total is shared across workspaces using the same provider account.
@@ -134,7 +186,14 @@ def reserve(
         ):
             reason = "rate_limited"
     job = Job(
-        w, source.id, entity.id, terms, uuid4(), "succeeded" not in statuses, reason
+        w,
+        source.id,
+        entity.id,
+        terms,
+        uuid4(),
+        not kind and "succeeded" not in statuses,
+        reason,
+        kind,
     )
     if not dry:
         db.execute(
@@ -189,7 +248,8 @@ def finish(
         statement = statement.values(
             cost_estimate=actual, request_json={**job.request, "reserved": False}
         )
-    db.execute(statement)
+    if db.execute(statement).rowcount != 1:
+        raise DeliveryConflict("Run already finalized")
 
 
 def persist(db: Connection, job: Job, batch: Batch, points: list[Point]) -> int:
@@ -342,3 +402,144 @@ def persist(db: Connection, job: Job, batch: Batch, points: list[Point]) -> int:
             )
         )
     return len(rows)
+
+
+def launched(db: Connection, job: Job, run: str) -> None:
+    job.provider_run_id = run
+    if (
+        db.execute(
+            r.update()
+            .where(
+                r.c.workspace_id == job.workspace,
+                r.c.id == job.run,
+                r.c.status == "running",
+            )
+            .values(request_json={**job.request, "reserved": True})
+        ).rowcount
+        != 1
+    ):
+        raise DeliveryConflict("Already finalized")
+
+
+def persist_social(db: Connection, job: Job, snapshot: Snapshot) -> int:
+    lock(db)
+    now = datetime.now(UTC)
+    scope = {
+        "workspace_id": job.workspace,
+        "data_source_id": job.source,
+        "ingestion_run_id": job.run,
+        "collected_at": now,
+        "created_at": now,
+    }
+    ids = []
+    records = t.source_records
+    for record in snapshot.records:
+        key = record["external_id"]
+        db.execute(
+            insert(records)
+            .values(
+                **scope,
+                **record,
+                id=uuid4(),
+                dedup_key=key,
+                processing_status="processed",
+            )
+            .on_conflict_do_nothing()
+        )
+        ids.append(
+            str(
+                db.execute(
+                    select(records.c.id).where(
+                        records.c.workspace_id == job.workspace,
+                        records.c.data_source_id == job.source,
+                        records.c.external_id == key,
+                    )
+                ).scalar_one()
+            )
+        )
+    for metric in snapshot.metrics:
+        db.execute(
+            o.insert().values(
+                **scope,
+                **{
+                    **metric,
+                    "metadata_json": {**metric["metadata_json"], "record_ids": ids},
+                },
+                entity_id=job.entity,
+                id=uuid4(),
+                metric_unit="count",
+                measured_at=now,
+                methodology_version="social-v1",
+                collection_key=str(job.run),
+                revision=0,
+            )
+        )
+    return len(snapshot.metrics)
+
+
+def redact(
+    db: Connection, deleted: UUID | None = None, now: datetime | None = None
+) -> int:
+    """Expire excerpts or immediately redact one confirmed provider deletion."""
+    now = now or datetime.now(UTC)
+    records = t.source_records
+    c = records.c
+    w = resolve_context(db).workspace_id
+    stmt = (
+        records.update()
+        .where(
+            c.workspace_id == w,
+            c.data_source_id.in_(select(s.c.id).where(s.c.name.in_(list(SOURCES)))),
+        )
+        .values(
+            title=None,
+            text_excerpt=None,
+            excerpt_redacted_at=func.coalesce(c.excerpt_redacted_at, now),
+        )
+    )
+    if deleted:
+        stmt = stmt.where(c.id == deleted, c.source_status != "deleted").values(
+            source_status="deleted"
+        )
+    else:
+        stmt = stmt.where(
+            c.excerpt_redacted_at.is_(None), c.collected_at <= now - timedelta(days=90)
+        )
+    return db.execute(stmt).rowcount
+
+
+def stale(db: Connection) -> list[tuple[UUID, UUID, dict]]:
+    w = resolve_context(db).workspace_id
+    return [
+        (w, row.id, row.request_json)
+        for row in db.execute(
+            select(r.c.id, r.c.request_json)
+            .join(s, r.c.data_source_id == s.c.id)
+            .where(
+                r.c.workspace_id == w,
+                s.c.provider_type == "apify",
+                r.c.status == "running",
+                r.c.started_at < datetime.now(UTC) - timedelta(minutes=30),
+            )
+        )
+    ]
+
+
+def settle_stale(
+    db: Connection, w: UUID, run: UUID, request: dict, error: str, cost: Decimal | None
+) -> int:
+    lock(db)
+    stmt = (
+        r.update()
+        .where(r.c.workspace_id == w, r.c.id == run, r.c.status == "running")
+        .values(
+            status="failed" if error else "succeeded",
+            error_summary=error or None,
+            finished_at=datetime.now(UTC),
+        )
+    )
+    if cost is not None:
+        stmt = stmt.values(
+            cost_estimate=cost, request_json={**request, "reserved": False}
+        )
+    return db.execute(stmt).rowcount

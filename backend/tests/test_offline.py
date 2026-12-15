@@ -4,7 +4,7 @@ from io import StringIO
 
 from alembic.config import Config
 from sqlalchemy.dialects.postgresql import dialect
-from sqlalchemy.schema import CreateIndex, CreateTable
+from sqlalchemy.schema import CreateColumn, CreateIndex, CreateTable
 
 from alembic import command
 from app.models.tables import metadata
@@ -14,11 +14,18 @@ def test_baseline_sql() -> None:
     buffer = StringIO()
     command.upgrade(Config("alembic.ini", output_buffer=buffer), "head", sql=True)
     sql = " ".join(buffer.getvalue().split())
-    assert sql.count("CREATE TABLE ") == 17
+    assert sql.count("CREATE TABLE ") == 18
     assert sql.endswith("COMMIT;")
     for table in metadata.sorted_tables:
         # Alembic may emit the same named constraints in a different order.
         ddl = " ".join(str(CreateTable(table).compile(dialect=dialect())).split())
+        if table.name == "source_records":
+            for column in ("excerpt_redacted_at", "source_status"):
+                definition = str(
+                    CreateColumn(table.c[column]).compile(dialect=dialect())
+                )
+                assert f"ALTER TABLE source_records ADD COLUMN {definition};" in sql
+                ddl = ddl.replace(definition + ", ", "")
         for part in ddl.removesuffix(" )").split(", CONSTRAINT "):
             assert part in sql
         for index in table.indexes:

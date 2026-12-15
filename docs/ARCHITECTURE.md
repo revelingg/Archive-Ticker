@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** M3a backend + M2 frontend · Last reviewed: 2026-12-15 (BE-003). Compose runs
+> **Status:** M3b backend + M2 frontend · Last reviewed: 2026-12-15 (BE-005). Compose runs
 > PostgreSQL and the catalog API; the frontend runs as a local Node app. The worker runs separately with scheduling off by default. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
@@ -59,9 +59,15 @@ email, workspace name and owner membership in the request transaction. It requir
 exactly one match and passes both IDs to the catalog repository. Catalog writes lock the workspace row until commit so concurrent
 name, alias and keyword checks see the preceding write. The seed runs separately
 with `python -m app.seed`. M3a adds `app.providers`, the collection service,
-and `app.worker`. Intelligence and scoring remain planned. The CLI and daily
-03:00 UTC job share one collection path. Admission commits before the HTTP
-request. Persistence and settlement share a second transaction. The API reads
+and `app.worker`. Intelligence and scoring remain planned. The CLI and opt-in scheduler share
+one collection path. Trends runs daily and social sources weekly or daily.
+Each Instagram Actor gets independent admission and settlement. Admission
+commits before launch. A short transaction stores the provider ID, then
+persistence and settlement commit together after HTTP completes. Social
+normalization discards personal fields before persistence. Daily redaction
+expires excerpts at 90 days. Manual reconciliation reads provider metadata
+outside transactions for runs older than 30 minutes, then conditionally
+settles still-running rows without dispatch or ingestion. The API reads
 stored entity-level observations and derives source health without provider calls.
 
 | Module | Responsibility | Must not |

@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-15 (DOC-006). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-15 (BE-005). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -121,10 +121,13 @@ Actors for local research only. It is split into two reviewable halves.
 - **Slice entities:** Saint Laurent (its seeded aliases) and **Dior Jeans**, a new
   `garment` entity under Dior with the aliases "Dior Denim" and "Dior Denim Jeans".
 
-**M3b: social sources.**
+**M3b: social sources.** Offline implementation in review. PostgreSQL,
+Compose and live smoke checks pending. Social snapshots default to weekly,
+with one search per entity and separate Instagram posts, reels and details.
+Reconciliation checks stale runs without collecting again.
 
 - **Deliverables:** Instagram (hashtag `postsCount` snapshots, plus sampled posts and
-  reels), TikTok (sampled videos per query or hashtag), and Reddit (sampled posts per
+  reels), TikTok (sampled videos per query), and Reddit (sampled posts per
   query, at least weekly), with the metrics from their source notes. **Data
   minimization:** no author identities and no comment text; caption excerpts only,
   redacted 90 days after original collection even for evidence, or immediately on

@@ -228,16 +228,48 @@ Conditions:
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Summary:** Implemented migration 0003, scoped settings, three seeded sources,
+  five bounded Actor paths, independent admission and cost settlement, minimized
+  immutable posts and 14 snapshot metrics. Added daily expiry, confirmed deletion
+  handling, opt-in cadence and stale run reconciliation. Existing read endpoints
+  serve the new data unchanged.
+- **Files created / modified / deleted:** New backend/alembic/versions/0003_social.py
+  and backend/app/providers/social.py. Updated backend models, providers, seed and
+  collection repositories, collection service, worker and four test files, plus
+  .env.example, docker-compose.yml, docs below and the task records. No deletions.
+- **Diff:** `git diff` plus the two untracked files above. See `git status --short`.
+- **Commands actually run and their results:** Used backend/.venv/Scripts on PATH
+  after the system Python alias failed. From backend, after formatting and fixes:
+  - `ruff check .` returned `All checks passed!`.
+  - `ruff format --check .` returned `40 files already formatted`.
+  - `mypy app tests` returned `Success: no issues found in 36 source files`.
+  - `pytest -m "not postgres" -q --basetemp=.pytest_cache/be005c --tb=short`
+    returned `55 passed, 49 deselected, 1 warning in 2.74s`. Starlette warns
+    that httpx with TestClient is deprecated. The initial default temp directory
+    gave PermissionError in four tests, resolved with fresh workspace basetemps.
+  - `alembic history` showed base -> 0001 -> 0002 -> 0003 (head).
+    `alembic upgrade 0002:head --sql` emitted the scoped table, key, index,
+    retention columns and checks, version update and COMMIT.
+  - At root, `git diff --check` was clean and
+    `python .agents/skills/agent-coordination/scripts/agent_queue.py validate`
+    returned `ok: 20 task card(s) valid`.
+- **Tests not run and why:** No network, PostgreSQL, online alembic check,
+  Compose or live runs in the headless offline owner step.
+- **Mocked / incomplete / unverified behavior:** Synthetic HTTP and SQLite tests.
+  Live prices, Reddit response shape, ordering and coverage and Instagram totals
+  remain unverified here. The deletion operation accepts a confirmed record ID.
+  Evidence stores references only, with no dependent excerpt copies.
+- **Deviations from the approved plan:** No scope change. Seed logic lives in
+  repositories/seed.py behind app.seed. Compose explicitly passes worker settings.
+  All three pricing settings must be positive per Actor. For Actors with no
+  listed start charge, example start allowances are conservative buffers only.
+- **Follow-up work:** Claude to review and verify PostgreSQL upgrade from 0002,
+  alembic check, PostgreSQL tests, Compose and authorized smoke costs.
+- **Docs updated:** README, DATABASE, ARCHITECTURE, ROADMAP and Instagram,
+  TikTok and Reddit source notes. `python scripts/check_docs.py` returned
+  `docs lint: ok (29 files checked)`.
+- **Sanitization:** `python scripts/sanitize.py --all` returned `sanitize: ok`.
+  No allow markers added.
 
 ## 5. Review (written by reviewer: claude)
 

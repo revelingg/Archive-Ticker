@@ -77,6 +77,7 @@ entities = sa.Table(
         index=True,
     ),
     sa.Column("canonical_name", sa.Text, nullable=False),
+    sa.UniqueConstraint("workspace_id", "id", name="uq_entities_workspace_id_id"),
     sa.Column("slug", sa.Text, nullable=False),
     sa.Column("entity_type", sa.Text, nullable=False),
     sa.Column(
@@ -114,6 +115,24 @@ entities = sa.Table(
         "entity_type",
         "status",
     ),
+)
+
+entity_social_settings = sa.Table(
+    "entity_social_settings",
+    metadata,
+    sa.Column("workspace_id", sa.UUID, primary_key=True),
+    sa.Column("entity_id", sa.UUID, primary_key=True),
+    sa.Column("search_query", sa.Text, nullable=False),
+    sa.Column("instagram_hashtag", sa.Text, nullable=False),
+    sa.Column("instagram_profile", sa.Text),
+    sa.ForeignKeyConstraint(
+        ["workspace_id", "entity_id"],
+        ["entities.workspace_id", "entities.id"],
+        ondelete="RESTRICT",
+        name="fk_social_entity",
+    ),
+    sa.Index("ix_entity_social_settings_workspace_id", "workspace_id"),
+    sa.CheckConstraint("instagram_profile IN ('ysl','dior')", name="ck_social_brand"),
 )
 
 entity_aliases = sa.Table(
@@ -380,6 +399,11 @@ source_records = sa.Table(
         sa.ForeignKey("ingestion_runs.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
+    ),
+    sa.Column("excerpt_redacted_at", sa.DateTime(timezone=True)),
+    sa.Column("source_status", sa.Text, nullable=False, server_default="active"),
+    sa.CheckConstraint(
+        "source_status IN ('active','deleted')", name="ck_source_records_status"
     ),
     sa.Column("external_id", sa.Text, nullable=True),
     sa.Column("canonical_url", sa.Text, nullable=True),

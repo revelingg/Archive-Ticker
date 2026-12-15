@@ -101,6 +101,9 @@ def test_slice_and_gates(
     ) == stable_id("Dior")
     assert [s["health"] for s in client.get("/api/v1/sources").json()["items"]] == [
         "never_run",
+        "never_run",
+        "never_run",
+        "never_run",
         "pending_approval",
     ]
     options.apify_live = False
@@ -538,3 +541,449 @@ def test_prior_seed(empty_db: Connection, tmp_path: Path) -> None:
     )
     seed(empty_db)
     assert "dior" in monitored(empty_db)
+
+
+@pytest.fixture
+def social_options(options: Options) -> Options:
+    for kind in ("ig_posts", "ig_reels", "ig_details", "reddit", "tiktok"):
+        for setting in ("price_per_item", "margin", "start_fee"):
+            setattr(options, f"apify_{kind}_{setting}_usd", D(".001"))
+    return options
+
+
+@pytest.fixture
+def social_http(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
+    calls: list[dict] = []
+    dropped = {
+        field: "DROP_FIXTURE"
+        for field in (
+            "ownerUsername",
+            "ownerFullName",
+            "ownerId",
+            "authorMeta",
+            "username",
+            "userId",
+            "taggedUsers",
+            "mentions",
+            "detailedMentions",
+            "latestComments",
+            "firstComment",
+            "musicMeta",
+            "webVideoUrl",
+            "mediaUrls",
+        )
+    }
+    text = "safe @DROP_FIXTURE https://DROP_FIXTURE.invalid u/DROP_FIXTURE"
+    item = {
+        **dropped,
+        "id": "post1",
+        "shortCode": "safeCode",
+        "caption": text,
+        "text": text,
+        "title": text,
+        "body": text,
+        "timestamp": "2026-01-02T00:00:00Z",
+        "likesCount": 0,
+        "commentsCount": -1,
+        "videoPlayCount": 42,
+        "playCount": 7,
+        "diggCount": 4,
+        "shareCount": 2,
+        "commentCount": 1,
+        "collectCount": 0,
+        "dataType": "post",
+        "numberOfComments": 3,
+        "upVotes": 6,
+    }
+
+    def send(
+        self: httpx.Client, request: httpx.Request, **kwargs: object
+    ) -> httpx.Response:
+        if request.url.host != "api.apify.com":
+            return original(self, request)
+        path = request.url.path
+        if request.method == "POST":
+            calls.append(json.loads(request.content))
+            if "tiktok" in path:
+                assert D(request.url.params["maxTotalChargeUsd"]) == D(".50")
+            return httpx.Response(
+                200,
+                request=request,
+                json={
+                    "data": {
+                        "id": f"fixture{len(calls)}",
+                        "status": "SUCCEEDED",
+                        "defaultDatasetId": "fixture",
+                    }
+                },
+            )
+        if path.endswith("/items"):
+            last = calls[-1]
+            rows = [item]
+            if "hashtags" in last:
+                rows.extend([item, {**item, "id": "post2", "likesCount": -1}])
+            if "username" in last:
+                rows = [{**item, "id": "reel1"}]
+            if "directUrls" in last:
+                rows = [{"postsCount": 0}]
+            if "searchQueries" in last:
+                rows.extend([{"isAd": True}, {"isSponsored": True}])
+            if "searches" in last:
+                rows.append({"dataType": "comment", "body": "DROP_FIXTURE"})
+            return httpx.Response(200, request=request, json=rows)
+        return httpx.Response(
+            200,
+            request=request,
+            json={
+                "data": {
+                    "pricingInfo": PRICING,
+                    "chargedEventCounts": {"result": 3},
+                    "usageTotalUsd": 0.019,
+                }
+            },
+        )
+
+    original = httpx.Client.send
+    monkeypatch.setattr(httpx.Client, "send", send)
+    return calls
+
+
+def test_social_snapshots(
+    db: Connection, client: TestClient, social_options: Options, social_http: list[dict]
+) -> None:
+    from app.repositories.collection import redact
+
+    seed(db)
+    tx = FixtureEngine(db).begin
+    records = t.source_records
+    for attempt in range(2):
+        for source in ("apify_instagram", "apify_tiktok", "apify_reddit"):
+            assert collect(tx, social_options, source, TARGET).startswith("succeeded")
+        rows = db.execute(select(records)).all()
+        assert len(rows) == 5
+        assert {row.canonical_url for row in rows} == {
+            None,
+            "https://www.instagram.com/p/safeCode/",
+            "https://www.reddit.com/comments/post1/",
+        }
+        if not attempt:
+            assert all(row.text_excerpt == "safe" for row in rows)
+            before = {row.id: row.collected_at for row in rows}
+            assert redact(db, deleted=rows[0].id) == 1
+            assert redact(db, deleted=rows[0].id) == 0
+        else:
+            assert before == {row.id: row.collected_at for row in rows}
+            assert [x.text_excerpt for x in rows if x.source_status == "deleted"] == [
+                None
+            ]
+    assert social_http == 2 * [
+        {"hashtags": ["diorjeans"], "resultsType": "posts", "resultsLimit": 20},
+        {"username": ["dior"], "resultsLimit": 3},
+        {
+            "directUrls": ["https://www.instagram.com/explore/tags/diorjeans/"],
+            "resultsType": "details",
+            "resultsLimit": 3,
+        },
+        {
+            "searchQueries": ["Dior Jeans"],
+            "searchSection": "/video",
+            "resultsPerPage": 20,
+        },
+        {
+            "searches": ["Dior Jeans"],
+            "searchPosts": True,
+            "searchComments": False,
+            "searchCommunities": False,
+            "searchUsers": False,
+            "skipComments": True,
+            "includeMediaLinks": True,
+            "sort": "new",
+            "maxItems": 20,
+        },
+    ]
+    saved = str([db.execute(select(table)).all() for table in (records, o, r)])
+    for bad in (
+        "DROP_FIXTURE",
+        "ownerUsername",
+        "authorMeta",
+        "latestComments",
+        "taggedUsers",
+        "mentions",
+        "userId",
+        "musicMeta",
+        "mediaUrls",
+        TOKEN,
+    ):
+        assert bad not in saved
+    runs = db.execute(select(r)).all()
+    assert len(runs) == 10 and all(
+        x.cost_estimate == D(".019")
+        and x.request_json["provider_run_id"]
+        and not x.request_json["reserved"]
+        for x in runs
+    )
+    points = db.execute(select(o)).all()
+    assert len(points) == 28
+    assert all(
+        p.measured_at == p.collected_at and p.collection_key == str(p.ingestion_run_id)
+        for p in points
+    )
+    assert {p.metric_name: p.metric_value for p in points} == {
+        "instagram_posts_count": 2,
+        "instagram_likes_sum": 0,
+        "instagram_comments_sum": None,
+        "instagram_reel_plays_sum": 42,
+        "instagram_hashtag_posts_total": None,
+        "tiktok_videos_count": 1,
+        "tiktok_plays_sum": 7,
+        "tiktok_likes_sum": 4,
+        "tiktok_comments_sum": 1,
+        "tiktok_shares_sum": 2,
+        "tiktok_saves_sum": 0,
+        "reddit_posts_count": 1,
+        "reddit_upvotes_sum": 6,
+        "reddit_comments_sum": 3,
+    }
+    likes = next(p for p in points if p.metric_name == "instagram_likes_sum")
+    assert (
+        likes.quality_status == "partial"
+        and likes.metadata_json["components_present"] == 1
+        and likes.metadata_json["sample_size"] == 2
+    )
+    assert all(p.quality_status == "unknown" for p in points if p.metric_value is None)
+    series = client.get(URL).json()["series"]
+    assert len(series) == 14 and all(
+        len(s["points"]) == 2 and s["window_seconds"] is None for s in series
+    )
+    assert {
+        s["name"]
+        for s in client.get("/api/v1/sources").json()["items"]
+        if s["health"] == "healthy"
+    } == {"apify_instagram", "apify_tiktok", "apify_reddit"}
+
+
+def test_social_budget(
+    db: Connection, social_options: Options, social_http: list[dict]
+) -> None:
+    tx = FixtureEngine(db).begin
+    social_options.apify_monthly_budget_usd = D(".499")
+    assert (
+        collect(tx, social_options, "apify_tiktok", TARGET) == "skipped: rate_limited"
+    )
+    social_options.apify_reddit_start_fee_usd = D("0")
+    assert social_options.ceiling("reddit") is None
+    social_options.apify_ig_posts_price_per_item_usd = D("0")
+    social_options.apify_ig_reels_margin_usd = None
+    assert "pricing_required" in collect(
+        tx, social_options, "apify_instagram", TARGET, True
+    )
+    assert db.scalar(select(func.count()).select_from(r)) == 1
+    social_options.apify_ig_posts_price_per_item_usd = D("1")
+    assert (
+        collect(tx, social_options, "apify_instagram", TARGET)
+        == "skipped: rate_limited; skipped: pricing_required; succeeded: 1 observations"
+    )
+    assert len(social_http) == 1 and "directUrls" in social_http[0]
+    assert (
+        db.scalar(select(func.count()).select_from(r).where(r.c.status == "skipped"))
+        == 3
+    )
+
+
+def test_empty_and_missing(social_options: Options) -> None:
+    from app.providers.social import Social, excerpt
+
+    adapter = Social(Client(social_options, "ig_details"))
+    batches: list[list[dict]] = [[], [{}], [{"postsCount": 0}]]
+    for batch in batches:
+        point = adapter.normalize(batch).metrics[0]
+        assert (
+            point["metric_value"] is None
+            and point["quality_status"] == "unknown"
+            and point["value_nature"] == "raw"
+        )
+    assert adapter.normalize([{"postsCount": 45}]).metrics[0]["metric_value"] == 45
+    assert excerpt("a" * 300) == "a" * 280
+
+
+@pytest.mark.parametrize(
+    "mode", ["offline", "missing", "success", "lag", "race", "failed"]
+)
+def test_reconcile(
+    db: Connection, options: Options, mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.repositories.collection import launched
+    from app.services.collection import reconcile
+
+    tx = FixtureEngine(db).begin
+    job = reserve(db, SOURCE, TARGET, "ready", D(".6"), D("1"))
+    if mode != "missing":
+        launched(db, job, "fixture")
+    assert reconcile(tx, options) == 0
+    db.execute(r.update().values(started_at=datetime.now(UTC) - timedelta(hours=1)))
+
+    def send(
+        self: httpx.Client, request: httpx.Request, **kwargs: object
+    ) -> httpx.Response:
+        assert request.method == "GET" and request.url.path in (
+            "/v2/actor-runs/fixture",
+            "/v2/datasets/fixture",
+        )
+        if mode == "offline":
+            raise httpx.ConnectError("fixture")
+        if mode == "race" and "actor-runs" in request.url.path:
+            finish(db, job, D(".2"))
+        return httpx.Response(
+            200,
+            request=request,
+            json={
+                "data": {
+                    "status": "FAILED" if mode == "failed" else "SUCCEEDED",
+                    "pricingInfo": PRICING,
+                    "defaultDatasetId": "fixture",
+                    "itemCount": 1,
+                    "chargedEventCounts": {"result": 0 if mode == "lag" else 1},
+                }
+            },
+        )
+
+    monkeypatch.setattr(httpx.Client, "send", send)
+    assert reconcile(tx, options) == int(mode != "race")
+    assert reconcile(tx, options) == 0
+    row = db.execute(select(r)).one()
+    assert row.status == (
+        "failed" if mode in ("offline", "missing", "failed") else "succeeded"
+    )
+    assert row.cost_estimate == D(
+        {"race": ".2", "success": ".00605", "failed": ".00605"}.get(mode, ".6")
+    )
+    assert row.request_json["reserved"] is (mode in ("lag", "offline", "missing"))
+    assert db.scalar(select(func.count()).select_from(o)) == 0
+
+
+def test_social_retention_and_scope(
+    db: Connection,
+    social_options: Options,
+    social_http: list[dict],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.repositories.collection import redact
+
+    tx = FixtureEngine(db).begin
+    cfg = t.entity_social_settings
+    db.execute(
+        cfg.update()
+        .where(cfg.c.entity_id == stable_id("Dior Jeans"))
+        .values(search_query="Fixture query", instagram_profile=None)
+    )
+    seed(db)
+    assert collect(tx, social_options, "apify_reddit", TARGET).startswith("succeeded")
+    assert social_http[0]["searches"] == ["Fixture query"]
+    assert (
+        collect(tx, social_options, "apify_instagram", TARGET).count("succeeded") == 2
+    )
+    records = t.source_records
+    now = datetime.now(UTC)
+    cutoff = now - timedelta(days=90)
+    other = uuid4()
+    db.execute(
+        t.workspaces.insert().values(
+            id=other,
+            name="fixture",
+            owner_user_id=stable_id("owner"),
+            created_at=now,
+            updated_at=now,
+        )
+    )
+    db.execute(records.update().values(collected_at=cutoff))
+    db.execute(
+        records.update()
+        .where(records.c.external_id == "post2")
+        .values(workspace_id=other)
+    )
+    assert redact(db, now=now - timedelta(seconds=1)) == 0
+    assert redact(db, now=now) == 2
+    assert redact(db, now=now) == 0
+    assert (
+        db.scalar(select(records.c.text_excerpt).where(records.c.workspace_id == other))
+        == "safe"
+    )
+    assert all(
+        row.title is None and row.text_excerpt is None and row.excerpt_redacted_at
+        for row in db.execute(select(records).where(records.c.workspace_id != other))
+    )
+    monkeypatch.setattr(worker, "engine", lambda: FixtureEngine(db))
+    monkeypatch.setattr(worker, "Options", lambda: social_options)
+    for cmd in ("redact", "reconcile"):
+        monkeypatch.setattr(sys, "argv", ["app.worker", cmd])
+        assert worker.main() == 0
+
+
+def test_social_failure_and_cap(
+    db: Connection, social_options: Options, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def send(
+        self: httpx.Client, request: httpx.Request, **kwargs: object
+    ) -> httpx.Response:
+        raise httpx.ConnectError(TOKEN)
+
+    monkeypatch.setattr(httpx.Client, "send", send)
+    tx = FixtureEngine(db).begin
+    social_options.apify_monthly_budget_usd = D(".50")
+    assert (
+        collect(tx, social_options, "apify_tiktok", TARGET)
+        == "failed: collection_failed"
+    )
+    row = db.execute(select(r)).one()
+    assert (
+        row.cost_estimate == D(".50")
+        and row.request_json["reserved"]
+        and TOKEN not in str(row)
+    )
+    assert (
+        collect(tx, social_options, "apify_tiktok", TARGET) == "skipped: rate_limited"
+    )
+
+
+@pytest.mark.parametrize(
+    "cadence,day,hours", [("weekly", "mon", 168), ("daily", "*", 24)]
+)
+def test_schedule(
+    db: Connection,
+    monkeypatch: pytest.MonkeyPatch,
+    options: Options,
+    cadence: str,
+    day: str,
+    hours: int,
+) -> None:
+    from types import SimpleNamespace
+
+    jobs: list[dict] = []
+
+    def add_job(fn: object, trigger: str, **kwargs: object) -> None:
+        assert trigger == "cron"
+        jobs.append(kwargs)
+
+    scheduler = SimpleNamespace(add_job=add_job, start=lambda: None)
+    module = SimpleNamespace(BlockingScheduler=lambda **kwargs: scheduler)
+    monkeypatch.setattr(worker, "import_module", lambda name: module)
+    monkeypatch.setattr(worker, "engine", lambda: FixtureEngine(db))
+    monkeypatch.setattr(worker, "Options", lambda: options)
+    monkeypatch.setattr(sys, "argv", ["app.worker", "schedule"])
+    assert worker.main() == 0 and not jobs
+    options.worker_schedule_enabled = True
+    options.social_schedule = "daily" if cadence == "daily" else "weekly"
+    assert worker.main() == 0
+    assert [(j["hour"], j.get("day_of_week")) for j in jobs] == [
+        (3, None),
+        (4, day),
+        (2, None),
+    ]
+    assert (
+        db.scalar(
+            select(t.data_sources.c.expected_cadence_hours).where(
+                t.data_sources.c.name == "apify_tiktok"
+            )
+        )
+        == hours
+    )
