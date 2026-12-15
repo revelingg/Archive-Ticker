@@ -62,10 +62,35 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+- **Inspected** with `git diff 74ca156^ HEAD -- docs/FRONTEND_DESIGN_SYSTEM.md`.
+  Compared with PRODUCT §5, D-007, HLD Core REST API, DATABASE, API_CONTRACTS
+  and SPECIFICATION §10.5. Reference and license evidence reviewed offline only.
+- **Acceptance criteria**
+  1. Pass on document review. §1 identifies the source, CSS and limits of inspection.
+  2. Token groups and OFL declarations present. See contrast issue below.
+  3. Incomplete. W1–W5 and W7 have destinations. W6 has no creation flow.
+  4. Incomplete. Stored scores, observations and run history support most views.
+     Discovery evidence and derived fields need clarification.
+  5. Incomplete. Fixture stamping is clear. Zero and stale handling is partial.
+  6. Pass. `python scripts/check_docs.py` returned `docs lint: ok (21 files checked)`.
+- **Docs current?** FE-001 review date present. Resolve the gaps below before acceptance.
+- **Blocking changes**
+  1. In §§4–6 place W6 on a page and map designer creation, aliases and seed
+     keywords to POST /entities and POST /entities/{id}/keywords. Show W3's
+     watch action and W4's link action. Flag edit, merge and link for Phase 0D
+     since the HLD discovery PATCH covers approval and rejection only.
+  2. In §6 name the evidence gap. keyword_discoveries has one optional
+     source_record_id and a count, which cannot identify every supporting record.
+     Specify the fallback and flag multi-record linkage for agreement. Identify
+     the source or Phase 0D decision for trend updated_at, comparison deltas
+     and confidence bands. trend_scores stores calculated_at and numeric confidence.
+  3. Add shared display rules across numeric views including charts, ticker and
+     watchlists. Preserve measured zero, distinguish NULL using quality_status,
+     show stale values explicitly and cover unavailable history and failed loads.
+     Include quality_status in chart inputs.
+  4. Specify an AA-safe background or adjust the stale text token. Relative
+     luminance gives 4.34:1 on paper for #8A6D1F, below 4.5:1 for normal text.
+     On white surface it gives 4.90:1.
+- **Decision** changes_requested. F1 and F2 remain open for owner review.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
