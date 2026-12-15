@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** M1 backend · Last reviewed: 2026-12-14 (BE-001). Compose runs
+> **Status:** M1 backend · Last reviewed: 2026-12-14 (FE-002). Compose runs
 > PostgreSQL and the catalog API. Frontend and worker remain planned. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
@@ -43,7 +43,7 @@ flowchart TB
 
 | Process | Technology | Responsibility | Talks to |
 |---|---|---|---|
-| **frontend** | Next.js App Router, React, TypeScript, Tailwind, Recharts | Rendering, navigation, and client state. Never collects data and never computes authoritative scores | API only |
+| **frontend** | Next.js 16 App Router (Cache Components), React 19, TypeScript, Tailwind 4, Recharts (from M5) | Rendering and navigation. Server components read the API server-side, and server actions write to it, so the browser never calls the backend (no CORS). Types are generated from OpenAPI. Never collects data and never computes authoritative scores | API only (`API_BASE_URL`, server-side) |
 | **api** | Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.x | Workspace scoping, business rules (authentication deferred in the local MVP, D-007), and read/write through services and repositories. OpenAPI docs | PostgreSQL |
 | **worker** | Same Python codebase. APScheduler inside the worker (D-007); one scheduler instance; overlapping duplicate jobs are prevented | Collection, normalization, classification, discovery, scoring, alerts, and provider health. Independent of the web app being open | PostgreSQL, external providers, AI provider |
 | **db** | PostgreSQL: Docker Compose locally, managed in production | The system of record, including job state | n/a |

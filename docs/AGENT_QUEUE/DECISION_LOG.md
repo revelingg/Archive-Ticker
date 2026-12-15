@@ -60,3 +60,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T03:57:35Z | BE-001 | under_review → changes_requested | claude | One blocking finding: workspace is a module constant; needs request-context dependency + bidirectional isolation test. All else verified. |
 | 2026-12-15T03:59:59Z | BE-001 | under_review → accepted | claude | Finding 1 resolved; 27/27 incl. Postgres, alembic check clean, live API verified. |
 | 2026-12-15T03:59:59Z | BE-001 | accepted → completed | claude (delegated) | M1 backend foundation complete; closing under D-005. |
+| 2026-12-15T04:12:53Z | FE-002 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-14: 'start M2' (M2 approved in D-009). |

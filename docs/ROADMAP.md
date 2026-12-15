@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-14 (BE-001). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-14 (FE-002). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -53,7 +53,7 @@ Every milestone shares one definition of done:
 - **Risks:** Codex's sandbox has no network access, so Claude runs dependency installs
   and Docker commands; Codex writes the code and tests.
 
-### M2: Frontend shell and catalog UI *(Claude owns; Codex reviews the API integration)*: next
+### M2: Frontend shell and catalog UI *(Claude owns; Codex reviews the API integration)*: **in review** (FE-002)
 
 - **Outcome:** a browser UI for browsing and adding entities against the real API.
 - **Deliverables:**

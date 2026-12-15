@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/* Design tokens: docs/FRONTEND_DESIGN_SYSTEM.md §3 (light theme only, D-008) */
+:root {
+  --paper: #f3f1ec;
+  --surface: #ffffff;
+  --ink: #121212;
+  --ink-muted: #5b5955;
+  --rule: #d8d4cc;
+  --accent: #6e1a1a;
+  --state-stale: #735a14;
+  --state-error: #9b2c2c;
+  --fixture: #3b3bb3;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-stale: var(--state-stale);
+  --color-error: var(--state-error);
+  --color-fixture: var(--fixture);
+  --font-display: var(--font-instrument-serif);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* Small uppercase tracked labels used for folios, headers, filters, buttons */
+.label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.num {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

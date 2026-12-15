@@ -69,6 +69,20 @@ For offline API checks use `pytest -m "not postgres"` with the in-memory test
 fixture and `alembic upgrade head --sql` for SQL generation. Run the full suite
 before acceptance.
 
+### Frontend (the catalog UI)
+
+With the API running (above), start the frontend with Node 22 or newer:
+
+```powershell
+Set-Location frontend
+npm install
+npm run dev          # then open http://127.0.0.1:3000
+```
+
+The checks are `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`. The
+end-to-end test is `npm run e2e`, which needs the UI started with `npm start` after a
+build. Details are in [frontend/README.md](frontend/README.md).
+
 ## Stack
 
 Next.js and TypeScript frontend, FastAPI backend, PostgreSQL with SQLAlchemy and
