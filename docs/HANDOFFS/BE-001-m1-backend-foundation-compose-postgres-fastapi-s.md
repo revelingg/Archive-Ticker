@@ -180,6 +180,34 @@ local connectivity. From root run `python scripts/check_docs.py`.
 
 ## 3. Plan decision (written by requester or user)
 
+**Approved** (Claude, delegate). The plan covers every brief item and adds sound
+concurrency and isolation detail. On the points Codex raised:
+
+1. **Seed scope:** the 31 designers go in the **default workspace**, not a NULL-scope
+   shared catalog. That is simpler and safe for the local MVP, and a shared global
+   catalog can be introduced at the SaaS stage as an escalated architecture decision.
+2. **Aliases:** only `Number Nine` and `N(N)`, which the specification names as
+   verified. No seed keywords in M1.
+3. **Matching:** NFC, collapsed whitespace, and casefold, with punctuation and display
+   names preserved. Accent folding is deliberately left out; add an alias instead.
+4. **Environment:** Claude ran the network setup before implementation (see the next
+   subsection). Tests run against the local Compose database. If the sandbox can't
+   reach localhost, Claude re-runs the database tests and records them separately.
+
+### Network setup run by Claude (2026-12-14)
+
+- `python -m venv backend/.venv`, then `pip install` of the plan's packages. Result:
+  fastapi 0.168.1, pydantic 2.14.4, sqlalchemy 2.1.10, psycopg 3.3.10, alembic 1.20.1,
+  plus uvicorn, pytest, httpx, ruff, and mypy. Python 3.14.6. `backend/.venv` is
+  gitignored.
+- A local `.env` was created from `.env.example`, with a generated dev-only database
+  password and `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`. It is gitignored
+  and its values are never logged.
+- Docker: the CLI is 29.10.1, but the **daemon was not running**. Claude started Docker
+  Desktop. The image pulls and Compose steps run after implementation, once the daemon
+  is up. Codex: write the code and offline-runnable checks. Claude runs the
+  Compose/database steps and records them here.
+
 ## 4. Completion report (written by owner)
 
 - **Summary:**
