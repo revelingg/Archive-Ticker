@@ -8,8 +8,10 @@
     The hashtag input accepts no spaces or punctuation (`diorjeans`).
   - `apify/instagram-reel-scraper`: reels from **profiles or reel URLs only**, with no
     search. It suits brand accounts, such as `dior`.
-  - Fallback for hashtag totals: `apify/instagram-hashtag-analytics-scraper`. About
-    $0.0023 per hashtag plus $0.001 per start; not yet run.
+  - **Unapproved candidate** for hashtag totals:
+    `apify/instagram-hashtag-analytics-scraper`. It is not in the DATA_POLICY register,
+    so it is not used until it is approved there. About $0.0023 per hashtag plus
+    $0.001 per start; not run.
 - **Access:** the Apify API with `APIFY_API_TOKEN`. **Instagram's terms restrict automated
   collection.** The owner accepted this risk for local research use only (D-011).
 - **Fields used:**
@@ -47,8 +49,8 @@
     `ownerUsername`, `ownerFullName`, `ownerId`, `mentions`, `latestComments`,
     `firstComment` and `taggedUsers`, which the allowlist must drop.
   - `postsCount=0` on an active hashtag is not trustworthy. Before M3b relies on
-    `instagram_hashtag_posts_total`, compare it with the analytics scraper. Until then,
-    treat a 0 as `unknown`, not as a measured zero.
+    `instagram_hashtag_posts_total`, it needs a second check: a retry, or the candidate
+    above once approved. Until then, treat a 0 as `unknown`, not as a measured zero.
 - **May it be sent to an AI provider?** **Unknown, pending verification.** Only caption
   excerpts would be sent, with no user identities.
 - **Retention:** M3b adds `source_records.excerpt_redacted_at` and `source_status`

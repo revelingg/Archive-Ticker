@@ -25,10 +25,12 @@
   Date, popularity and sorting filters are charged add-ons, so leave them off.
 - **Run charge cap:** `clockworks/tiktok-scraper` rejects runs whose
   `maxTotalChargeUsd` is **below $0.50** (HTTP 400,
-  `max-total-charge-usd-below-minimum`). The budget guard reserves the cap
-  until settlement. A $1.00 budget therefore admits only one TikTok run at a time.
-  Raise the budget before M3b scheduling, or compute that Actor's ceiling as
-  max(computed, 0.50).
+  `max-total-charge-usd-below-minimum`). The M3b adapter must send a per-run cap of
+  at least $0.50, using max(computed ceiling, 0.50).
+- **Reservation impact:** the budget guard reserves that cap until settlement, and
+  admits a run only while month-to-date spend plus reservations plus the new cap is at
+  most the budget. On an unused $1.00 budget, two TikTok runs fit. Any prior spend in
+  the month leaves room for one.
 - **Live verification (2026-12-15, owner-approved):**
   - Input: `searchQueries=["dior jeans"]`, `searchSection=/video`, `resultsPerPage=5`.
   - Result: 5 videos for a final $0.0195.

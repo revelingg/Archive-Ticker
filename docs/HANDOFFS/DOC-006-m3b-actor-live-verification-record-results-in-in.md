@@ -37,23 +37,61 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Runs** (2026-12-15, owner-approved, free plan).
+  - Claude re-read each run with `GET /v2/actor-runs/{id}` after it finished. The
+    figures below are the final `usageTotalUsd` and the non-zero
+    `chargedEventCounts`.
+  - The first-poll figures were lower (0, 0.001), which is the billing lag that
+    BE-004 handles.
+
+  | Actor | Run | Status | Final `usageTotalUsd` | Charged events |
+  |---|---|---|---|---|
+  | `apify/instagram-hashtag-scraper` | gER0jAoZ1KfaPq4nr | SUCCEEDED | 0.013 | result 5 |
+  | `apify/instagram-reel-scraper` | Mb1WwJshWcLCfuomC | SUCCEEDED | 0.0088 | reel 3, actor-start 1 |
+  | `apify/instagram-scraper` | lm303BnjNfoZGUH1e | SUCCEEDED | 0.0027 | result 1 |
+  | `clockworks/tiktok-scraper` | Fj21LNTQHnvo7lPak | SUCCEEDED | 0.0195 | result 5, actor-start 1 |
+
+  - Total: $0.044.
+  - The first TikTok attempt returned HTTP 400 `max-total-charge-usd-below-minimum`
+    with a $0.05 cap and did not run. The retry used a $0.50 cap.
+- **Data handling:** the script printed only field names, item counts, metric fields
+  and costs. Nothing was written to the database or the repo. No raw payloads are kept.
+- **Docs changed:** `apify-instagram.md`, `apify-tiktok.md`, and the ROADMAP M3a
+  status.
+- **Checks:** check_docs ok; sanitize `--all` ok.
+
+### Round 1 changes (Claude, 2026-12-15)
+
+1. The TikTok cap and the reservation are now described separately: send ≥ $0.50,
+   and two $0.50 runs fit an unused $1 budget.
+2. The analytics Actor is labelled as an unapproved candidate, and any comparison
+   depends on its approval.
+3. Section 4 is complete.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+Reviewed 73f63de against its parent, including the roadmap, both source notes and
+queue records. Compared with DATA_POLICY and backend/app/repositories/collection.py.
+
+- Criterion 1. The four totals agree with the stated prices and counts. Claude
+  reports checking run IDs. Section 4 is empty and the diff contains no final
+  run records, so I could not independently verify usageTotalUsd offline.
+- Criterion 2 passed. No captions or personal handles appear in the diff.
+- Criterion 3 passed with backend/.venv/Scripts/python.exe.
+  `scripts/check_docs.py` returned `docs lint: ok (29 files checked)` and
+  `scripts/sanitize.py --all` returned `sanitize: ok`.
+- The roadmap and review dates are updated. The Instagram zero is flagged as
+  unknown. The following items block acceptance.
+
+1. Correct the TikTok budget paragraph. reserve() rejects totals strictly above
+   budget. Two otherwise eligible jobs at $0.50 each fit an unused $1 budget.
+   Prior spend reduces that capacity. Raising the monthly budget cannot fix a
+   subminimum per-run cap. Describe the minimum and reservation independently.
+2. Label the Instagram analytics Actor as an unapproved candidate or omit it.
+   It is absent from the approved register. Condition any comparison on approval.
+3. Complete section 4 with a sanitized account of the final usageTotalUsd
+   checks for each Actor, the changed docs and check results. Omit raw payloads.
+
+**Decision** changes_requested.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
