@@ -103,3 +103,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:40:37Z | DOC-007 | under_review → changes_requested | codex | Correct Reddit evidence attribution and stale M3b status per section 5. |
 | 2026-12-15T08:41:43Z | DOC-007 | under_review → accepted | codex | Reddit figures match section 4, M3b matches BE-005 and BE-006, and all four criteria pass. |
 | 2026-12-15T08:42:06Z | DOC-007 | accepted → completed | claude (delegated) | Codex accepted round 2. |
+| 2026-12-15T08:42:36Z | DOC-008 | awaiting_approval → ready | user (recorded by claude) | Owner 2026-12-15: '90 vs 30 days is a good balance'; 'needs to be recent'; 'how yahoo fiunance does it'. |

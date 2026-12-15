@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-15 (DOC-007). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-15 (DOC-008). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -115,9 +115,9 @@ Actors for local research only. It is split into two reviewable halves.
     ceiling until reported cost replaces it. Record refusals as `skipped` with a reason.
   - only entities with `monitoring = true` are collected, and the seed sets this only
     for the slice entities.
-- **Backfill:** a single Apify Trends run with `timeRange=today 5-y` per entity. The
-  CSV importer is built, but `trends_csv` stays disabled until the owner approves its
-  note.
+- **History (D-013):** refreshes use `today 3-m`. Seasonal context comes from one
+  12-month Trends pull per entity. New 5-year backfills are not run by default. The CSV
+  importer is built, but `trends_csv` stays disabled until the owner approves its note.
 - **Slice entities:** Saint Laurent (its seeded aliases) and **Dior Jeans**, a new
   `garment` entity under Dior with the aliases "Dior Denim" and "Dior Denim Jeans".
 
@@ -152,7 +152,10 @@ charges (`reconcile`).
 ### M4: Scoring v0 *(Codex owns; Claude reviews the product meaning)*
 
 - **Outcome:** explainable popularity, velocity, acceleration, and confidence scores
-  from real observations.
+  from real observations. Per D-013 the headline momentum is **30 days vs 90 days**,
+  with a 7-day early warning and year-over-year seasonality as context. Each score
+  carries its **drivers**: the recent posts, videos and rising searches behind it,
+  shown like related news on a stock page.
 - **Deliverables:**
   - `docs/SCORING.md` (planned), the methodology: windows, normalization, minimum
     observations, the `insufficient_data` rule, confidence and its bands, label

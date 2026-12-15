@@ -274,3 +274,35 @@ supersedes the old one rather than editing it.
 - **Supersedes:** in D-011, Reddit as a source and the reel scraper as an Instagram
   Actor. DATA_POLICY, PRODUCT P2 and ROADMAP M3b/M6 follow.
 
+## D-013: Trends are measured over short windows, collection is recency-first, and evidence reads like a news feed (2026-12-15)
+
+- **Decided by:** the user. Their words: "5years seems very pointless when talking
+  about trending i think something like 90 vs 30 days is a good balance that can
+  measure a spikle well"; "it should be like were getting the news before it drops so
+  it needs to be recent. if in the past few weeks theres been lots of commotion around
+  hedi slimane thats a trend that needs to be investifated"; "similar ... to stock apps
+  ... they show you the news related and the stock rise or how yahoo fiunance does it".
+- **Decisions:**
+  1. **The headline trend signal compares the last 30 days with the last 90 days**
+     (momentum). Spikes and their persistence are judged on those windows. The 7-day
+     window stays as an early-warning view.
+  2. **Collection is recency-first.**
+     - Trends refreshes use `today 3-m` at daily resolution.
+     - Social collection targets posts from the last 90 days, with the newest content
+       weighted.
+     - **New 5-year backfills are not run by default.** The existing Dior Jeans
+       backfill is kept.
+  3. **Seasonality (D-010) stays as context, not the headline.**
+     - Year-over-year comparison needs about 12 months of history. That comes from one
+       cheap 12-month Trends pull per entity, at about $0.006 each.
+     - It labels a move as seasonal or unusual. It does not replace 30 vs 90.
+  4. **Evidence is shown like a stock page.**
+     - Each trend shows its line next to its **drivers**: the recent posts, videos and
+       rising searches behind the move, ranked by recency and engagement velocity.
+     - This mirrors how Yahoo Finance pairs a price move with the related news.
+  5. **Creator commotion is a trend trigger.** A spike in attention to a creative
+     director in recent weeks (D-012) flags their brands for investigation, even
+     before the brand's own numbers move.
+- **Affects:** M4 scoring windows and the evidence model, the M5 entity page, M6
+  creator triggers, and the ROADMAP backfill rule.
+
