@@ -1,0 +1,81 @@
+from collections.abc import Iterator
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy import Connection
+
+from app.core.database import engine
+from app.repositories.catalog import Catalog, ping
+from app.schemas.catalog import (
+    Alias,
+    AliasInput,
+    Create,
+    Detail,
+    ErrorEnvelope,
+    Filters,
+    Health,
+    Keyword,
+    KeywordInput,
+    Patch,
+    Results,
+)
+from app.services import catalog
+
+router = APIRouter(
+    prefix="/api/v1",
+    responses={
+        code: {"model": ErrorEnvelope} for code in (400, 404, 409, 422, 500, 503)
+    },
+)
+
+
+def connection() -> Iterator[Connection]:
+    with engine().begin() as db:
+        yield db
+
+
+Database = Annotated[Connection, Depends(connection, scope="function")]
+
+
+def context(request: Request, db: Database) -> Catalog:
+    return Catalog(db, write=request.method != "GET")
+
+
+Repo = Annotated[Catalog, Depends(context)]
+
+
+@router.get("/health")
+def health(db: Database, request: Request) -> Health:
+    ping(db)
+    return Health(version=request.app.version)
+
+
+@router.get("/entities")
+def entities(repo: Repo, filters: Annotated[Filters, Query()]) -> Results:
+    return catalog.page(repo, filters)
+
+
+@router.post("/entities", status_code=201)
+def create(repo: Repo, data: Create) -> Detail:
+    return catalog.create(repo, data)
+
+
+@router.get("/entities/{id}")
+def detail(repo: Repo, id: UUID) -> Detail:
+    return catalog.detail(repo, id)
+
+
+@router.patch("/entities/{id}")
+def patch(repo: Repo, id: UUID, data: Patch) -> Detail:
+    return catalog.patch(repo, id, data)
+
+
+@router.post("/entities/{id}/aliases", status_code=201)
+def alias(repo: Repo, id: UUID, data: AliasInput) -> Alias:
+    return catalog.add_alias(repo, id, data.alias)
+
+
+@router.post("/entities/{id}/keywords", status_code=201)
+def keyword(repo: Repo, id: UUID, data: KeywordInput) -> Keyword:
+    return catalog.add_keyword(repo, id, data)

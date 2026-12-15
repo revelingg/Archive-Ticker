@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "archive-ticker"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.121", "uvicorn", "pydantic>=2,<3", "pydantic-settings>=2", "sqlalchemy>=2.0.20,<3", "psycopg[binary]>=3,<4", "alembic>=1.13"]
+
+[project.optional-dependencies]
+dev = ["ruff", "pytest", "httpx", "mypy"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["postgres: needs a local migrated-capable PostgreSQL instance"]
+
+[tool.mypy]
+check_untyped_defs = true
+disallow_untyped_defs = true

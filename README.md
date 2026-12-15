@@ -6,9 +6,8 @@ authorized data sources. It aims to show what is rising, how fast, and how
 confident that reading is, so emerging demand is visible before it becomes
 mainstream.
 
-> **Status: pre-alpha.** There is no application code yet. The project is in Phase 0
-> (foundations and design). It is being built first as a **local MVP**; the end goal
-> is a SaaS product. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: pre-alpha.** M1 implements the local catalog API and PostgreSQL
+> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-14 (BE-001).
 
 ## Principles
 
@@ -21,7 +20,56 @@ mainstream.
   Public visibility is not treated as permission to scrape.
 - **Fixtures are labelled.** Mock or demonstration data is never shown as real.
 
-## Planned stack
+## Run the catalog locally
+
+Use Docker Compose from the repository root. For a new installation, copy
+`.env.example` to `.env` once. Keep an existing `.env` intact. Set
+`POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` and the matching
+`DATABASE_URL` locally. Use localhost in the URL. Compose sets the API's
+database host to `db`. PostgreSQL initializes credentials on first volume creation.
+Both published ports are loopback-only. The MVP has no login. Keep it private.
+
+```powershell
+docker compose build api
+docker compose up -d --wait db
+docker compose run --rm api alembic upgrade head
+docker compose run --rm api python -m app.seed
+docker compose up -d api
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/entities
+```
+
+The seed can run repeatedly. Its 31 designer profiles come from specification
+§3.1. They carry no measurements or scores. The OpenAPI schema is at
+`/api/v1/openapi.json`. Use `docker compose stop` to stop services. Keep the
+named volume. For migration failures inspect `alembic current` and the error,
+correct configuration and retry unapplied work. Repair any applied schema
+through a new reviewed forward revision.
+
+### Backend checks
+
+Use Python 3.12+ and the running local database above. From the project root
+in PowerShell, run
+
+```powershell
+python -m venv backend/.venv
+backend/.venv/Scripts/Activate.ps1
+python -m pip install -e "./backend[dev]"
+python scripts/check_docs.py
+Set-Location backend
+ruff check .
+ruff format --check .
+mypy app tests
+pytest
+alembic check
+```
+
+The full suite migrates fresh PostgreSQL schemas inside rolled-back transactions.
+For offline API checks use `pytest -m "not postgres"` with the in-memory test
+fixture and `alembic upgrade head --sql` for SQL generation. Run the full suite
+before acceptance.
+
+## Stack
 
 Next.js and TypeScript frontend, FastAPI backend, PostgreSQL with SQLAlchemy and
 Alembic. Details are in the [specification](docs/SPECIFICATION.md#8-application-architecture).

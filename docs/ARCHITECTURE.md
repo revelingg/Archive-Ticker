@@ -1,7 +1,7 @@
 # Architecture
 
-> **Status:** Draft v1 · Last reviewed: 2026-12-14 (API-001). Nothing here is implemented yet: the
-> repository contains documentation and agent tooling only. This document condenses
+> **Status:** M1 backend · Last reviewed: 2026-12-14 (BE-001). Compose runs
+> PostgreSQL and the catalog API. Frontend and worker remain planned. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
 > drafted by Claude and must be reviewed by Codex (specification §16.3).
@@ -51,7 +51,13 @@ flowchart TB
 The api and worker share models and services but run as **separate processes**, so
 a slow collection never blocks a web request (specification §8.1).
 
-## 3. Backend modules (planned layout under `backend/app/`)
+## 3. Backend modules under `backend/app/`
+
+M1 implements the first six modules. The FastAPI entry point is `app.main:app`.
+Requests resolve the active seeded owner, default workspace and owner membership
+in a transaction. Catalog writes lock the workspace row until commit so concurrent
+name, alias and keyword checks see the preceding write. The seed runs separately
+with `python -m app.seed`. Providers, jobs, intelligence and analytics are planned.
 
 | Module | Responsibility | Must not |
 |---|---|---|
@@ -122,7 +128,7 @@ The exact contracts are agreed in Phase 0D, in [API_CONTRACTS.md](API_CONTRACTS.
 
 | Environment | Shape | Status |
 |---|---|---|
-| Local (the MVP) | Docker Compose: frontend (3000), api (8000), worker, and PostgreSQL (5432, internal by default, persistent volume). Bound to localhost; **no login** in the local MVP (D-007). `.env` from `.env.example` | Planned for Phase 1/2 |
+| Local (the MVP) | Docker Compose publishes api (8000) and PostgreSQL 16 (5432, persistent volume) on 127.0.0.1. **No login** (D-007). `.env` from `.env.example` | M1 backend. Frontend (3000) and worker planned |
 | CI | GitHub Actions: Ruff, pytest, type checks, ESLint and tsc, and the coordination tests | Planned |
 | Production | Managed PostgreSQL, plus hosting that supports a long-running worker | **Deferred to Phase 7.** Paid and a release decision, so escalated |
 

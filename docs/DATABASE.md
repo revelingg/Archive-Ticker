@@ -1,11 +1,25 @@
 # Archive Ticker database
 
-> **Status:** Draft v3, proposed · Last reviewed: 2026-12-14 (DB-003). Owner: Codex.
+> **Status:** v3, M1 baseline · Last reviewed: 2026-12-14 (BE-001). Owner: Codex.
 
 [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
 and Alembic for migrations. Use `archive_ticker` for the database identifier
-([D-003](DECISIONS.md)). This document describes intended storage only.
+([D-003](DECISIONS.md)).
+
+Revision `0001` implements users, workspaces, workspace_members, entities,
+entity_aliases, entity_relationships, keywords, keyword_aliases, keyword_entity_links,
+data_sources, ingestion_runs, source_records, observations and trend_scores on
+PostgreSQL 16. Other tables remain proposals. The baseline is forward-only.
+Use a reviewed corrective migration for changes after application.
+
+The separate seed uses stable UUIDs for the local owner, default workspace,
+membership and 31 designers from specification §3.1. Only Number (N)ine has
+verified seed aliases, Number Nine and N(N). Catalog reads select only this
+workspace. M1 matches names and aliases by collapsed whitespace, case folding
+and NFC, retaining accents and punctuation. Slugs remain stable on rename.
+Manual aliases start unverified. A keyword uses its normalized spelling and
+lowercase language tag for reuse. Manual links use type `manual` and confidence 1.
 
 ## Principles and scope
 
@@ -46,8 +60,8 @@ slugs and indexes on foreign keys, measurement and collection times, normalized
 keywords and dashboard filters. §24.19 also calls for scoped alias uniqueness.
 Keep common filters relational and reserve JSONB for variable metadata.
 
-**Proposed (Codex)** — All inferred details below, including scope assignments,
-types, nullability, constraints, indexes and deletion rules, are proposals.
+The baseline implements the column and constraint definitions for the tables
+listed above. Proposed workflows for later milestones remain subject to review.
 Each table includes `id uuid PRIMARY KEY` in addition to the listed fields.
 
 - Bare fields are PostgreSQL `text`. A suffix after a colon gives another

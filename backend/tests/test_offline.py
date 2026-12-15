@@ -1,0 +1,28 @@
+"""Check PostgreSQL DDL without connecting to a server."""
+
+from io import StringIO
+
+from alembic.config import Config
+from sqlalchemy.dialects.postgresql import dialect
+from sqlalchemy.schema import CreateIndex, CreateTable
+
+from alembic import command
+from app.models.tables import metadata
+
+
+def test_baseline_sql() -> None:
+    buffer = StringIO()
+    command.upgrade(Config("alembic.ini", output_buffer=buffer), "head", sql=True)
+    sql = " ".join(buffer.getvalue().split())
+    assert sql.count("CREATE TABLE ") == 15
+    assert sql.endswith("COMMIT;")
+    for table in metadata.sorted_tables:
+        # Alembic may emit the same named constraints in a different order.
+        ddl = " ".join(str(CreateTable(table).compile(dialect=dialect())).split())
+        for part in ddl.removesuffix(" )").split(", CONSTRAINT "):
+            assert part in sql
+        for index in table.indexes:
+            expected = " ".join(
+                str(CreateIndex(index).compile(dialect=dialect())).split()
+            )
+            assert expected in sql

@@ -210,15 +210,66 @@ concurrency and isolation detail. On the points Codex raised:
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
+- **Summary.** Implemented the localhost Compose stack, 14-table PostgreSQL
+  baseline, repeatable §3.1 seed, default owner and workspace resolution, seven
+  v1 operations, transactional writes, scoped joins and keyset pagination.
+  No provider, worker, login or scoring code. Scores and freshness values are null.
+- **Files and diff.** Added `docker-compose.yml` and the backend project
+  (packaging, Dockerfile, Alembic, app and tests). Updated `.env.example`,
+  README, ARCHITECTURE, DATABASE, this handoff and the card. No deletions.
+  Use `git diff` plus `git status --short -uall` and inspect the untracked
+  backend and Compose files directly.
+- **Verification.** The default Python launcher was inaccessible. Used the
+  prepared backend venv on PATH and PYTHONUTF8=1. Initial offline rendering
+  caught an unqualified JSONB Text reference and a long index name. Corrected
+  both before application. Final commands from backend and their output follow.
+
+```text
+ruff check .
+All checks passed!
+ruff format --check .
+26 files already formatted
+mypy app tests
+Success: no issues found in 24 source files
+pytest -q -m "not postgres"
+..............                                                           [100%]
+StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+14 passed, 13 deselected, 1 warning in 0.43s
+alembic upgrade head --sql | Select-String '^CREATE TABLE |^COMMIT;' | ForEach-Object Line
+CREATE TABLE alembic_version (
+CREATE TABLE data_sources (
+CREATE TABLE users (
+CREATE TABLE workspaces (
+CREATE TABLE entities (
+CREATE TABLE ingestion_runs (
+CREATE TABLE keywords (
+CREATE TABLE workspace_members (
+CREATE TABLE keyword_aliases (
+CREATE TABLE keyword_entity_links (
+CREATE TABLE source_records (
+CREATE TABLE trend_scores (
+CREATE TABLE entity_aliases (
+CREATE TABLE entity_relationships (
+CREATE TABLE observations (
+COMMIT;
+```
+
+- **Pending verification.** No network or installs in this dispatch. Claude
+  runs the §2 Compose sequence, live migration, two seeds, full `pytest`
+  (13 PostgreSQL cases pending) and `alembic check` before acceptance.
+  Offline SQL matched model columns, constraints and indexes. Live PostgreSQL
+  constraint enforcement, lock behavior and Docker startup remain unverified.
+- **Fixtures and decisions.** Added an in-memory SQLite catalog fixture for
+  offline API tests alongside the planned PostgreSQL schema fixtures. Tests
+  simulate database outage and unexpected exceptions. No runtime database
+  fallback. The v1 contract leaves manual link metadata unspecified. Used
+  type `manual` and confidence 1 for explicit links, unverified manual aliases,
+  stable slugs on rename and incoming/outgoing relationship directions.
+  Matching scans scoped names and aliases for consistent Unicode case folding
+  at M1 scale. Review these conventions with the diff.
+- **Docs updated.** README covers setup and forward recovery. ARCHITECTURE and
+  DATABASE record M1 boundaries and defaults. From root,
+  `python scripts/check_docs.py` printed `docs lint: ok (22 files checked)`.
 
 ## 5. Review (written by reviewer: claude)
 
