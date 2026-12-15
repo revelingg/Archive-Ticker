@@ -8,10 +8,11 @@ from app.core.database import engine
 from app.providers.apify import Options
 from app.providers.social import SOURCES
 from app.repositories.collection import monitored, redact, social_cadence
-from app.services.collection import collect, reconcile
+from app.services.collection import collect, reconcile, settle
 
 
 def daily(options: Options) -> None:
+    settle(engine().begin, options)
     with engine().begin() as db:
         targets = monitored(db)
     for target in targets:
@@ -21,6 +22,7 @@ def daily(options: Options) -> None:
 
 
 def social(options: Options) -> None:
+    settle(engine().begin, options)
     with engine().begin() as db:
         targets = monitored(db)
     for target in targets:

@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** M3b backend + M2 frontend · Last reviewed: 2026-12-15 (BE-005). Compose runs
+> **Status:** M3b backend + M2 frontend · Last reviewed: 2026-12-15 (BE-006). Compose runs
 > PostgreSQL and the catalog API; the frontend runs as a local Node app. The worker runs separately with scheduling off by default. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
@@ -65,9 +65,14 @@ Instagram hashtag posts and details each get independent admission and settlemen
 commits before launch. A short transaction stores the provider ID, then
 persistence and settlement commit together after HTTP completes. Social
 normalization discards personal fields before persistence. Daily redaction
-expires excerpts at 90 days. Manual reconciliation reads provider metadata
-outside transactions for runs older than 30 minutes, then conditionally
-settles still-running rows without dispatch or ingestion. The API reads
+expires excerpts at 90 days. Manual reconciliation and each scheduled collection
+batch first retry reserved Apify charges on succeeded and failed runs with provider
+IDs. The worker reads run metadata and dataset item counts outside transactions,
+then rechecks the reservation under the admission lock. Confirmed charges replace
+the ceiling and clear the reservation. Billing lag retains the ceiling and adds
+one `settlement_pending` warning after 24 hours from completion. Failed metadata
+reads leave completed rows unchanged. Manual reconciliation also recovers
+still-running jobs older than 30 minutes. Neither step dispatches or ingests. The API reads
 stored entity-level observations and derives source health without provider calls.
 
 | Module | Responsibility | Must not |

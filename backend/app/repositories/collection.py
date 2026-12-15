@@ -504,6 +504,57 @@ def redact(
     return db.execute(stmt).rowcount
 
 
+def pending_costs(db: Connection) -> list[tuple[UUID, UUID, str]]:
+    """Find completed Apify reservations with a provider run ID."""
+    w = resolve_context(db).workspace_id
+    return [
+        (w, row.id, provider_id)
+        for row in db.execute(
+            select(r.c.id, r.c.request_json)
+            .join(s, r.c.data_source_id == s.c.id)
+            .where(
+                r.c.workspace_id == w,
+                s.c.provider_type == "apify",
+                r.c.status.in_(("succeeded", "failed")),
+                r.c.request_json["reserved"].as_boolean().is_(True),
+            )
+        )
+        if (provider_id := row.request_json.get("provider_run_id"))
+    ]
+
+
+def settle_cost(
+    db: Connection, w: UUID, run: UUID, provider_id: str, cost: Decimal | None
+) -> int:
+    """Recheck the reservation under the admission lock before writing."""
+    lock(db)
+    conditions = (
+        r.c.workspace_id == w,
+        r.c.id == run,
+        r.c.status.in_(("succeeded", "failed")),
+        r.c.request_json["reserved"].as_boolean().is_(True),
+        r.c.request_json["provider_run_id"].as_string() == provider_id,
+    )
+    stmt = update(r).where(*conditions)
+    if cost is not None:
+        request = db.scalar(select(r.c.request_json).where(*conditions))
+        if not request:
+            return 0
+        stmt = stmt.values(
+            cost_estimate=cost, request_json={**request, "reserved": False}
+        )
+    else:
+        warnings = db.scalar(
+            select(r.c.warnings_json).where(
+                *conditions, r.c.finished_at <= datetime.now(UTC) - timedelta(days=1)
+            )
+        )
+        if warnings is None or "settlement_pending" in warnings:
+            return 0
+        stmt = stmt.values(warnings_json=[*warnings, "settlement_pending"])
+    return db.execute(stmt).rowcount
+
+
 def stale(db: Connection) -> list[tuple[UUID, UUID, dict]]:
     w = resolve_context(db).workspace_id
     return [

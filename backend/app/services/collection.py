@@ -16,9 +16,11 @@ from app.repositories.collection import (
     Job,
     finish,
     launched,
+    pending_costs,
     persist,
     persist_social,
     reserve,
+    settle_cost,
     settle_stale,
     stale,
 )
@@ -116,11 +118,28 @@ def _one(
         return "failed: " + reason
 
 
+def settle(transaction: Transaction, options: Options) -> int:
+    """Retry billing for completed runs without dispatch or ingestion."""
+    with transaction() as db:
+        jobs = pending_costs(db)
+    count = 0
+    client = Client(options)
+    for workspace, run, provider_id in jobs:
+        try:
+            error, cost = client.inspect_run(provider_id, require_dataset=True)
+        except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
+            continue
+        if error != "stale_run":
+            with transaction() as db:
+                count += settle_cost(db, workspace, run, provider_id, cost)
+    return count
+
+
 def reconcile(transaction: Transaction, options: Options) -> int:
-    """Inspect stale provider runs without dispatch or dataset ingestion."""
+    """Retry completed reservations and recover stale runs."""
+    count = settle(transaction, options)
     with transaction() as db:
         jobs = stale(db)
-    count = 0
     for workspace, run, request in jobs:
         error, cost = "stale_run", None
         if provider_id := request.get("provider_run_id"):

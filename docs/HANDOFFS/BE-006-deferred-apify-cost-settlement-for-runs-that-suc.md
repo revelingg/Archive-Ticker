@@ -54,32 +54,50 @@ add later sections below them.
 
 ## 2. Acknowledgement and plan (written by owner: codex)
 
-- **Restated outcome:**
-- **Ambiguities / conflicts found:**
-- **Git state observed (branch, `git status` summary):**
-- **Plan (files, steps, tests, risks):**
+- **Restated outcome:** Release excess Apify reservations once metadata confirms billing, without dispatch or ingestion.
+- **Ambiguities / conflicts found:** Use dataset itemCount because records_seen counts normalized observations. Measure 24 hours from completion. Preserve stale running job recovery.
+- **Git state observed:** Clean on `codex/BE-005-m3b-social`.
+- **Plan:** Reuse provider inspection outside transactions, conditionally update terminal rows under the budget lock, and call settlement from reconcile and both scheduled batches. Test lag, retries, read errors, admission and scheduling with fixtures. Update README and architecture and run offline gates.
 
 ## 3. Plan decision (written by requester or user)
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Summary:** Manual reconciliation and both scheduled batches retry completed reservations. Reads use dataset item counts outside transactions. Locked updates preserve status, reject concurrent settlement and append one warning for billing lag after 24 hours.
+- **Files modified:** backend/app/providers/apify.py, backend/app/repositories/collection.py, backend/app/services/collection.py, backend/app/worker.py, backend/tests/test_collection__fixture.py, README.md, docs/ARCHITECTURE.md, this handoff and the card. No additions or deletions.
+- **Diff:** `git diff`.
+- **Commands and results:** From backend with the existing virtual environment on PATH and PYTHONUTF8=1:
+  - `ruff check .` → All checks passed!
+  - `ruff format --check .` → 41 files already formatted
+  - `mypy app tests` → Success: no issues found in 36 source files
+  - `pytest -m "not postgres" -q --tb=short` → 59 passed, 57 deselected, 1 warning, 4 errors in 3.44s. PermissionError: [WinError 5] Access is denied (default temporary directory, personal path omitted).
+  - `pytest -m "not postgres" --basetemp=".pytest_cache/be006-$([guid]::NewGuid())" | Select-Object -Last 13` → 63 passed, 57 deselected, 1 warning in 3.10s. Starlette TestClient httpx deprecation.
+  - `alembic upgrade head --sql > $null` → exit 0.
+- **Tests and follow-up:** Offline SQLite and synthetic HTTP fixtures verify $0.50 to $0.075, admission, retries, warning timing, failed reads, missing IDs, concurrent settlement and scheduling. No network permitted. Claude to verify PostgreSQL and the three live runs.
+- **Deviations:** None. Plan approval optional.
+- **Docs updated:** README and ARCHITECTURE. `python scripts/check_docs.py` → docs lint: ok (29 files checked).
+- **Sanitization:** `python scripts/sanitize.py --all` → sanitize: ok. No markers added.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+**Claude, 2026-12-15.**
+
+- **Inspected:**
+  - `settle` re-reads billing outside transactions, never dispatches or ingests,
+    and runs before stale-run recovery.
+  - `inspect_run` makes no network call while `APIFY_LIVE` is false. That is correct.
+- **Re-run:** ruff and mypy clean; **full pytest, including PostgreSQL: 120 passed.**
+- **Live check:**
+  - `reconcile` with live off settled 0 and made no network call.
+  - With `APIFY_LIVE=true` it settled 3. The BE-005 runs went from 0.0630 to 0.052,
+    0.0191 to 0.0027, and 0.50 to 0.075, matching Apify's final charges, and
+    `reserved` became false.
+  - A second invocation settled 0, so it is idempotent.
+- **Acceptance criteria 1–5:** pass.
+- **Nit, non-blocking:** costs keep float noise (`0.07500000000000001`). Quantize to 6
+  decimal places on the next touch.
+- **Decision:** accepted.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed by Claude under delegated authority on 2026-12-15.

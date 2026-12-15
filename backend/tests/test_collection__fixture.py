@@ -834,6 +834,87 @@ def test_reconcile(
     assert db.scalar(select(func.count()).select_from(o)) == 0
 
 
+@pytest.mark.parametrize(
+    "mode", ["success", "failed", "lag", "missing", "offline", "dataset", "race"]
+)
+def test_deferred_cost(
+    db: Connection, options: Options, mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.repositories.collection import launched, settle_cost
+
+    tx = FixtureEngine(db).begin
+    job = reserve(db, "apify_tiktok", TARGET, "ready", D(".5"), D("1"), kind="tiktok")
+    if mode != "missing":
+        launched(db, job, "fixture")
+    error = "collection_failed" if mode == "failed" else None
+    finish(db, job, None, seen=0 if error else 40, error=error)
+    assert (
+        reserve(db, SOURCE, TARGET, "ready", D(".6"), D("1"), dry=True).reason
+        == "rate_limited"
+    )
+    calls = []
+
+    def send(
+        self: httpx.Client, request: httpx.Request, **kwargs: object
+    ) -> httpx.Response:
+        assert not db.in_nested_transaction()
+        assert mode != "missing" and request.method == "GET"
+        calls.append(request.url.path)
+        if mode == "offline" or (mode == "dataset" and "datasets" in request.url.path):
+            raise httpx.ConnectError("fixture")
+        if request.url.path == "/v2/datasets/fixture":
+            return httpx.Response(
+                200, request=request, json={"data": {"itemCount": 20}}
+            )
+        assert request.url.path == "/v2/actor-runs/fixture"
+        if mode == "race":
+            assert settle_cost(db, job.workspace, job.run, "fixture", D(".09")) == 1
+        events = {
+            "result": {"eventPriceUsd": ".003"},
+            "apify-actor-start": {"eventPriceUsd": ".015"},
+        }
+        return httpx.Response(
+            200,
+            request=request,
+            json={
+                "data": {
+                    "status": "FAILED" if error else "SUCCEEDED",
+                    "defaultDatasetId": "fixture",
+                    "pricingInfo": {"pricingPerEvent": {"actorChargeEvents": events}},
+                    "chargedEventCounts": {
+                        "result": 19 if mode == "lag" else 20,
+                        "apify-actor-start": 1,
+                    },
+                }
+            },
+        )
+
+    monkeypatch.setattr(httpx.Client, "send", send)
+    if mode == "lag":
+        assert worker.reconcile(tx, options) == 0
+        assert db.scalar(select(r.c.warnings_json)) == []
+    old = datetime.now(UTC) - timedelta(hours=25)
+    db.execute(
+        r.update().values(started_at=old, finished_at=old, warnings_json=["existing"])
+    )
+    assert worker.reconcile(tx, options) == int(mode in ("success", "failed", "lag"))
+    before = len(calls)
+    assert worker.reconcile(tx, options) == 0
+    row = db.execute(select(r)).one()
+    assert row.status == ("failed" if error else "succeeded")
+    assert row.error_summary == error
+    assert row.warnings_json == (
+        ["existing", "settlement_pending"] if mode == "lag" else ["existing"]
+    )
+    if mode in ("success", "failed", "race"):
+        assert len(calls) == before == 2
+        assert row.cost_estimate == D(".09" if mode == "race" else ".075")
+        assert row.request_json["reserved"] is False
+        assert reserve(db, SOURCE, TARGET, "ready", D(".6"), D("1")).reason is None
+    else:
+        assert row.cost_estimate == D(".5") and row.request_json["reserved"]
+
+
 def test_social_retention_and_scope(
     db: Connection,
     social_options: Options,
@@ -944,6 +1025,18 @@ def test_schedule(
     monkeypatch.setattr(worker, "Options", lambda: options)
     monkeypatch.setattr(sys, "argv", ["app.worker", "schedule"])
     assert worker.main() == 0 and not jobs
+    steps: list[str] = []
+    monkeypatch.setattr(worker, "settle", lambda *args: steps.append("settle"))
+    monkeypatch.setattr(worker, "monitored", lambda db: [TARGET])
+    monkeypatch.setattr(worker, "collect", lambda *args: steps.append("collect"))
+    worker.daily(options)
+    worker.social(options)
+    assert steps == [
+        "settle",
+        "collect",
+        "settle",
+        *(["collect"] * len(worker.SOURCES)),
+    ]
     options.worker_schedule_enabled = True
     options.social_schedule = "daily" if cadence == "daily" else "weekly"
     assert worker.main() == 0

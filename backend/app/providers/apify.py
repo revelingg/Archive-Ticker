@@ -156,7 +156,9 @@ class Client:
             },
         )
 
-    def inspect_run(self, run: str) -> tuple[str, Decimal | None]:
+    def inspect_run(
+        self, run: str, *, require_dataset: bool = False
+    ) -> tuple[str, Decimal | None]:
         if (
             not self.options.apify_live
             or not self.options.apify_api_token.get_secret_value().strip()
@@ -171,21 +173,22 @@ class Client:
             if state["status"] not in ("SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"):
                 return "stale_run", None
             result = "" if state["status"] == "SUCCEEDED" else "collection_failed"
-            with suppress(
-                httpx.HTTPError,
-                ValueError,
-                KeyError,
-                TypeError,
-                AttributeError,
-                DecimalException,
-            ):
+            try:
                 dataset = identifier(state["defaultDatasetId"])
                 count = (
                     http.get(f"datasets/{dataset}")
                     .raise_for_status()
                     .json()["data"]["itemCount"]
                 )
-                if type(count) is int and count >= 0:
+                if type(count) is not int or count < 0:
+                    raise ValueError("Invalid dataset count")
+            except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+                if require_dataset:
+                    raise
+            else:
+                with suppress(
+                    ValueError, KeyError, TypeError, AttributeError, DecimalException
+                ):
                     return result, _settled_cost(state, count, Decimal(0))
             return result, None
 
