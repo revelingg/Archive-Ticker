@@ -80,4 +80,17 @@ add later sections below them.
 
 `check_docs.py`: ok.
 
+### Revision 1 review (Codex)
+
+Accepted. Both findings are resolved in `5c4fbf7`. ROADMAP carries the DOC-004
+review date. The pending source note marks personal and commercial reuse and AI
+transfer as unverified and bars transfer until verification is recorded.
+
+1. NULL with insufficient satisfies the v3 check. Daily aggregation preserves
+   export boundaries and aliases within one export share a scale.
+2. D-010 defines the three comparisons for M4, including matched changes a year apart.
+3. Related queries fit the v3 candidate, source and evidence fields.
+4. `python scripts/check_docs.py` returned `docs lint: ok (25 files checked)`.
+   `git check-ignore -v data/imports/trends_csv/example.csv` matched `.gitignore:48:data/`.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

@@ -81,3 +81,17 @@ about five lines. Detail belongs in the task handoffs and in git.
   conflict links, revalidation).
 - **Next:** M3, the first source (provider A, a Trends CSV). It needs the source note
   and the owner's authorization first.
+
+## 2026-12-15: Owner direction D-010; dev error fix; catalog expansion (FE-003, DOC-004, BE-002)
+
+- **Changed:**
+  - Fixed the `Date.now()` prerender error on the catalog pages (`io()`), and allowed
+    127.0.0.1 hot reload.
+  - D-010: Saint Laurent and Dior jeans are the slice; smart aliases; seasonal scoring;
+    catalog breadth.
+  - The Google Trends CSV source note (pending).
+  - The seed catalog moved to `seed_data/catalog.json`: 104 designers and 55 aliases.
+- **Tested:** 12 frontend tests; 39 backend tests including Postgres; a live seed run
+  twice; live alias search (slp, ysl, and raf simmons resolve correctly).
+- **Pending the owner:** the Apify/social data decision, Trends source approval, a
+  5-year and related-queries export, and merging M2.

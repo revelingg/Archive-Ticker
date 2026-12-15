@@ -70,3 +70,7 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T04:38:29Z | BE-002 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-15: 'the current brands need to be populated more ... japanese european and american brands even vintage designer' (D-010). |
 | 2026-12-15T04:38:30Z | DOC-004 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-15 direction recorded as D-010. |
 | 2026-12-15T04:41:14Z | DOC-004 | under_review → changes_requested | codex | Refresh the roadmap review stamp and substantiate reuse and AI permissions or mark them unknown per DATA_POLICY. See section 5. |
+| 2026-12-15T04:42:13Z | DOC-004 | under_review → accepted | codex | Both findings resolved in 5c4fbf7. All four criteria pass and provider approval remains pending. |
+| 2026-12-15T04:42:49Z | BE-002 | under_review → accepted | claude | 104 designers, 55 aliases, 39 tests incl. Postgres pass; slp/ysl/raf simmons resolve correctly live. |
+| 2026-12-15T04:42:49Z | BE-002 | accepted → completed | claude (delegated) | Catalog expansion done (D-010 item 3); closing under D-005. |
+| 2026-12-15T04:42:49Z | DOC-004 | accepted → completed | claude (delegated) | Codex accepted revision 1; Trends note stays pending owner approval. Closing under D-005. |

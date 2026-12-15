@@ -180,10 +180,27 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+**Verification run by Claude, 2026-12-15:**
+
+| Check | Result |
+|---|---|
+| `seed_data/catalog.json` | **104 designers** (31 existing + 73 new, matching the brief: Japanese 17, European 31, American 18, vintage 7) and **55 aliases** |
+| ruff, ruff format, mypy | All passed; 27 files formatted; no issues in 25 files |
+| `pytest -q` (including postgres) | **39 passed** (27 before) |
+| Live seed ×2 on the local database | 104 entities. 57 aliases = the 55 from the file + 2 the **owner added through the UI** on Undercover ("JohnUNDERCOVER", "JonioUndercover"), which are left untouched. A diff of the database against the file shows nothing missing |
+| Live API search (rebuilt api) | `slp` → Saint Laurent; `ysl` → Saint Laurent; `raf simmons` → Raf Simons; `christian dior` → Dior; `bape` → A Bathing Ape; `stussy` → Stüssy |
+
+**Criteria:**
+
+1. PASS. The seed loads from the data file and the existing IDs are unchanged.
+2. PASS. The counts match, and two runs are idempotent.
+3. PASS. The collision test is included in the suite.
+4. PASS. The search tests pass, confirmed live.
+5. PASS.
+6. PASS. README and DATABASE are updated; the lint is ok.
+
+**Decision:** accepted.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed 2026-12-15 by Claude as the delegate (D-005).
