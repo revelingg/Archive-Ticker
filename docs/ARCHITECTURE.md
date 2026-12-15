@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** M3b backend + M2 frontend · Last reviewed: 2026-12-15 (BE-006). Compose runs
+> **Status:** M3b backend + M2 frontend · Last reviewed: 2026-12-15 (BE-008). Compose runs
 > PostgreSQL and the catalog API; the frontend runs as a local Node app. The worker runs separately with scheduling off by default. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
@@ -60,7 +60,10 @@ exactly one match and passes both IDs to the catalog repository. Catalog writes 
 name, alias and keyword checks see the preceding write. The seed runs separately
 with `python -m app.seed`. M3a adds `app.providers`, the collection service,
 and `app.worker`. Intelligence and scoring remain planned. The CLI and opt-in scheduler share
-one collection path. Trends runs daily and social sources weekly or daily.
+one collection path. With `WORKER_SCHEDULE_ENABLED=true`, one job reconciles charges,
+refreshes all monitored Trends targets, then collects social snapshots. The UTC
+interval starts Monday 1970-01-05 at 04:00. `SOCIAL_SCHEDULE` selects 14 days
+(`biweekly`, default), 7 days (`weekly`) or 1 day (`daily`).
 Instagram hashtag posts and details each get independent admission and settlement. Admission
 commits before launch. A short transaction stores the provider ID, then
 persistence and settlement commit together after HTTP completes. Social
@@ -71,7 +74,7 @@ IDs. The worker reads run metadata and dataset item counts outside transactions,
 then rechecks the reservation under the admission lock. Confirmed charges replace
 the ceiling and clear the reservation. Billing lag retains the ceiling and adds
 one `settlement_pending` warning after 24 hours from completion. Failed metadata
-reads leave completed rows unchanged. Manual reconciliation also recovers
+reads leave completed rows unchanged. Reconciliation also recovers
 still-running jobs older than 30 minutes. Neither step dispatches or ingests. The API reads
 stored entity-level observations and derives source health without provider calls.
 
@@ -127,7 +130,7 @@ stored entity-level observations and derives source health without provider call
 | Scale | About 500 keywords, 2–3 initial sources, 1–5 concurrent users |
 | API latency | p95 under 500 ms |
 | Dashboard load | Under 2 s |
-| Freshness | Collection every 6–24 h, scoring daily |
+| Freshness | Collection every 14 days by default (D-014) |
 
 These are assumptions, to be validated against real workloads.
 

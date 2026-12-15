@@ -49,14 +49,12 @@ class Job:
         return data
 
 
-def social_cadence(db: Connection, daily: bool) -> None:
+def collection_cadence(db: Connection, hours: int) -> None:
     """Keep source freshness aligned with the enabled worker schedule."""
     db.execute(
         s.update()
-        .where(s.c.name.in_(list(SOURCES)))
-        .values(
-            expected_cadence_hours=24 if daily else 168, updated_at=datetime.now(UTC)
-        )
+        .where(s.c.name.in_(["apify_google_trends", *SOURCES]))
+        .values(expected_cadence_hours=hours, updated_at=datetime.now(UTC))
     )
 
 

@@ -116,3 +116,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:50:38Z | DOC-009 | under_review → changes_requested | codex | D-014 also replaces D-013 item 2 Trends guidance. Distinguish the BE-008 target from the current refresh range in both docs and complete section 4. |
 | 2026-12-15T08:51:36Z | DOC-009 | under_review → accepted | codex | D-014 specifies all supersessions, current and pending refresh ranges match the code and roadmap, and both checks pass. |
 | 2026-12-15T08:51:51Z | DOC-009 | accepted → completed | claude (delegated) | Codex accepted round 2. |
+| 2026-12-15T08:55:44Z | BE-008 | under_review → accepted | claude | Biweekly anchored cycle, today 1-m refresh; 126 tests incl. PostgreSQL; Compose ok. |
+| 2026-12-15T08:55:44Z | BE-008 | accepted → completed | claude (delegated) | D-014 cadence implemented. |

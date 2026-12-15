@@ -7,7 +7,7 @@ confident that reading is, so emerging demand is visible before it becomes
 mainstream.
 
 > **Status: pre-alpha.** M3b adds local social snapshots and Trends ingestion to the catalog API and PostgreSQL
-> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-15 (BE-006).
+> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-15 (BE-008).
 
 ## Principles
 
@@ -81,18 +81,20 @@ Instagram reserves hashtag posts and details separately.
 TikTok reserves at least USD 0.50. The default limits are 20 posts or videos
 and 3 hashtag details. Local research only.
 
-With scheduling enabled, Trends runs daily at 03:00 UTC and social collection
-at 04:00 UTC on Mondays (`SOCIAL_SCHEDULE=weekly`) or daily (`daily`).
+With `WORKER_SCHEDULE_ENABLED=true`, the worker reconciles charges, refreshes
+Trends for monitored entities (`today 1-m`), then collects social snapshots.
+The default `SOCIAL_SCHEDULE=biweekly` runs every 14 days at 04:00 UTC
+from Monday 1970-01-05. Use `weekly` for every Monday or `daily` for every day.
 At 02:00 UTC the worker clears social titles and excerpts aged 90 days.
 With scheduling off, run `python -m app.worker redact` daily from the backend.
 Use `python -m app.worker reconcile` to retry reserved Apify charges for
-succeeded and failed runs. Before each scheduled Trends or social batch, the
+succeeded and failed runs. Before each scheduled cycle, the
 worker also checks these charges using run and dataset metadata only. Confirmed
 billing replaces the ceiling and frees any excess budget. If billing still lags
 24 hours after completion, the worker records `settlement_pending` once.
 Missing IDs and failed reads leave completed runs unchanged.
 
-The manual command also recovers running jobs older than 30 minutes.
+Reconciliation also recovers running jobs older than 30 minutes.
 Offline or missing-ID jobs in this group fail with
 `stale_run` and keep their reservation. Unverified charges remain reserved.
 A recovered provider success does not imply that observations were ingested.

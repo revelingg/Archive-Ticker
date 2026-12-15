@@ -256,11 +256,7 @@ def seed(db: Connection, path: Path = CATALOG_PATH) -> None:
                 documentation_url=url,
                 approval_status="approved" if approved else "pending",
                 enabled=approved,
-                expected_cadence_hours=168
-                if source in ("apify_instagram", "apify_tiktok")
-                else 24
-                if approved
-                else None,
+                expected_cadence_hours=336 if approved else None,
                 configuration_json={},
                 created_at=now,
                 updated_at=now,

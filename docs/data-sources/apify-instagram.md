@@ -1,6 +1,6 @@
 # Instagram via Apify
 
-> **Status:** approved: local research only (D-011, D-012) · Last reviewed: 2026-12-15 (BE-005).
+> **Status:** approved: local research only (D-011, D-012) · Last reviewed: 2026-12-15 (BE-008).
 
 - **Actors:**
   - `apify/instagram-scraper`: hashtag *details*, including `postsCount`.
@@ -58,6 +58,6 @@
 - **Metadata:** allow only postsCount, likesCount, commentsCount
   in `raw_metadata_json`. Strip handles and URLs before storing up to 280 characters per excerpt.
 - **Links:** discard raw URLs. Build `https://www.instagram.com/p/<shortCode>/` from the post code.
-- **M3b snapshots:** Weekly by default, optionally daily. Posts and hashtag details have separate budgets. Zero or missing totals are unknown.
+- **M3b snapshots:** Every 14 days by default, optionally weekly or daily. Posts and hashtag details have separate budgets. Zero or missing totals are unknown.
 - **Credentials:** `APIFY_API_TOKEN`.
 - **Owner decision:** 2026-12-15, D-011, D-012.

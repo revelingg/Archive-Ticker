@@ -97,7 +97,7 @@ class Trends:
         window = (
             {"customTimeRange": _history_range()}
             if backfill
-            else {"timeRange": "today 3-m"}
+            else {"timeRange": "today 1-m"}
         )
         run, data, cost = self.client.run(
             "apify~google-trends-scraper",

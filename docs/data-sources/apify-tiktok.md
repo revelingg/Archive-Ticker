@@ -1,6 +1,6 @@
 # TikTok via Apify
 
-> **Status:** approved: local research only (D-011); commercial use denied · Last reviewed: 2026-12-15 (BE-005).
+> **Status:** approved: local research only (D-011); commercial use denied · Last reviewed: 2026-12-15 (BE-008).
 
 - **Actors:** `clockworks/tiktok-scraper` (search queries, hashtags, date filters) and
   `clockworks/tiktok-hashtag-scraper` (hashtag posts).
@@ -51,6 +51,6 @@
 - **Metadata:** allow only playCount, diggCount, shareCount, commentCount, collectCount
   in `raw_metadata_json`. Strip handles and URLs before storing up to 280 characters per excerpt.
 - **Links:** discard raw URLs. Discard `webVideoUrl` because it contains a handle. Keep the video ID and omit the link until a handle-free URL is verified.
-- **M3b snapshots:** Weekly by default, optionally daily. Use one video query. Exclude ads and sponsored items before aggregation.
+- **M3b snapshots:** Every 14 days by default, optionally weekly or daily. Use one video query. Exclude ads and sponsored items before aggregation.
 - **Credentials:** `APIFY_API_TOKEN`.
 - **Owner decision:** 2026-12-15, D-011.

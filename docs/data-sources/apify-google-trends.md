@@ -1,6 +1,6 @@
 # Google Trends via Apify (`apify/google-trends-scraper`)
 
-> **Status:** approved: local research only (D-011) · Last reviewed: 2026-12-15 (DOC-009).
+> **Status:** approved: local research only (D-011) · Last reviewed: 2026-12-15 (BE-008).
 
 - **Official docs and access method:** https://apify.com/apify/google-trends-scraper. It is
   run through the Apify API with `APIFY_API_TOKEN`. Google has no public Trends API for
@@ -37,8 +37,8 @@
   (up to 5) so they share a scale.
 - **Inputs used** include `isMultiple=true` and one entry in `searchTerms`, such as
   `["Dior Jeans, Dior Denim, Dior Denim Jeans"]`. A comma inside a term skips the run
-  with `comma_in_term`. Use `geo=US`. Refresh currently uses `timeRange=today 3-m`; D-014
-  approves `today 1-m`, which is **pending BE-008**. The
+  with `comma_in_term`. Use `geo=US`. Refresh uses `timeRange=today 1-m` at daily
+  resolution every 14 days by default (D-014). The
   initial pull uses only `customTimeRange` for the window (D-013), with two UTC dates
   (`YYYY-MM-DD YYYY-MM-DD`) from 15 calendar months ago through today. The start day
   is capped at month end. Weekly samples span seven days. Set `maxItems=1` in both

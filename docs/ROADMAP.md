@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-15 (DOC-009). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-15 (BE-008). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -115,8 +115,8 @@ Actors for local research only. It is split into two reviewable halves.
     ceiling until reported cost replaces it. Record refusals as `skipped` with a reason.
   - only entities with `monitoring = true` are collected, and the seed sets this only
     for the slice entities.
-- **History (D-013, D-014):** refreshes currently use `today 3-m`. D-014 approves
-  `today 1-m` in a biweekly cycle, which is **pending BE-008**. Each entity's initial Trends pull
+- **History (D-013, D-014):** refreshes use `today 1-m` at daily resolution
+  in the same cycle as social collection. Each entity's initial Trends pull
   uses `customTimeRange` for 15 months of weekly history. Seasonal context remains
   unavailable until 13 months of history exist. The CSV
   importer is built, but `trends_csv` stays disabled until the owner approves its note.
@@ -126,7 +126,7 @@ Actors for local research only. It is split into two reviewable halves.
 **M3b: social sources.** Done (BE-005, BE-006). Google Trends, Instagram (hashtag
 posts and details) and TikTok are verified offline, on PostgreSQL and Compose, and live
 through the app on 2026-12-15. Reddit and the reel scraper are removed (D-012).
-Snapshots default to weekly, with one search per entity. Costs settle to final Apify
+Snapshots default to every 14 days, with one search per entity. Costs settle to final Apify
 charges (`reconcile`).
 
 - **Deliverables:** Instagram (hashtag `postsCount` snapshots, plus sampled hashtag
@@ -255,10 +255,11 @@ prices measured on 2026-12-15 (DOC-006):
 |---|---|
 | Instagram: 20 hashtag posts at $0.0026, plus 1 details result at $0.0027 | about $0.11 |
 | TikTok: 20 videos at $0.0037, plus a $0.001 start | about $0.15 |
-| Daily Trends refresh | about $0.012 a day |
+| Trends refresh | about $0.012 per cycle |
 
-That is about $0.26 per social collection. **Weekly** (the default) comes to about
-**$1.50 a month** with daily Trends, which fits the free plan ($5 a month). **Daily**
+Social collection costs about $0.26 per cycle. **Biweekly** (the default)
+comes to about **$0.60 a month** for social plus about $0.03 for Trends,
+which fits the free plan ($5 a month). **Daily**
 comes to about $8 a month, which needs the **Starter plan** ($19 a month, including $19
 of usage). TikTok runs also reserve a $0.50 minimum cap each until they settle, so set
 `APIFY_MONTHLY_BUDGET_USD` to at least about $2. The in-app budget guard stops collection

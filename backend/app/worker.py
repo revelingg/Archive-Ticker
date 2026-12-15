@@ -1,30 +1,26 @@
-"""Run one bounded collection or schedule a daily refresh."""
+"""Run one bounded collection or schedule a recurring cycle."""
 
 import argparse
+from datetime import UTC, datetime
 from importlib import import_module
 from pathlib import Path
 
 from app.core.database import engine
 from app.providers.apify import Options
 from app.providers.social import SOURCES
-from app.repositories.collection import monitored, redact, social_cadence
-from app.services.collection import collect, reconcile, settle
+from app.repositories.collection import collection_cadence, monitored, redact
+from app.services.collection import collect, reconcile
 
 
-def daily(options: Options) -> None:
-    settle(engine().begin, options)
+def collection_cycle(options: Options) -> None:
+    """Reconcile once, then refresh Trends for all targets before social collection."""
+    reconcile(engine().begin, options)
     with engine().begin() as db:
         targets = monitored(db)
     for target in targets:
         print(
             collect(engine().begin, options, "apify_google_trends", target), flush=True
         )
-
-
-def social(options: Options) -> None:
-    settle(engine().begin, options)
-    with engine().begin() as db:
-        targets = monitored(db)
     for target in targets:
         for source in SOURCES:
             print(collect(engine().begin, options, source, target), flush=True)
@@ -67,19 +63,17 @@ def main() -> int:
     if not options.worker_schedule_enabled:
         print("Schedule disabled")
         return 0
+    days = {"biweekly": 14, "weekly": 7, "daily": 1}[options.social_schedule]
     with engine().begin() as db:
-        social_cadence(db, options.social_schedule == "daily")
+        collection_cadence(db, days * 24)
     scheduler = import_module("apscheduler.schedulers.blocking").BlockingScheduler(
         timezone="UTC"
     )
     scheduler.add_job(
-        daily, "cron", hour=3, args=[options], max_instances=1, coalesce=True
-    )
-    scheduler.add_job(
-        social,
-        "cron",
-        hour=4,
-        day_of_week="mon" if options.social_schedule == "weekly" else "*",
+        collection_cycle,
+        "interval",
+        days=days,
+        start_date=datetime(1970, 1, 5, 4, tzinfo=UTC),
         args=[options],
         max_instances=1,
         coalesce=True,

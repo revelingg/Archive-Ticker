@@ -58,7 +58,7 @@ def options(monkeypatch: pytest.MonkeyPatch) -> Options:
     "backfill,window",
     [
         (True, {"customTimeRange": "2024-02-29 2025-05-31"}),
-        (False, {"timeRange": "today 3-m"}),
+        (False, {"timeRange": "today 1-m"}),
     ],
 )
 def test_trends_window(
@@ -105,7 +105,7 @@ def delivery(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         assert inputs["searchTerms"] == ["Dior Jeans, Dior Denim, Dior Denim Jeans"]
         assert (inputs.get("timeRange"), inputs.get("customTimeRange")) in (
             (None, "2022-10-03 2024-01-03"),
-            ("today 3-m", None),
+            ("today 1-m", None),
         )
         data = {
             "interestOverTime_timelineData": [
@@ -484,7 +484,10 @@ def test_scope_and_freshness(
     assert collect(FixtureEngine(db).begin, options, SOURCE, TARGET).startswith(
         "succeeded"
     )
-    old = datetime.now(UTC) - timedelta(days=3)
+    recent = datetime.now(UTC) - timedelta(days=20)
+    db.execute(r.update().values(started_at=recent, finished_at=recent))
+    assert client.get("/api/v1/sources").json()["items"][0]["health"] == "healthy"
+    old = datetime.now(UTC) - timedelta(days=22)
     db.execute(r.update().values(started_at=old, finished_at=old))
     assert client.get("/api/v1/sources").json()["items"][0]["health"] == "delayed"
     other = uuid4()
@@ -1044,59 +1047,75 @@ def test_social_failure_and_cap(
 
 
 @pytest.mark.parametrize(
-    "cadence,day,hours", [("weekly", "mon", 168), ("daily", "*", 24)]
+    "cadence,days", [("biweekly", 14), ("weekly", 7), ("daily", 1)]
 )
 def test_schedule(
     db: Connection,
     monkeypatch: pytest.MonkeyPatch,
     options: Options,
     cadence: str,
-    day: str,
-    hours: int,
+    days: int,
 ) -> None:
-    from types import SimpleNamespace
+    from importlib import import_module
 
-    jobs: list[dict] = []
-
-    def add_job(fn: object, trigger: str, **kwargs: object) -> None:
-        assert trigger == "cron"
-        jobs.append(kwargs)
-
-    scheduler = SimpleNamespace(add_job=add_job, start=lambda: None)
-    module = SimpleNamespace(BlockingScheduler=lambda **kwargs: scheduler)
-    monkeypatch.setattr(worker, "import_module", lambda name: module)
+    scheduler = import_module("apscheduler.schedulers.blocking").BlockingScheduler
+    jobs: list = []
+    monkeypatch.setattr(scheduler, "start", lambda self: jobs.extend(self.get_jobs()))
     monkeypatch.setattr(worker, "engine", lambda: FixtureEngine(db))
     monkeypatch.setattr(worker, "Options", lambda: options)
     monkeypatch.setattr(sys, "argv", ["app.worker", "schedule"])
+    assert options.social_schedule == "biweekly"
     assert worker.main() == 0 and not jobs
-    steps: list[str] = []
-    monkeypatch.setattr(worker, "settle", lambda *args: steps.append("settle"))
-    monkeypatch.setattr(worker, "monitored", lambda db: [TARGET])
-    monkeypatch.setattr(worker, "collect", lambda *args: steps.append("collect"))
-    worker.daily(options)
-    worker.social(options)
-    assert steps == [
-        "settle",
-        "collect",
-        "settle",
-        *(["collect"] * len(worker.SOURCES)),
-    ]
     options.worker_schedule_enabled = True
-    options.social_schedule = "daily" if cadence == "daily" else "weekly"
+    options.social_schedule = Options.model_validate(
+        {"social_schedule": cadence}
+    ).social_schedule
     assert worker.main() == 0
-    assert [(j["hour"], j.get("day_of_week")) for j in jobs] == [
-        (3, None),
-        (4, day),
-        (2, None),
-    ]
-    assert (
-        db.scalar(
-            select(t.data_sources.c.expected_cadence_hours).where(
-                t.data_sources.c.name == "apify_tiktok"
-            )
-        )
-        == hours
+    cycle, expiry = jobs
+    assert cycle.func is worker.collection_cycle
+    assert expiry.func is worker.expire
+    anchor = datetime(1970, 1, 5, 4, tzinfo=UTC)
+    monday = anchor + timedelta(weeks=3000)
+    assert expiry.trigger.get_next_fire_time(None, monday) == monday + timedelta(
+        hours=22
     )
+    assert cycle.trigger.start_date == anchor
+    expected = monday + timedelta(days=days)
+    assert cycle.trigger.get_next_fire_time(monday, monday) == expected
+    assert (
+        cycle.trigger.get_next_fire_time(None, expected - timedelta(hours=1))
+        == expected
+    )
+    for source in (SOURCE, *worker.SOURCES):
+        assert (
+            db.scalar(
+                select(t.data_sources.c.expected_cadence_hours).where(
+                    t.data_sources.c.name == source
+                )
+            )
+            == days * 24
+        )
+
+
+def test_collection_cycle(
+    db: Connection, monkeypatch: pytest.MonkeyPatch, options: Options
+) -> None:
+    steps: list[tuple[str, str]] = []
+    targets = [TARGET, "fixture-other"]
+    monkeypatch.setattr(worker, "engine", lambda: FixtureEngine(db))
+    monkeypatch.setattr(
+        worker, "reconcile", lambda *args: steps.append(("reconcile", ""))
+    )
+    monkeypatch.setattr(worker, "monitored", lambda db: targets)
+    monkeypatch.setattr(
+        worker, "collect", lambda *args: steps.append((args[2], args[3]))
+    )
+    worker.collection_cycle(options)
+    assert steps == [
+        ("reconcile", ""),
+        *((SOURCE, target) for target in targets),
+        *((source, target) for target in targets for source in worker.SOURCES),
+    ]
 
 
 def test_reseed_social_defaults(db: Connection) -> None:
