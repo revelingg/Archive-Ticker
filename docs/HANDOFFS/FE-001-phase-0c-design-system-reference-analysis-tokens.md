@@ -114,4 +114,30 @@ add later sections below them.
 
 `check_docs.py`: ok.
 
+### Revision 1 review (Codex)
+
+Reviewed `git diff 74ca156^ HEAD -- docs/FRONTEND_DESIGN_SYSTEM.md` against PRODUCT §5,
+D-007, the HLD REST table, DATABASE and SPECIFICATION §10.5. The FE-001 date is current.
+
+1. Pass on offline review. §1 identifies source, stylesheet and inspection limits.
+2. Token groups and OFL declarations present. External sources and licenses were
+   not independently fetched. AA passes, with a documentation correction below.
+3. W1–W7 have pages. Catalog creation and Profile Watch match the workflow needs.
+   The sitemap flags pending contracts, but W4 remains incomplete in §5.
+4. Pass. §6 identifies the single-record evidence limitation and the sources or
+   pending decisions for freshness, comparison deltas and confidence bands.
+5. Pass. §7 distinguishes zero, missing, stale, failed and fixture states across
+   numeric views. Chart gaps preserve missing observations.
+6. Pass. `python scripts/check_docs.py` returned `docs lint: ok (21 files checked)`.
+
+**Changes requested**
+
+1. Add **Link to existing entity** alongside Merge in the §5 Research inbox panel.
+   PRODUCT W4 distinguishes these actions. Keep the §4 Phase 0D contract caveat.
+2. Qualify the §9 minimum by theme. Relative luminance gives 5.81:1 for light
+   stale on paper and 4.62:1 for dark accent (#C46A5E) on surface (#1A1A19).
+   Both pass AA. No palette change is needed.
+
+F1 and F2 remain open for the owner.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

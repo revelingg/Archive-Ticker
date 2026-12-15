@@ -40,3 +40,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T03:12:59Z | DOC-002 | accepted → completed | claude (delegated) | Codex accepted revision 1 after re-running lint fixtures, hook and 23 tests. Closing under D-005. |
 | 2026-12-15T03:13:16Z | DB-002 | under_review → accepted | claude | All 6 criteria pass: four nullable scores + window, unified designer entity with no stale table refs outside the superseded spec, merged-target check, monitoring flags, security Qs updated, lint ok. |
 | 2026-12-15T03:13:16Z | DB-002 | accepted → completed | claude (delegated) | DATABASE.md v2 is the Phase 1 schema draft; closing under D-005. |
+| 2026-12-15T03:14:39Z | FE-001 | under_review → changes_requested | codex | W4 Link remains absent from the inbox wireframe. Section 9 overstates the minimum contrast across themes. See section 5. |
