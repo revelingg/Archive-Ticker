@@ -8,16 +8,13 @@ from typing import Any
 from app.providers.apify import Client
 
 SOURCES = {
-    "apify_instagram": ("ig_posts", "ig_reels", "ig_details"),
+    "apify_instagram": ("ig_posts", "ig_details"),
     "apify_tiktok": ("tiktok",),
-    "apify_reddit": ("reddit",),
 }
 ACTORS = {
     "ig_posts": "apify~instagram-hashtag-scraper",
-    "ig_reels": "apify~instagram-reel-scraper",
     "ig_details": "apify~instagram-scraper",
     "tiktok": "clockworks~tiktok-scraper",
-    "reddit": "trudax~reddit-scraper-lite",
 }
 METRICS = {
     "ig_posts": {
@@ -25,7 +22,6 @@ METRICS = {
         "instagram_likes_sum": "likesCount",
         "instagram_comments_sum": "commentsCount",
     },
-    "ig_reels": {"instagram_reel_plays_sum": "videoPlayCount"},
     "ig_details": {"instagram_hashtag_posts_total": "postsCount"},
     "tiktok": {
         "tiktok_videos_count": "",
@@ -35,23 +31,14 @@ METRICS = {
         "tiktok_saves_sum": "collectCount",
         "tiktok_comments_sum": "commentCount",
     },
-    "reddit": {
-        "reddit_posts_count": "",
-        "reddit_comments_sum": "numberOfComments",
-        "reddit_upvotes_sum": "upVotes",
-    },
 }
-VIDEO = {"instagram_reel_plays_sum", "tiktok_videos_count", "tiktok_plays_sum"}
+VIDEO = {"tiktok_videos_count", "tiktok_plays_sum"}
 Item = dict[str, Any]
 
 
 def inputs(kind: str, term: str, n: int) -> Item:
     if kind == "ig_posts":
         return {"hashtags": [term], "resultsType": "posts", "resultsLimit": n}
-    if kind == "ig_reels":
-        if term not in ("ysl", "dior"):
-            raise ValueError("Invalid brand profile")
-        return {"username": [term], "resultsLimit": n}
     if kind == "ig_details":
         return {
             "directUrls": [f"https://www.instagram.com/explore/tags/{term}/"],
@@ -60,18 +47,6 @@ def inputs(kind: str, term: str, n: int) -> Item:
         }
     if kind == "tiktok":
         return {"searchQueries": [term], "searchSection": "/video", "resultsPerPage": n}
-    if kind == "reddit":
-        return {
-            "searches": [term],
-            "searchPosts": True,
-            "searchComments": False,
-            "searchCommunities": False,
-            "searchUsers": False,
-            "skipComments": True,
-            "includeMediaLinks": True,
-            "sort": "new",
-            "maxItems": n,
-        }
     raise ValueError("Unknown Actor")
 
 
@@ -91,8 +66,6 @@ def excerpt(value: object) -> str | None:
 def minimize(kind: str, item: Item) -> Item | None:
     if kind == "tiktok" and (item.get("isAd") or item.get("isSponsored")):
         return None
-    if kind == "reddit" and item.get("dataType") != "post":
-        return None
     fields = METRICS[kind].values()
     counts: Item = {}
     for field in fields:
@@ -111,14 +84,8 @@ def minimize(kind: str, item: Item) -> Item | None:
         "[A-Za-z0-9_-]{1,128}", str(key)
     ):
         raise ValueError("Invalid post ID")
-    url = title = None
-    if kind == "reddit":
-        counts["dataType"] = "post"
-        title = excerpt(item.get("title"))
-        url = f"https://www.reddit.com/comments/{key}/"
-        stamp = "createdAt"
-        body = "body"
-    elif kind == "tiktok":
+    url = None
+    if kind == "tiktok":
         stamp = "createTimeISO"
         body = "text"
     else:
@@ -133,7 +100,7 @@ def minimize(kind: str, item: Item) -> Item | None:
     return {
         "external_id": str(key),
         "canonical_url": url,
-        "title": title,
+        "title": None,
         "text_excerpt": excerpt(item.get(body)),
         "published_at": published,
         "raw_metadata_json": counts,

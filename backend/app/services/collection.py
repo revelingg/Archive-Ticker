@@ -39,9 +39,7 @@ def collect(
             _one(transaction, options, source, target, dry, path, kind)
             for kind in SOURCES[source]
         ]
-        return "; ".join(
-            result for result in results if result != "skipped: no_profile"
-        )
+        return "; ".join(results)
     return _one(transaction, options, source, target, dry, path, "")
 
 
@@ -79,8 +77,6 @@ def _one(
             dry,
             kind,
         )
-    if job.reason == "no_profile":
-        return "skipped: no_profile"
     if dry and kind:
         return f"dry-run: {kind}, {job.reason or 'ready'}"
     if dry:

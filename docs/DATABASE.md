@@ -14,8 +14,9 @@ PostgreSQL 16. Revision `0002` adds keyword_discoveries and discovery_evidence.
 Revision `0003` adds `entity_social_settings` and social retention fields.
 The settings primary key (workspace_id, entity_id) references the same pair
 on entities. Search_query defaults at seed to the canonical name and
-instagram_hashtag to its lowercase alphanumerics. Nullable instagram_profile
-allows only the seeded public brands ysl (Saint Laurent) and dior (Dior Jeans).
+instagram_hashtag to lowercase ASCII alphanumerics after NFKD folding.
+Revision `0004` removes the brand profile column. Re-seeding replaces only
+matching legacy hashtag defaults and disables any existing Reddit source.
 Seed repeats preserve overrides. Other tables remain proposals.
 
 Each social Actor stores its kind, term and available provider run ID in

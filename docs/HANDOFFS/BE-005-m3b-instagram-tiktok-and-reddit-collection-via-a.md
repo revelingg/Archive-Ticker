@@ -271,6 +271,41 @@ Conditions:
 - **Sanitization:** `python scripts/sanitize.py --all` returned `sanitize: ok`.
   No allow markers added.
 
+### Round 1 changes, Codex, 2026-12-15
+
+- Applied D-012 in the providers, collection service and repositories, model,
+  worker configuration (.env.example and docker-compose.yml) and synthetic
+  collection tests. Instagram now runs hashtag posts and details independently.
+  TikTok remains available. Ten social series remain. Seed disables any legacy
+  Reddit source without creating one. Retention still covers historical records.
+- Seed folds NFKD names to ASCII and repairs matching legacy defaults only.
+  Tests cover fresh and repeated seeds, preserved overrides, disabled legacy
+  rows, exact source health, payloads, costs and snapshots.
+- Migration deviation for Claude to review. Section 5 confirms 0003 was applied
+  locally. AGENTS.md forbids editing applied revisions, so the new
+  backend/alembic/versions/0004_retire_profiles.py removes the check and column.
+  No database was modified here. The downgrade restores the schema only.
+- Docs updated in README, ARCHITECTURE, DATABASE and the Instagram source note.
+  DOC-007 files were untouched.
+- With backend/.venv/Scripts on PATH, from backend:
+  - `ruff check .` returned `All checks passed!`.
+  - `ruff format --check .` returned `41 files already formatted`.
+  - `mypy app tests` returned `Success: no issues found in 36 source files`.
+  - `pytest -m "not postgres" -q --basetemp=.pytest_cache/be005r2 --tb=short`
+    returned `1 failed, 55 passed, 50 deselected, 1 warning in 2.92s`.
+    test_slice_and_gates expected an extra never_run source. Updated the
+    assertion to check each remaining source by name and health.
+  - `pytest -m "not postgres" -q --basetemp=.pytest_cache/be005r2b --tb=short`
+    returned `56 passed, 50 deselected, 1 warning in 2.82s` (Starlette httpx
+    TestClient deprecation).
+  - `alembic history` showed base through 0004 (head).
+    `alembic upgrade 0002:head --sql` emitted 0003, removal of ck_social_brand
+    and instagram_profile, version 0004 and COMMIT.
+- At root, `python scripts/check_docs.py` returned `docs lint: ok (29 files checked)`.
+  `python scripts/sanitize.py --all` returned `sanitize: ok`.
+- Offline only. Claude to verify PostgreSQL upgrade, alembic check, full tests
+  and Compose. No live requests or spend.
+
 ## 5. Review (written by reviewer: claude)
 
 **Round 1: Claude, 2026-12-15.**
@@ -323,4 +358,34 @@ Conditions:
     it is conservative, and M4 can revisit it.
 - **Decision:** changes_requested.
 
+**Round 2: Claude, 2026-12-15.**
+
+- **Inspected:**
+  - Reddit and the reel scraper are removed. Reddit is disabled by the seed.
+  - Migration 0004 retires `instagram_profile`. Adding a new migration instead of
+    editing an applied 0003 is correct.
+  - Hashtags are folded to ASCII.
+- **Re-run:**
+  - ruff and mypy: clean. **Full pytest, including PostgreSQL: 106 passed.**
+  - Compose: `alembic upgrade head` to 0004, `alembic check` clean, seed run twice.
+  - Dry-runs: `ig_posts` and `ig_details`; `tiktok`.
+  - `/sources`: Reddit disabled. No hashtag has non-ASCII characters.
+- **Live smoke run through the app** (owner-approved free-plan verification):
+  - `collect apify_instagram dior-jeans` succeeded with 3 and 1 observations, and
+    `collect apify_tiktok dior-jeans` succeeded with 6.
+  - The 40 source records hold only allowlisted counts. Every record has an
+    excerpt, and the 20 Instagram records have ID-built links.
+  - The hashtag total of 0 was stored as `unknown`, and one hidden like gave a
+    `partial` likes sum.
+- **Finding, non-blocking (follow-up BE-006):**
+  - All three social runs kept their ceilings: $0.063, $0.0191 and $0.50, because
+    billing still lagged at the re-read.
+  - The Apify charges are actually $0.052, $0.0027 and $0.075.
+  - A deferred re-settlement is needed, or a $0.50 TikTok reservation holds half of a
+    $1 budget for the rest of the month.
+- **Acceptance criteria 1–8:** pass.
+- **Decision:** accepted.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed by Claude under delegated authority on 2026-12-15. M3b is verified offline, on PostgreSQL and Compose, and live through the app.

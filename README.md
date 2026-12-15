@@ -74,12 +74,12 @@ The reservation covers this application's estimates only. CSV stays disabled.
 
 After migrating to head and rerunning the seed, preview a single source with
 `docker compose run --rm worker python -m app.worker collect --source apify_instagram --entity dior-jeans --dry-run`.
-Use `apify_tiktok` or `apify_reddit` with the same entity, or select `saint-laurent`.
+Use `apify_tiktok` with the same entity, or select `saint-laurent`.
 Each Actor requires positive result, start and margin allowances in USD.
 See the commented examples in `.env.example` and verify prices before live use.
-Instagram reserves posts, optional brand reels and details separately.
+Instagram reserves hashtag posts and details separately.
 TikTok reserves at least USD 0.50. The default limits are 20 posts or videos
-and 3 reels or details. No personal profiles or commercial use.
+and 3 hashtag details. Local research only.
 
 With scheduling enabled, Trends runs daily at 03:00 UTC and social collection
 at 04:00 UTC on Mondays (`SOCIAL_SCHEDULE=weekly`) or daily (`daily`).

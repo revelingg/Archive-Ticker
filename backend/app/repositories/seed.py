@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
+from unicodedata import normalize
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter
@@ -26,11 +27,9 @@ def stable_id(key: str) -> UUID:
     return uuid5(NAMESPACE_URL, "archive-ticker:" + key)
 
 
-BRANDS = {stable_id("Dior Jeans"): "dior", stable_id("Saint Laurent"): "ysl"}
-
-
 def hashtag(name: str) -> str:
-    return "".join(c for c in name.lower() if c.isalnum())
+    folded = normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return "".join(c for c in folded.lower() if c.isalnum())
 
 
 OWNER = stable_id("owner")
@@ -203,17 +202,35 @@ def seed(db: Connection, path: Path = CATALOG_PATH) -> None:
             entities.c.workspace_id == WORKSPACE
         )
     ):
+        tag = hashtag(name)
+        legacy = "".join(c for c in name.lower() if c.isalnum())
         db.execute(
             insert(entity_social_settings)
             .values(
                 workspace_id=WORKSPACE,
                 entity_id=entity_id,
                 search_query=name,
-                instagram_hashtag=hashtag(name),
-                instagram_profile=BRANDS.get(entity_id),
+                instagram_hashtag=tag,
             )
             .on_conflict_do_nothing()
         )
+        if legacy != tag:
+            cfg = entity_social_settings
+            db.execute(
+                cfg.update()
+                .where(
+                    cfg.c.workspace_id == WORKSPACE,
+                    cfg.c.entity_id == entity_id,
+                    cfg.c.instagram_hashtag == legacy,
+                )
+                .values(instagram_hashtag=tag)
+            )
+
+    db.execute(
+        data_sources.update()
+        .where(data_sources.c.name == "apify_reddit", data_sources.c.enabled.is_(True))
+        .values(enabled=False, updated_at=now)
+    )
     for source, provider, url, approved in [
         (
             "apify_google_trends",
@@ -228,7 +245,6 @@ def seed(db: Connection, path: Path = CATALOG_PATH) -> None:
             True,
         ),
         ("apify_tiktok", "apify", "https://apify.com/clockworks/tiktok-scraper", True),
-        ("apify_reddit", "apify", "https://apify.com/trudax/reddit-scraper-lite", True),
         ("trends_csv", "csv", "https://trends.google.com", False),
     ]:
         db.execute(
@@ -241,7 +257,7 @@ def seed(db: Connection, path: Path = CATALOG_PATH) -> None:
                 approval_status="approved" if approved else "pending",
                 enabled=approved,
                 expected_cadence_hours=168
-                if source in ("apify_instagram", "apify_tiktok", "apify_reddit")
+                if source in ("apify_instagram", "apify_tiktok")
                 else 24
                 if approved
                 else None,

@@ -61,7 +61,7 @@ name, alias and keyword checks see the preceding write. The seed runs separately
 with `python -m app.seed`. M3a adds `app.providers`, the collection service,
 and `app.worker`. Intelligence and scoring remain planned. The CLI and opt-in scheduler share
 one collection path. Trends runs daily and social sources weekly or daily.
-Each Instagram Actor gets independent admission and settlement. Admission
+Instagram hashtag posts and details each get independent admission and settlement. Admission
 commits before launch. A short transaction stores the provider ID, then
 persistence and settlement commit together after HTTP completes. Social
 normalization discards personal fields before persistence. Daily redaction

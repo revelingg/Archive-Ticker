@@ -99,12 +99,13 @@ def test_slice_and_gates(
     assert db.scalar(
         select(t.entities.c.parent_entity_id).where(t.entities.c.slug == TARGET)
     ) == stable_id("Dior")
-    assert [s["health"] for s in client.get("/api/v1/sources").json()["items"]] == [
-        "never_run",
-        "never_run",
-        "never_run",
-        "never_run",
-        "pending_approval",
+    assert [
+        (s["name"], s["health"]) for s in client.get("/api/v1/sources").json()["items"]
+    ] == [
+        ("apify_google_trends", "never_run"),
+        ("apify_instagram", "never_run"),
+        ("apify_tiktok", "never_run"),
+        ("trends_csv", "pending_approval"),
     ]
     options.apify_live = False
 
@@ -545,7 +546,7 @@ def test_prior_seed(empty_db: Connection, tmp_path: Path) -> None:
 
 @pytest.fixture
 def social_options(options: Options) -> Options:
-    for kind in ("ig_posts", "ig_reels", "ig_details", "reddit", "tiktok"):
+    for kind in ("ig_posts", "ig_details", "tiktok"):
         for setting in ("price_per_item", "margin", "start_fee"):
             setattr(options, f"apify_{kind}_{setting}_usd", D(".001"))
     return options
@@ -580,20 +581,14 @@ def social_http(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
         "shortCode": "safeCode",
         "caption": text,
         "text": text,
-        "title": text,
-        "body": text,
         "timestamp": "2026-01-02T00:00:00Z",
         "likesCount": 0,
         "commentsCount": -1,
-        "videoPlayCount": 42,
         "playCount": 7,
         "diggCount": 4,
         "shareCount": 2,
         "commentCount": 1,
         "collectCount": 0,
-        "dataType": "post",
-        "numberOfComments": 3,
-        "upVotes": 6,
     }
 
     def send(
@@ -622,14 +617,10 @@ def social_http(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
             rows = [item]
             if "hashtags" in last:
                 rows.extend([item, {**item, "id": "post2", "likesCount": -1}])
-            if "username" in last:
-                rows = [{**item, "id": "reel1"}]
             if "directUrls" in last:
                 rows = [{"postsCount": 0}]
             if "searchQueries" in last:
                 rows.extend([{"isAd": True}, {"isSponsored": True}])
-            if "searches" in last:
-                rows.append({"dataType": "comment", "body": "DROP_FIXTURE"})
             return httpx.Response(200, request=request, json=rows)
         return httpx.Response(
             200,
@@ -657,14 +648,13 @@ def test_social_snapshots(
     tx = FixtureEngine(db).begin
     records = t.source_records
     for attempt in range(2):
-        for source in ("apify_instagram", "apify_tiktok", "apify_reddit"):
+        for source in ("apify_instagram", "apify_tiktok"):
             assert collect(tx, social_options, source, TARGET).startswith("succeeded")
         rows = db.execute(select(records)).all()
-        assert len(rows) == 5
+        assert len(rows) == 3
         assert {row.canonical_url for row in rows} == {
             None,
             "https://www.instagram.com/p/safeCode/",
-            "https://www.reddit.com/comments/post1/",
         }
         if not attempt:
             assert all(row.text_excerpt == "safe" for row in rows)
@@ -678,7 +668,6 @@ def test_social_snapshots(
             ]
     assert social_http == 2 * [
         {"hashtags": ["diorjeans"], "resultsType": "posts", "resultsLimit": 20},
-        {"username": ["dior"], "resultsLimit": 3},
         {
             "directUrls": ["https://www.instagram.com/explore/tags/diorjeans/"],
             "resultsType": "details",
@@ -688,17 +677,6 @@ def test_social_snapshots(
             "searchQueries": ["Dior Jeans"],
             "searchSection": "/video",
             "resultsPerPage": 20,
-        },
-        {
-            "searches": ["Dior Jeans"],
-            "searchPosts": True,
-            "searchComments": False,
-            "searchCommunities": False,
-            "searchUsers": False,
-            "skipComments": True,
-            "includeMediaLinks": True,
-            "sort": "new",
-            "maxItems": 20,
         },
     ]
     saved = str([db.execute(select(table)).all() for table in (records, o, r)])
@@ -716,14 +694,14 @@ def test_social_snapshots(
     ):
         assert bad not in saved
     runs = db.execute(select(r)).all()
-    assert len(runs) == 10 and all(
+    assert len(runs) == 6 and all(
         x.cost_estimate == D(".019")
         and x.request_json["provider_run_id"]
         and not x.request_json["reserved"]
         for x in runs
     )
     points = db.execute(select(o)).all()
-    assert len(points) == 28
+    assert len(points) == 20
     assert all(
         p.measured_at == p.collected_at and p.collection_key == str(p.ingestion_run_id)
         for p in points
@@ -732,7 +710,6 @@ def test_social_snapshots(
         "instagram_posts_count": 2,
         "instagram_likes_sum": 0,
         "instagram_comments_sum": None,
-        "instagram_reel_plays_sum": 42,
         "instagram_hashtag_posts_total": None,
         "tiktok_videos_count": 1,
         "tiktok_plays_sum": 7,
@@ -740,9 +717,6 @@ def test_social_snapshots(
         "tiktok_comments_sum": 1,
         "tiktok_shares_sum": 2,
         "tiktok_saves_sum": 0,
-        "reddit_posts_count": 1,
-        "reddit_upvotes_sum": 6,
-        "reddit_comments_sum": 3,
     }
     likes = next(p for p in points if p.metric_name == "instagram_likes_sum")
     assert (
@@ -752,14 +726,14 @@ def test_social_snapshots(
     )
     assert all(p.quality_status == "unknown" for p in points if p.metric_value is None)
     series = client.get(URL).json()["series"]
-    assert len(series) == 14 and all(
+    assert len(series) == 10 and all(
         len(s["points"]) == 2 and s["window_seconds"] is None for s in series
     )
     assert {
         s["name"]
         for s in client.get("/api/v1/sources").json()["items"]
         if s["health"] == "healthy"
-    } == {"apify_instagram", "apify_tiktok", "apify_reddit"}
+    } == {"apify_instagram", "apify_tiktok"}
 
 
 def test_social_budget(
@@ -770,10 +744,9 @@ def test_social_budget(
     assert (
         collect(tx, social_options, "apify_tiktok", TARGET) == "skipped: rate_limited"
     )
-    social_options.apify_reddit_start_fee_usd = D("0")
-    assert social_options.ceiling("reddit") is None
+    social_options.apify_tiktok_start_fee_usd = D("0")
+    assert social_options.ceiling("tiktok") is None
     social_options.apify_ig_posts_price_per_item_usd = D("0")
-    social_options.apify_ig_reels_margin_usd = None
     assert "pricing_required" in collect(
         tx, social_options, "apify_instagram", TARGET, True
     )
@@ -781,12 +754,12 @@ def test_social_budget(
     social_options.apify_ig_posts_price_per_item_usd = D("1")
     assert (
         collect(tx, social_options, "apify_instagram", TARGET)
-        == "skipped: rate_limited; skipped: pricing_required; succeeded: 1 observations"
+        == "skipped: rate_limited; succeeded: 1 observations"
     )
     assert len(social_http) == 1 and "directUrls" in social_http[0]
     assert (
         db.scalar(select(func.count()).select_from(r).where(r.c.status == "skipped"))
-        == 3
+        == 2
     )
 
 
@@ -874,11 +847,11 @@ def test_social_retention_and_scope(
     db.execute(
         cfg.update()
         .where(cfg.c.entity_id == stable_id("Dior Jeans"))
-        .values(search_query="Fixture query", instagram_profile=None)
+        .values(search_query="Fixture query")
     )
     seed(db)
-    assert collect(tx, social_options, "apify_reddit", TARGET).startswith("succeeded")
-    assert social_http[0]["searches"] == ["Fixture query"]
+    assert collect(tx, social_options, "apify_tiktok", TARGET).startswith("succeeded")
+    assert social_http[0]["searchQueries"] == ["Fixture query"]
     assert (
         collect(tx, social_options, "apify_instagram", TARGET).count("succeeded") == 2
     )
@@ -987,3 +960,30 @@ def test_schedule(
         )
         == hours
     )
+
+
+def test_reseed_social_defaults(db: Connection) -> None:
+    cfg = t.entity_social_settings
+    sources = t.data_sources
+    legacy = sources.c.name == "apify_reddit"
+    assert db.scalar(select(sources.c.id).where(legacy)) is None
+    template = dict(
+        db.execute(select(sources).where(sources.c.name == "apify_tiktok"))
+        .mappings()
+        .one()
+    )
+    template.update(id=uuid4(), name="apify_reddit", enabled=True)
+    db.execute(sources.insert().values(**template))
+
+    target = cfg.c.entity_id == stable_id("Comme des Gar\u00e7ons")
+    tag = select(cfg.c.instagram_hashtag).where(target)
+    assert db.scalar(tag) == "commedesgarcons"
+    db.execute(
+        cfg.update().where(target).values(instagram_hashtag="commedesgar\u00e7ons")
+    )
+    seed(db)
+    assert db.scalar(tag) == "commedesgarcons"
+    db.execute(cfg.update().where(target).values(instagram_hashtag="customtag"))
+    seed(db)
+    assert db.scalar(tag) == "customtag"
+    assert db.scalar(select(sources.c.enabled).where(legacy)) is False

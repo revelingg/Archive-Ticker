@@ -14,7 +14,7 @@ from app.models import tables as t
 from app.providers.social import SOURCES, Snapshot
 from app.providers.trends import Batch, Point
 from app.repositories.catalog import resolve_context
-from app.repositories.seed import BRANDS, hashtag
+from app.repositories.seed import hashtag
 
 e, a, s, r = t.entities, t.entity_aliases, t.data_sources, t.ingestion_runs
 k, o, d = t.keywords, t.observations, t.keyword_discoveries
@@ -113,13 +113,7 @@ def reserve(
         settings = db.execute(
             select(cfg).where(cfg.c.workspace_id == w, cfg.c.entity_id == entity.id)
         ).one_or_none()
-        if kind == "ig_reels":
-            if not settings or not settings.instagram_profile:
-                return Job(w, source.id, entity.id, [], uuid4(), False, "no_profile")
-            if settings.instagram_profile != BRANDS.get(entity.id):
-                gate = "invalid_profile"
-            terms = [settings.instagram_profile]
-        elif kind.startswith("ig_"):
+        if kind.startswith("ig_"):
             terms = [
                 settings.instagram_hashtag
                 if settings
@@ -489,7 +483,9 @@ def redact(
         records.update()
         .where(
             c.workspace_id == w,
-            c.data_source_id.in_(select(s.c.id).where(s.c.name.in_(list(SOURCES)))),
+            c.data_source_id.in_(
+                select(s.c.id).where(s.c.name.in_([*SOURCES, "apify_reddit"]))
+            ),
         )
         .values(
             title=None,

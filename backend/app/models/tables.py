@@ -124,7 +124,6 @@ entity_social_settings = sa.Table(
     sa.Column("entity_id", sa.UUID, primary_key=True),
     sa.Column("search_query", sa.Text, nullable=False),
     sa.Column("instagram_hashtag", sa.Text, nullable=False),
-    sa.Column("instagram_profile", sa.Text),
     sa.ForeignKeyConstraint(
         ["workspace_id", "entity_id"],
         ["entities.workspace_id", "entities.id"],
@@ -132,7 +131,6 @@ entity_social_settings = sa.Table(
         name="fk_social_entity",
     ),
     sa.Index("ix_entity_social_settings_workspace_id", "workspace_id"),
-    sa.CheckConstraint("instagram_profile IN ('ysl','dior')", name="ck_social_brand"),
 )
 
 entity_aliases = sa.Table(

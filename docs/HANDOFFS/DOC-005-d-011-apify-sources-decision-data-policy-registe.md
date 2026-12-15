@@ -137,3 +137,7 @@ Inspected the documentation diff from de49055 through 7091d8d on
 returned `sanitize: ok`.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+The owner accepted DOC-005 on 2026-12-15: "I also accept doc-005". The card status is
+`cancelled` only because the queue helper allows the assigned reviewer, and no one else,
+to record `accepted`.

@@ -31,18 +31,12 @@ class Options(BaseSettings):
     apify_ig_posts_price_per_item_usd: Decimal | None = Field(default=None, ge=0)
     apify_ig_posts_start_fee_usd: Decimal | None = Field(default=None, ge=0)
     apify_ig_posts_margin_usd: Decimal | None = Field(default=None, ge=0)
-    apify_ig_reels_price_per_item_usd: Decimal | None = Field(default=None, ge=0)
-    apify_ig_reels_start_fee_usd: Decimal | None = Field(default=None, ge=0)
-    apify_ig_reels_margin_usd: Decimal | None = Field(default=None, ge=0)
     apify_ig_details_price_per_item_usd: Decimal | None = Field(default=None, ge=0)
     apify_ig_details_start_fee_usd: Decimal | None = Field(default=None, ge=0)
     apify_ig_details_margin_usd: Decimal | None = Field(default=None, ge=0)
     apify_tiktok_price_per_item_usd: Decimal | None = Field(default=None, ge=0)
     apify_tiktok_start_fee_usd: Decimal | None = Field(default=None, ge=0)
     apify_tiktok_margin_usd: Decimal | None = Field(default=None, ge=0)
-    apify_reddit_price_per_item_usd: Decimal | None = Field(default=None, ge=0)
-    apify_reddit_start_fee_usd: Decimal | None = Field(default=None, ge=0)
-    apify_reddit_margin_usd: Decimal | None = Field(default=None, ge=0)
 
     social_schedule: Literal["weekly", "daily"] = "weekly"
     social_max_items: int = Field(default=20, ge=1)
@@ -52,9 +46,7 @@ class Options(BaseSettings):
         if not kind:
             return self.max_items
         return (
-            self.social_small_limit
-            if kind in ("ig_reels", "ig_details")
-            else self.social_max_items
+            self.social_small_limit if kind == "ig_details" else self.social_max_items
         )
 
     def ceiling(self, kind: str = "") -> Decimal | None:
