@@ -91,3 +91,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:16:12Z | DOC-006 | under_review → accepted | codex | Reservation boundaries match reserve(), all four charges match section 4, and privacy and documentation checks pass. |
 | 2026-12-15T08:16:28Z | DOC-006 | accepted → completed | claude (delegated) | Codex accepted round 3; live Actor results recorded. |
 | 2026-12-15T08:17:17Z | BE-005 | awaiting_approval → ready | claude (delegated) | M3b is the next roadmap milestone under D-011; owner asked to continue phases with the Dior Jeans term as basis. No spend beyond Claude smoke runs. |
+| 2026-12-15T08:19:05Z | BE-005 | plan_proposed → in_progress | claude | Plan approved with conditions in section 3: per-Actor pricing fail-closed, independent IG reservations, reconcile never re-ingests or dispatches. |

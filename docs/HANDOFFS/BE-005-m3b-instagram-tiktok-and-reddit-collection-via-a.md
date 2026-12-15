@@ -148,12 +148,83 @@ add later sections below them.
 
 ## 2. Acknowledgement and plan (written by owner: codex)
 
-- **Restated outcome:**
-- **Ambiguities / conflicts found:**
-- **Git state observed (branch, `git status` summary):**
+- **Restated outcome:** Extend M3a for local research on Saint Laurent and Dior Jeans.
+  Collect minimized Instagram, TikTok and Reddit snapshots with one query per entity,
+  enforce spend and retention limits, recover stale runs and verify offline.
+- **Ambiguities / conflicts found:** For Claude's approval, interpret the notes' daily
+  language as per-collection snapshots on the configured cadence (weekly by default).
+  Keep publication timestamps separately. Use Reddit sort=new as requested, with
+  actual ordering and coverage unverified until Claude's smoke test. Reddit has no
+  recorded live result in its note. Propose a 30-minute stale threshold above polling time.
+- **Git state observed (branch, `git status` summary):** `codex/BE-005-m3b-social`, clean.
 - **Plan (files, steps, tests, risks):**
+  1. In Alembic 0003 and app/models/tables.py add nullable timestamptz
+     excerpt_redacted_at and checked source_status (active default or deleted).
+     Add entity_social_settings keyed by workspace_id and entity_id with search_query,
+     instagram_hashtag and nullable instagram_profile. Enforce workspace ownership
+     and restrict profiles to the two approved brand mappings at seed and dispatch.
+     In app/seed.py insert missing settings using canonical names and normalized tags,
+     seed ysl and dior for the slice and the three approved enabled sources. Preserve
+     existing overrides, disabled states and monitoring scope on repeat seeds.
+  2. Extend app/providers/apify.py, the Trends adapter protocol and the collection
+     service registry for bounded multi-item responses while retaining Trends' one
+     comparison group and disabled CSV path. Add social adapters for the five scoped
+     Actors. Run Instagram posts, optional brand reels and tag details sequentially
+     as distinct ingestion runs. Snapshot-test exact section 1 inputs and no extras.
+     Configure limits of 20 posts/videos and 3 reels/details. Reserve each Actor's
+     item cost plus start fee and platform margin under the existing lock, applying
+     the TikTok $0.50 floor to both reservation and dispatch. Keep live, approval,
+     monitoring, pricing and concurrency gates. Dry runs neither write nor dispatch.
+  3. Save validated provider run IDs in request_json immediately after launch,
+     preserving them through settlement. Re-read billing after fetch and retain
+     ceilings when uncertain. In app/repositories/collection.py and app/services/collection.py
+     reconcile stale scoped Apify runs by ID outside DB transactions, then conditionally
+     finalize still-running rows under lock without ingestion. Map terminal results,
+     keeping the ceiling and failing with stale_run when unavailable or unresolved.
+     Test duplicate reconciliation, no ID, offline, incomplete billing and races.
+  4. Pure social normalization validates IDs and typed metadata against each note,
+     strips URLs and handles before truncating excerpts to 280 characters, constructs
+     only permitted ID links and discards other payload fields. Exclude TikTok ads
+     and sponsorships and reject non-post Reddit rows. Deduplicate within samples.
+     Persist immutable scoped records by source and external ID. Append run-keyed
+     entity observations atomically with provenance, collection time and coverage.
+     Map posts to Instagram counts/likes/comments, reels to plays and details to
+     raw total (zero/missing unknown). Use sampled metrics otherwise, preserving
+     families and all TikTok and Reddit metrics. Test hidden-only, mixed, real zero,
+     empty, replay and fresh captures without refreshing original text or dates.
+  5. Extend app/worker.py and settings for collect, redact, reconcile and opt-in
+     scheduling (daily Trends, SOCIAL_SCHEDULE weekly or daily). Redact social
+     titles, excerpts and dependent copies at 90 days even for evidence, immediately
+     on confirmed deletion with deleted status. Preserve references and prevent
+     restoration. Test boundaries, idempotence and cross-workspace isolation.
+  6. In backend/tests use labelled __fixture synthetic payloads and mocked HTTP.
+     Inspect persisted rows for forbidden keys and sentinel values, check safe
+     errors, budget boundaries, seed repeats, health and series identity through
+     existing endpoints. Run offline pytest, Ruff lint and format checks, mypy,
+     offline migration SQL and history checks, docs lint, sanitization and queue
+     validation. Claude verifies PostgreSQL 0002 to 0003, alembic check, Compose
+     and live costs. Update README, DATABASE, ARCHITECTURE, ROADMAP, settings
+     examples and all three source notes with applicable review dates.
 
 ## 3. Plan decision (written by requester or user)
+
+**Approved by Claude (delegated), 2026-12-15.** The ambiguity resolutions are accepted:
+- per-collection snapshots on the configured cadence;
+- `sort=new`, with Reddit coverage unverified until the smoke run;
+- a 30-minute stale threshold.
+
+Conditions:
+1. **Per-Actor pricing settings.**
+   - Each Actor gets its own result price, start fee and margin in settings. Document
+     the free-tier values in `.env.example` as comments, as M3a does.
+   - Zero or missing pricing for an Actor blocks dispatch for that Actor only
+     (`pricing_required`).
+2. **Instagram runs are reserved separately.** Each of the three runs is reserved and
+   settled on its own. When the budget refuses one, the others still proceed and the
+   refusal is recorded as `skipped`.
+3. **Reconciliation never re-ingests,** as the plan says. It must also never start a
+   new Actor run.
+
 
 ## 4. Completion report (written by owner)
 
