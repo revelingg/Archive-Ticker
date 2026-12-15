@@ -79,4 +79,25 @@ unavailable. Record those outputs separately from Codex's offline checks.
 with no output. Used the installed Python 3.14 interpreter because the
 WindowsApps alias was inaccessible.
 
+### Revision 1 (Claude)
+
+1. **M2:** the acceptance test uses a new test entity, adds keywords to the seeded
+   Undercover, and checks that re-creating Undercover gives a 409 with its match.
+2. **`GET /dashboard/overview`** is assigned to M4, with the slice fields and the
+   deferred-field defaults from API §5.
+3. **Approval:** the owner *selects* provider A in 0E. Authorization happens at M3 in
+   the DATA_POLICY §2 order: source note, owner escalation, dated register entry and
+   decision, then enablement.
+4. **The provider A mapping** is defined:
+   - one export is one comparison group, encoded in `methodology_version`, which gives
+     separate series and de-duplication on re-import;
+   - each column becomes keyword-level, and the primary-term column is also
+     entity-level (`keyword_id IS NULL`);
+   - search_interest, normalized, `manual_import`.
+
+   M3 gains tests for: an export without the primary term (no entity history), different
+   groups staying separate, and no column collapse. "Day-one history" is qualified.
+
+`check_docs.py`: ok.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

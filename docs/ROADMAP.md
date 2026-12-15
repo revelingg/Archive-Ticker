@@ -64,8 +64,9 @@ Every milestone shares one definition of done:
   - Every loading, empty, and error state, plus the fixture-mode stamp.
 - **Depends on:** M1.
 - **Acceptance:**
-  - Creating Undercover with its aliases and keywords works end to end.
-  - The duplicate-alias 409 is shown clearly.
+  - Creating a new test entity with aliases and keywords works end to end.
+  - Adding keywords to the **seeded** Undercover profile works.
+  - Re-creating "Undercover" shows the duplicate-name 409 clearly, with its match.
   - The type check, ESLint, and component tests pass.
   - Every view is keyboard-navigable.
 
@@ -81,12 +82,35 @@ Every milestone shares one definition of done:
   - Ingestion runs, normalization, deduplication, and append-only observations.
   - `GET /sources` and `GET /entities/{id}/observations`.
   - A source note in `docs/data-sources/`.
-- **Depends on:** M1, plus the **owner approving the provider** (escalation, DATA_POLICY §2).
+- **Depends on:** M1, plus **provider authorization**, which follows DATA_POLICY §2 in
+  this order:
+  1. The source note is written.
+  2. It is escalated to the owner.
+  3. The owner approves.
+  4. A dated register entry and a DECISIONS.md entry are made.
+  5. Only then is the provider enabled.
+
+  Selecting provider A in 0E does not authorize it.
+- **Provider A mapping (if selected):**
+  - Each CSV export is one **comparison group**: its query set, geography, time range,
+    and export date. The group goes into `methodology_version` (for example
+    `trends_csv/v1/<group-id>`), so different exports always form separate series
+    (API §4 series key), and re-importing the same group de-duplicates.
+  - Each column maps to a keyword (`keyword_id` set). The column for the entity's
+    **primary term** (its canonical name, or a designated primary keyword) is also
+    stored as the **entity-level** series (`keyword_id IS NULL`).
+  - Values: `signal_family = search_interest`, `value_nature = normalized`, origin
+    `manual_import`.
 - **Acceptance:**
   - A run stores dated observations with full provenance.
   - Re-running creates no duplicates.
   - A failing provider is recorded and does not crash the api.
   - The series identity rules hold (API §4).
+  - **For provider A:**
+    - an export without the primary term leaves the entity chart in its "no history"
+      state (keyword series only);
+    - two exports with different comparison groups stay separate series;
+    - multiple columns never collapse into one point.
 - **Tests:** a mocked adapter, idempotency, partial failure, and quality_status/null
   handling.
 
@@ -100,6 +124,8 @@ Every milestone shares one definition of done:
     score version.
   - A scoring job that writes `trend_scores`.
   - `GET /trends` and `GET /trends/{entity_id}`, with the API §4 selection rules.
+  - `GET /dashboard/overview`, with the slice fields (lead, most_accelerated, sources)
+    and the API §5 defaults for deferred fields (`null` scalars, `[]` lists).
 - **Depends on:** M3, because it needs history.
 - **Acceptance:** the unit tests cover zero baselines, missing signals, outliers, stale
   data, and insufficient observations. Results are deterministic and re-runnable.
@@ -145,7 +171,7 @@ Every milestone shares one definition of done:
 | What you do | Export a CSV from trends.google.com for the seed keywords (5-year, worldwide) and drop it in a local import folder. Re-export to refresh | Name 2–4 fashion publications. Claude checks each feed's terms in source notes |
 | Keys needed | **None** | None |
 | Signal | Search interest (a relative index, labelled `manual_import`) | Editorial attention (mention counts) |
-| History on day one | **Yes:** years of weekly data, so scoring works immediately | No: it builds up from the first run, so scores read "insufficient data" for weeks |
+| History on day one | **Yes, when the export includes the entity's primary term:** years of weekly data, so scoring works immediately | No: it builds up from the first run, so scores read "insufficient data" for weeks |
 | Automation | Manual refresh (this is the trade-off) | Fully scheduled |
 | Later | The Trends API (owner action O1) replaces the CSV with the same signal family | It stays as a second source in M8 |
 
@@ -158,7 +184,9 @@ The owner approves:
 
 1. the milestone order M1 → M5;
 2. Undercover as the slice entity;
-3. **provider A**, which adds `trends_csv` to the DATA_POLICY register as `approved`;
+3. **selecting provider A** for the slice. This is a choice, not an authorization: it is
+   authorized at M3 through the DATA_POLICY §2 process (source note, your approval, a
+   dated register entry);
 4. starting **M1**, which needs no owner action, through the first handoff `BE-001`
    (`docs/HANDOFFS/BE-001-*`).
 
