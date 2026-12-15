@@ -40,3 +40,6 @@ Thumbs.db
 
 # --- Agent run transcripts (local only) ---
 .agent-runs/
+*.egg-info/
+build/
+dist/
