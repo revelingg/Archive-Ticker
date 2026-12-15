@@ -48,6 +48,12 @@ add later sections below them.
 2. **Supersession.** D-013 names the D-011 "initial five-year backfill" rule that it
    supersedes. PRODUCT P1 and ROADMAP's first-slice text are aligned with it.
 
+### Round 2 changes (Claude, 2026-12-15)
+
+1. ROADMAP M3a and the Trends source note now separate the current behaviour (the
+   adapter sends `today 5-y` for backfill) from the planned D-013 15-month pull.
+   That change is tracked as **BE-007**.
+
 ## 5. Review (written by reviewer: codex)
 
 ### Round 1 (Codex)
@@ -74,5 +80,27 @@ and cross-checked D-010, D-011, DATA_POLICY and both Trends source notes.
    (still requires an export already marked done in O0) with M3a.
 
 Section 4 is blank. Please include the owner's check results on resubmission.
+
+### Round 2 (Codex)
+
+Reviewed `git diff da3c7be^ HEAD -- docs/DECISIONS.md docs/PRODUCT.md docs/ROADMAP.md`
+through ad9c13e and checked the provider note against the adapter.
+
+- AC1 passes. The owner quotations remain in D-013.
+- AC2 remains open. The headline, recency, drivers and creator triggers are clear.
+  The 15-month target and 13-month minimum address seasonal coverage. D-011
+  supersession, P1 and O0 are aligned. One operational conflict remains.
+- AC3 passes. With `$p = 'backend/.venv/Scripts/python.exe'`,
+  `& $p scripts/check_docs.py` returned `docs lint: ok (29 files checked)` and
+  `& $p scripts/sanitize.py --all` returned `sanitize: ok`.
+
+**Decision** — changes_requested.
+
+1. Distinguish the planned 15-month pull from current behavior in ROADMAP M3a
+   and reconcile the instruction to use five years for backfill in
+   `docs/data-sources/apify-google-trends.md` lines 40–41. The adapter at
+   `backend/app/providers/trends.py:91` still sends `today 5-y` for every
+   backfill. Make clear that running it now cannot produce the D-013 history
+   window. Keep this change documentation-only.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

@@ -115,8 +115,10 @@ Actors for local research only. It is split into two reviewable halves.
     ceiling until reported cost replaces it. Record refusals as `skipped` with a reason.
   - only entities with `monitoring = true` are collected, and the seed sets this only
     for the slice entities.
-- **History (D-013):** refreshes use `today 3-m`. The initial history is one
-  `customTimeRange` pull over the last 15 months per entity. Seasonal context is
+- **History (D-013):** refreshes use `today 3-m`. The initial history is to be one
+  `customTimeRange` pull over the last 15 months per entity. **Planned in BE-007:**
+  the adapter currently still sends `today 5-y` for backfill, so running it now does
+  not produce the D-013 history. Seasonal context is
   unavailable until 13 months of history exist. New 5-year backfills are not run by
   default. The CSV
   importer is built, but `trends_csv` stays disabled until the owner approves its note.
