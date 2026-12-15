@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel
 
 from app.core.errors import Problem
 from app.schemas.catalog import Filters
+from app.schemas.knowledge import RelationshipFilters
 
 
 class Cursor(BaseModel):
@@ -26,14 +27,21 @@ def identity(filters: BaseModel) -> str:
     return sha256(json.dumps(params, sort_keys=True).encode()).hexdigest()
 
 
-def encode(filters: Filters, value: str | datetime, id: UUID, cutoff: datetime) -> str:
+def encode(
+    filters: Filters | RelationshipFilters,
+    value: str | datetime,
+    id: UUID,
+    cutoff: datetime,
+) -> str:
     if isinstance(value, datetime):
         value = value.isoformat()
     payload = Cursor(identity=identity(filters), value=value, id=id, cutoff=cutoff)
     return urlsafe_b64encode(payload.model_dump_json().encode()).decode()
 
 
-def decode(filters: Filters) -> tuple[tuple[str | datetime, UUID] | None, datetime]:
+def decode(
+    filters: Filters | RelationshipFilters,
+) -> tuple[tuple[str | datetime, UUID] | None, datetime]:
     now = datetime.now(UTC)
     if filters.cursor is None:
         return None, now

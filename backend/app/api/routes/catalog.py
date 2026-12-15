@@ -1,5 +1,5 @@
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -7,7 +7,9 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import Connection
 
 from app.core.database import engine
+from app.core.errors import Problem
 from app.repositories.catalog import Catalog, RequestContext, ping, resolve_context
+from app.repositories.knowledge import Knowledge
 from app.schemas import trends as schemas
 from app.schemas.catalog import (
     Alias,
@@ -22,8 +24,13 @@ from app.schemas.catalog import (
     Patch,
     Results,
 )
+from app.schemas.knowledge import Detail as KnowledgeDetail
+from app.schemas.knowledge import (
+    RelationshipFilters,
+    Relationships,
+)
 from app.schemas.metrics import Observations, Sources
-from app.services import catalog, metrics, trends
+from app.services import catalog, knowledge, metrics, trends
 
 router = APIRouter(
     prefix="/api/v1",
@@ -151,3 +158,31 @@ def overview(repo: Repo) -> schemas.Overview:
 @router.get("/reports/moving-now")
 def report(repo: Repo) -> schemas.Report:
     return trends.report(repo)
+
+
+@router.get("/kb/entities/{id}")
+def knowledge_entity(repo: Repo, id: UUID) -> KnowledgeDetail:
+    return knowledge.detail(Knowledge(repo), id)
+
+
+@router.get("/kb/entities/{id}/relationships")
+def knowledge_links(
+    repo: Repo,
+    id: UUID,
+    as_of: str,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    cursor: str | None = None,
+) -> Relationships:
+    try:
+        day = date.fromisoformat(as_of)
+        if day.isoformat() != as_of:
+            raise ValueError
+    except ValueError:
+        raise Problem(
+            422, "Invalid date", {"field": "as_of", "issue": "Expected YYYY-MM-DD"}
+        ) from None
+    return knowledge.relationships(
+        Knowledge(repo),
+        RelationshipFilters(entity_id=id, as_of=day, cursor=cursor),
+        limit,
+    )

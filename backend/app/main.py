@@ -56,7 +56,13 @@ async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
 @app.exception_handler(RequestValidationError)
 async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
     errors = exc.errors()
-    status = 400 if any(e["loc"][0] == "query" for e in errors) else 422
+    status = (
+        400
+        if any(
+            e["loc"][0] == "query" and e["loc"] != ("query", "as_of") for e in errors
+        )
+        else 422
+    )
     return error(
         status,
         "Invalid request",

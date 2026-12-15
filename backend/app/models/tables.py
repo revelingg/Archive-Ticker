@@ -1,6 +1,8 @@
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 
+from app.models.knowledge import register
+
 metadata = sa.MetaData(
     naming_convention={
         "pk": "pk_%(table_name)s",
@@ -699,3 +701,5 @@ discovery_evidence = sa.Table(
         "discovery_id", "source_record_id", name="uq_discovery_evidence_pair"
     ),
 )
+
+register(metadata)

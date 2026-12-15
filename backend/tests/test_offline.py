@@ -14,11 +14,15 @@ def test_baseline_sql() -> None:
     buffer = StringIO()
     command.upgrade(Config("alembic.ini", output_buffer=buffer), "head", sql=True)
     sql = " ".join(buffer.getvalue().split())
-    assert sql.count("CREATE TABLE ") == 18
+    assert sql.count("CREATE TABLE ") == 27
     assert sql.endswith("COMMIT;")
     for table in metadata.sorted_tables:
         # Alembic may emit the same named constraints in a different order.
         ddl = " ".join(str(CreateTable(table).compile(dialect=dialect())).split())
+        if table.name in {"observations", "trend_scores"}:
+            constraint = f"CONSTRAINT uq_{table.name}_scope UNIQUE (workspace_id, id)"
+            assert f"ALTER TABLE {table.name} ADD {constraint};" in sql
+            ddl = ddl.replace(", " + constraint, "")
         if table.name == "discovery_evidence":
             definition = str(CreateColumn(table.c.is_rising).compile(dialect=dialect()))
             assert f"ALTER TABLE discovery_evidence ADD COLUMN {definition};" in sql
