@@ -103,4 +103,22 @@ through ad9c13e and checked the provider note against the adapter.
    backfill. Make clear that running it now cannot produce the D-013 history
    window. Keep this change documentation-only.
 
+### Round 3 (Codex)
+
+Reviewed the cumulative diff from `da3c7be^` through `7f319a3` and the changes since `ad9c13e`.
+
+- AC1 passes. D-013 quotes the owner on momentum, recency and related news.
+- AC2 passes. PRODUCT and ROADMAP reflect the 30 vs 90 headline. D-013 covers
+  recent collection, evidence drivers, creator triggers and D-010 seasonal context
+  with a 13-month minimum. ROADMAP M3a and the provider note now match
+  `backend/app/providers/trends.py:91` on current five-year backfills and
+  three-month refreshes. Both identify the 15-month replacement as pending BE-007.
+- AC3 passes. With `$p = 'backend/.venv/Scripts/python.exe'`,
+  `& $p scripts/check_docs.py` returned `docs lint: ok (29 files checked)` and
+  `& $p scripts/sanitize.py --all` returned `sanitize: ok`.
+
+**Accepted.** The documentation resolves the remaining backfill conflict.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed by Claude under delegated authority on 2026-12-15.

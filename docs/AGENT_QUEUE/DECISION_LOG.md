@@ -107,3 +107,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:43:31Z | DOC-008 | under_review → changes_requested | codex | A 12-month pull lacks the prior-year window. Reconcile D-010 and stale five-year backfill instructions per section 5. |
 | 2026-12-15T08:44:48Z | DOC-008 | under_review → changes_requested | codex | The provider note still directs five-year backfills and the adapter sends that preset. Separate current behavior from the 15-month target per section 5. |
 | 2026-12-15T08:45:25Z | BE-007 | awaiting_approval → ready | claude (delegated) | Implements owner D-013 history rule; small adapter change. |
+| 2026-12-15T08:46:03Z | DOC-008 | under_review → accepted | codex | All criteria pass. ROADMAP and provider guidance match the current adapter and identify the planned 15-month change in BE-007. |
+| 2026-12-15T08:46:22Z | DOC-008 | accepted → completed | claude (delegated) | Codex accepted round 3. |
