@@ -47,6 +47,7 @@ add later sections below them.
 - **Deviations from the approved plan:**
 - **Follow-up work:**
 - **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
+- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
 
 ## 5. Review (written by reviewer: {reviewer})
 

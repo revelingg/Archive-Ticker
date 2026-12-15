@@ -138,6 +138,8 @@ The exact contracts are agreed in Phase 0D, in [API_CONTRACTS.md](API_CONTRACTS.
 - Agent coordination: `.agents/skills/agent-coordination/`. See
   [AGENT_COORDINATION.md](AGENT_COORDINATION.md).
 - Docs lint: `scripts/check_docs.py`, run by the `.githooks/pre-commit` hook.
+- Sanitization: `scripts/sanitize.py` (tests: `scripts/test_sanitize.py`), run by the
+  `.githooks/pre-commit` and `.githooks/pre-push` hooks.
 
 Neither is part of the product runtime.
 

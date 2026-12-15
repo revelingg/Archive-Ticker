@@ -1,0 +1,4 @@
+#!/bin/sh
+# Block pushes containing secrets, personal data, private files, destructive commands, or non-private commit emails.
+PY=python; command -v python >/dev/null 2>&1 || PY=python3
+$PY scripts/sanitize.py --push || exit 1

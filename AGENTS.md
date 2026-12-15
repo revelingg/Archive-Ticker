@@ -68,6 +68,24 @@ functions get a one-line docstring when the name isn't self-explanatory.
 - **Run `python scripts/check_docs.py`** before reporting. The pre-commit hook runs
   it as well.
 
+## Sanitization (enforced, never bypass)
+
+The repo is **public**. `scripts/sanitize.py` runs in the pre-commit hook (staged
+changes) and the pre-push hook (pushed commits and tree). It blocks:
+
+- **secrets:** keys, tokens, private keys, hard-coded passwords, and credentials in URLs;
+- **personal data:** real email addresses and machine-specific user paths, such as a
+  Windows `Users` folder or a pytest temp directory name. Never paste an agent's local
+  temp paths into handoffs;
+- **private files:** `.env`, the owner guide, `private/`, `data/`, and keys;
+- **destructive commands** in executable or config files: force-push, hard reset, broad
+  `rm -rf`, dropping a database or schema, and sandbox bypass;
+- **commit identity:** author emails must be private (a GitHub noreply address).
+
+If a line is genuinely deliberate, mark it `sanitize: allow <reason>`; the reviewer
+checks every marker. **Never** use `--no-verify`. Run
+`python scripts/sanitize.py --all` before reporting a task.
+
 ## Authority and escalation
 
 - On **your own** tasks, plan approvals and acceptances come from Claude (the delegate) or

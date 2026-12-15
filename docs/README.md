@@ -40,6 +40,12 @@ A conflict you find is a bug: fix the lower-ranked document, or record a decisio
 | [AGENT_QUEUE/](AGENT_QUEUE/README.md) | Task cards and the decision log |
 | [HANDOFFS/](HANDOFFS/) | Per-task threads: brief, plan, report, review |
 
+## Sanitization
+
+`scripts/sanitize.py` blocks secrets, personal data, private files, destructive commands, and
+non-private commit emails, in the pre-commit and pre-push hooks. See `AGENTS.md`, under
+Sanitization.
+
 ## Keeping docs current
 
 - A task that changes behavior, a contract, or the structure updates the affected doc

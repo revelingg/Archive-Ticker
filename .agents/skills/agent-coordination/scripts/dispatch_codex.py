@@ -8,7 +8,7 @@ agent-coordination skill. Handoff text never reaches the command line.
 
 Safety rails:
 - Sandbox is always `workspace-write` (no network, writes confined to the repo). Never
-  `danger-full-access`, never the bypass flags, never `--trust`.
+  `danger-full-access`, never the bypass flags, never `--trust`.  # sanitize: allow (documents the prohibition)
 - Refuses when Codex has nothing to do on the task, when the previous dispatch made no
   progress, after MAX_REVIEW_ROUNDS change-request rounds (escalate instead), or when
   the working tree has ANY uncommitted change. Codex is told to stop on changes it did
