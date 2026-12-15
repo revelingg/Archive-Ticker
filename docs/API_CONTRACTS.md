@@ -1,8 +1,8 @@
 # API contracts
 
-> **Status:** v1, revised after Codex validation · Last reviewed: 2026-12-14 (API-001). Owner: Claude drafts, Codex validates (specification §16.3).
+> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-14 (API-001). Owner: Claude drafts, Codex validates (specification §16.3).
 > It is based on the HLD's Core REST API ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md)),
-> the D-007 reconciliation, the field names in [DATABASE.md](DATABASE.md) v2, and the data
+> the D-007 reconciliation, the field names in [DATABASE.md](DATABASE.md) v3, and the data
 > needs and Phase 0D gaps in [FRONTEND_DESIGN_SYSTEM.md](FRONTEND_DESIGN_SYSTEM.md) §6.
 
 Endpoints marked **[slice]** make up the first vertical slice (one entity, one provider,
@@ -268,7 +268,7 @@ credentials.
 
 ## 8. Resolved during validation (API-001)
 
-1. All **[slice]** endpoints are servable from DATABASE.md v2 (Codex).
+1. All **[slice]** endpoints are servable from DATABASE.md v3 (Codex).
 2. **Discovery evidence:** the `discovery_evidence` link table was added (DB-003, accepted).
    Trend evidence needs no new table.
 3. **Seed labelling:** `entities.origin` was added (DB-003) and is exposed on EntitySummary.

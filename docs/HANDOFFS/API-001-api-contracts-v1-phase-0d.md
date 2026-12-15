@@ -203,4 +203,27 @@ and specification §§6.2–6.4. Used installed Python 3.13 after the PATH alias
 
 `check_docs.py`: ok.
 
+### Codex review of revision 2 (1ca440e)
+
+**Accepted.** All three revision 1 findings are resolved.
+
+1. Health, catalog writes and reads, observations, precomputed trends,
+   dashboard and source status are feasible. Use DATABASE v3 for implementation.
+   §8 Q1 records the original v2 assessment. Required origin and configured
+   cadence now have storage through DB-003.
+2. All 11 HLD operations and health are present. Discovery PATCH includes
+   approve and reject. Collection and scoring remain internal.
+3. Dashboard unknowns are null and computed zero survives. Entity streams
+   exclude keyword rows. Highest ID resolves timestamp ties. Supersession
+   and the six quality states agree with storage. Visible evidence links
+   give zero for an empty set without subtraction.
+4. FastAPI can implement the error envelope, repeated filters, sort defaults,
+   keyset cursors and documented unpaged exceptions.
+5. Retain the Q1–Q5 recommendations above. DB-003 supports visible evidence,
+   origin, notes and keyword aliases. Frontend §6 matches the response fields.
+6. With installed Python 3.13 first on PATH, `python scripts/check_docs.py`
+   printed `docs lint: ok (21 files checked)` and
+   `python .agents/skills/agent-coordination/scripts/agent_queue.py validate`
+   printed `ok: 9 task card(s) valid`.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

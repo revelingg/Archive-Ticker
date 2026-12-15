@@ -41,3 +41,14 @@ about five lines. Detail belongs in the task handoffs and in git.
   The docs lint passes.
 - **Next:** the owner approves the visual direction (F1, F2). Then Phase 0D, API
   contracts with Codex.
+
+## 2026-12-14: Phase 0D, API contracts (API-001, DB-003)
+
+- **Changed:**
+  - `API_CONTRACTS.md` v1 agreed: conventions, the error envelope, keyset pagination,
+    score and series selection rules, and every MVP endpoint, with the slice marked.
+  - `DATABASE.md` v3 (Codex): discovery evidence links, `origin`, `review_note`,
+    `keyword_aliases`, cadence, and quality_status checks.
+- **Tested:** 3 Codex validation rounds plus a schema review. The docs lint passes.
+- **Next:** Phase 0E, the milestone plan and the first vertical slice proposal, for the
+  owner's approval.

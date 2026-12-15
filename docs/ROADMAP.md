@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-14 (FE-001). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-14 (API-001). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17. The full
 > milestone plan is written in Phase 0E.
 
@@ -14,8 +14,8 @@ D-007), designed so it can grow into a SaaS product.
 | 0A | Claude ↔ Codex coordination skill and queue | **Done** (2026-12-13) |
 | 0B | Repository audit, agent instructions, focused docs | **Done** (2026-12-13) |
 | 0C | Design direction: reference analysis, design system, sitemap, wireframes | **Done** (2026-12-14). The owner approved the visual direction and the no-login local MVP (D-008) |
-| 0D | API contracts agreed with Codex | **In progress** |
-| 0E | Milestone plan and the first implementation handoff | Not started |
+| 0D | API contracts agreed with Codex | **Done** (2026-12-14). API-001 was agreed, and DATABASE.md v3 was added by DB-003 |
+| 0E | Milestone plan and the first implementation handoff | Next. Ends with the owner approving the first vertical slice |
 | 1 | Database, migrations, seed catalog | Not started |
 | 2 | First authorized data provider | Not started. **Blocked on owner actions** |
 | 3+ | Discovery, scoring, dashboard, watchlists (specification §17) | Not started |
