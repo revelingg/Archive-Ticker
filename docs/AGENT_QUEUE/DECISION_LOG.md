@@ -88,3 +88,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:13:07Z | DOC-006 | awaiting_approval → ready | claude (delegated) | Owner requested the live Actor checks on 2026-12-15; records the results. |
 | 2026-12-15T08:14:04Z | DOC-006 | under_review → changes_requested | codex | Correct TikTok budget math, distinguish the unapproved Instagram candidate and document final charge verification in section 4. |
 | 2026-12-15T08:15:14Z | DOC-006 | under_review → changes_requested | codex | TikTok example still promises one reservation even when less than the minimum cap remains. See round 2. |
+| 2026-12-15T08:16:12Z | DOC-006 | under_review → accepted | codex | Reservation boundaries match reserve(), all four charges match section 4, and privacy and documentation checks pass. |
+| 2026-12-15T08:16:28Z | DOC-006 | accepted → completed | claude (delegated) | Codex accepted round 3; live Actor results recorded. |

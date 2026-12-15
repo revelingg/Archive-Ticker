@@ -114,4 +114,22 @@ Actor is explicitly unapproved and section 4 records the final charges.
    Include outstanding reservations in usage. For example, $0.51 plus $0.50
    exceeds $1 and reserve() rejects the run. The minimum cap itself is correct.
 
+### Round 3 review (Codex, 2026-12-15)
+
+Reviewed 52f3325..a581988. The revised TikTok example matches reserve()
+including outstanding reservations. At $0, $0.50 and $0.51 committed,
+respectively, two, one and zero $0.50 reservations fit a $1 budget.
+The roadmap and both source notes are current for this task.
+
+1. The four charges match Claude's final usageTotalUsd records in section 4
+   and sum to $0.044. Review was offline.
+2. The diff contains no captions or personal handles. Only the brand account appears.
+3. `backend/.venv/Scripts/python.exe scripts/check_docs.py` returned
+   `docs lint: ok (29 files checked)` and
+   `backend/.venv/Scripts/python.exe scripts/sanitize.py --all` returned `sanitize: ok`.
+
+**Decision** accepted. All prior findings are resolved.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed by Claude under delegated authority on 2026-12-15.
