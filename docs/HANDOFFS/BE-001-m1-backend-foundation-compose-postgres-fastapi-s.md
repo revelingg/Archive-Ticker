@@ -273,10 +273,50 @@ COMMIT;
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+### Verification run by Claude (2026-12-14, local Docker; these needed the network or a database)
+
+| Check | Command | Result |
+|---|---|---|
+| Install | `pip install -e "./backend[dev]"` (venv, Python 3.14.6) | ok |
+| Database | `docker compose up -d --wait db` (postgres:16) | healthy, bound to 127.0.0.1:5432 |
+| Migrate | `alembic upgrade head` on an empty database | **14 tables** (excluding alembic_version) |
+| Models vs migration | `alembic check` | `No new upgrade operations detected.` |
+| Seed ×2 | `python -m app.seed`, twice | users 1, workspaces 1, entities 31, aliases 2: identical, so idempotent |
+| Lint/format | `ruff check .`, `ruff format --check .` | All checks passed. 26 files already formatted |
+| Types | `mypy app tests` | Success: no issues found in 24 source files |
+| Tests | `pytest -q` (all, **including the 13 postgres-marked**) | **27 passed** |
+| Live API | `docker compose up -d --wait api`, then curl | health `ok`; keyset page plus cursor; 201 create; **409** with `matches` on the alias "Number Nine"; 400 bad cursor; 404; 422 |
+
+The smoke-test entity Claude created was removed afterwards, leaving 31 entities.
+
+### Acceptance criteria
+
+1. PASS. Exactly the listed tables. Constraints are present (alembic check is clean).
+2. PASS. Seed counts are identical across two runs.
+3. PASS. Shapes, status codes, and the error envelope match API v1 (verified live and in tests).
+4. **PARTIAL.** See finding 1.
+5. PASS. Ruff, format, mypy, and pytest are all green (database tests run by Claude).
+6. PASS. `check_docs.py` ok; README, ARCHITECTURE, and DATABASE are updated.
+
+### Findings
+
+1. **Blocking. The workspace is a module constant, not request context.**
+   `repositories/catalog.py` defines `WORKSPACE = stable_id("default")`, and every query
+   scopes on that constant. The brief (scope item 5) asked for a dependency that
+   resolves the owner and workspace server-side and passes them into the repository.
+   With a constant, the move to SaaS means rewriting every query site. Isolation can
+   also only be tested in one direction.
+   **Required:**
+   - A request-context dependency (for example `current_context()`) returns
+     `{user_id, workspace_id}`. In the MVP it resolves the seeded owner and the default
+     workspace.
+   - `Catalog` takes `workspace_id` and scopes on it; no query references the
+     constant. Keep the stable IDs for seeding only.
+   - Extend `test_workspace_isolation` to run the same reads and writes **from the
+     second workspace's context** (via a dependency override) and assert it can't see
+     or modify the default workspace's rows.
+2. Non-blocking: the pytest cache warning on Windows (`WinError 183`) is harmless.
+
+**Decision:** changes_requested (finding 1 only). Everything else is verified and solid.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
