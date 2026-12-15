@@ -117,8 +117,9 @@ def scan_line(path: str, lineno: int, line: str, allowed_emails: set[str]) -> li
     if USER_PATH_RE.search(line):
         found.append(f"{where}: machine-specific user path (leaks a username)")
     if is_executable(path):
+        code = re.sub(r"`[^`]*`", "", line)  # backtick-quoted text is documentation, not a command
         for name, rx in DESTRUCTIVE_PATTERNS:
-            if rx.search(line):
+            if rx.search(code):
                 found.append(f"{where}: destructive command ({name}); add '{ALLOW_MARKER} <reason>' if deliberate")
     return found
 
@@ -174,7 +175,11 @@ def scan_push(stdin: str) -> list[str]:
         if len(parts) != 4 or parts[1] == zero:
             continue
         local_sha, remote_sha = parts[1], parts[3]
-        rng = local_sha if remote_sha == zero else f"{remote_sha}..{local_sha}"
+        known = remote_sha != zero and subprocess.run(
+            ["git", "cat-file", "-e", f"{remote_sha}^{{commit}}"], cwd=ROOT, capture_output=True
+        ).returncode == 0
+        # New branch, or remote history unknown locally (e.g. after a rewrite): scan all pushed commits.
+        rng = f"{remote_sha}..{local_sha}" if known else local_sha
         for row in git("log", "--format=%h%x09%ae%x09%ce", rng).splitlines():
             sha, author, committer = row.split("\t")
             for email in {author.lower(), committer.lower()}:

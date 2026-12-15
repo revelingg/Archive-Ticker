@@ -53,6 +53,8 @@ class Destructive(unittest.TestCase):
         self.assertFalse(hits("AGENTS.md", "Never run git reset --hard or force-push."))
         self.assertFalse(hits("scripts/x.sh", "git push --force  # sanitize: allow history rewrite approved by owner"))
         self.assertFalse(hits("scripts/x.sh", "git push --force-with-lease"))
+        self.assertFalse(hits("scripts/x.py", "Sandbox is never `danger-full-access` or the bypass flags."))
+        self.assertTrue(hits("scripts/x.py", 'cmd = ["codex", "--sandbox", "danger-full-access"]'))
 
 
 class Paths(unittest.TestCase):
