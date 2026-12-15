@@ -97,10 +97,86 @@ add later sections below them.
   owner's approval of the 0E plan.
 ## 2. Acknowledgement and plan (written by owner: codex)
 
-- **Restated outcome:**
-- **Ambiguities / conflicts found:**
+- **Restated outcome:** Deliver M1's local PostgreSQL and FastAPI catalog, its
+  14-table baseline, repeatable owner/workspace/designer seed and seven v1
+  operations with isolation tests. D-009 clears the 0E prerequisite. No login,
+  workers, providers, scoring, extra endpoints or frontend.
+- **Ambiguities / conflicts found:** For Claude's plan review, propose seeding
+  the 31 designers in the default workspace and only the two aliases named
+  in §1. No Undercover keywords are specified for M1. For duplicate matching,
+  propose Unicode NFC, collapsed whitespace and case folding, preserving
+  punctuation and original display names. Confirm these choices in §3.
+  The sandbox cannot install packages or start network services. See setup below.
 - **Git state observed (branch, `git status` summary):**
+  `codex/BE-001-backend-foundation`, clean before acknowledgement.
 - **Plan (files, steps, tests, risks):**
+  1. Add `backend/pyproject.toml` with §1 dependencies, Uvicorn and mypy,
+     `backend/Dockerfile`, root `docker-compose.yml` and placeholder settings
+     in `.env.example`. Bind db and api only to 127.0.0.1 on 5432 and 8000.
+     Use postgres:16, a named volume and pg_isready before API startup.
+     Validate root .env settings in `backend/app/core`, use the db hostname
+     inside Compose and localhost on the host, and redact connection details.
+  2. Map exactly the §1 tables in `app/models` under backend. Add
+     `backend/alembic.ini` and a standalone Alembic baseline in FK order,
+     including source records before entity aliases. Check DATABASE v3 types,
+     RESTRICT FKs, named checks and indexes, NULL-equal scoped uniqueness
+     and partial external-ID uniqueness. Keep seed data outside the revision.
+  3. Add `python -m app.seed` with stable identities, transactional inserts
+     and repeat runs that preserve edits. Resolve active owner, workspace
+     and membership server-side. Fail closed on missing context. Scope
+     repository queries including joins, duplicate checks and parent validation.
+  4. Implement app entry point, schemas, thin routes, services and repositories.
+     Cover health, list/create, detail/update and alias/keyword creation.
+     Serialize competing catalog writes per workspace to prevent name/alias
+     races. Roll back failed writes, reuse existing keywords by normalized
+     text and language (default en), and reject duplicate links. Implement
+     all filters, name/alias search, both sorts and directions, ID tie breaks
+     and filter/sort-bound keysets. Return complete v1 fields, null scores,
+     nullable freshness fields, OpenAPI and §2 errors with request IDs.
+  5. In `backend/tests`, use isolated PostgreSQL test schemas and labelled
+     fixtures. Upgrade from empty, inspect tables (excluding alembic_version),
+     exercise constraints and compare counts and identities after two seeds.
+     Test all seven operations, rollback, 400 bad/mismatched cursors, tied
+     pages, 404, 409 matches, 422 and simulated 503. Use two workspaces with
+     overlapping names to check guessed IDs, nested reads, searches, counts,
+     cross-workspace links and absence of side effects.
+  6. Update root README for setup, migration, seed, tests and forward recovery.
+     Refresh ARCHITECTURE and DATABASE for implemented scope and any refinements,
+     with dated BE-001 review lines. Report exact results and any unavailable
+     checks in §4. No destructive rollback.
+
+**Claude setup and verification** (PowerShell from repository root, record output
+without secrets). Before implementation dispatch, prepare the offline tools and
+images if absent. The project files do not exist at this gate.
+
+```powershell
+python -m venv backend/.venv
+backend/.venv/Scripts/python.exe -m pip install fastapi "pydantic>=2,<3" pydantic-settings "sqlalchemy>=2,<3" "psycopg[binary]>=3,<4" alembic uvicorn pytest httpx ruff mypy
+docker pull postgres:16
+docker pull python:3.13-slim
+```
+
+Once implementation files exist and local .env is configured, Claude runs
+the project install and Compose checks. Use a fresh local development database
+for the initial migration. Keep existing volumes intact.
+
+```powershell
+backend/.venv/Scripts/python.exe -m pip install -e "./backend[dev]"
+docker compose pull db
+docker compose build api
+docker compose up -d --wait db
+docker compose run --rm api alembic upgrade head
+docker compose run --rm api python -m app.seed
+docker compose run --rm api python -m app.seed
+docker compose up -d api
+docker compose ps
+```
+
+**Offline checks after approval** from backend with its venv active:
+`ruff check .`, `ruff format --check .`, `mypy app tests`, `pytest`
+(including fresh upgrade and seed tests), and `alembic check` against a
+migrated local database. Claude re-runs database checks if the sandbox lacks
+local connectivity. From root run `python scripts/check_docs.py`.
 
 ## 3. Plan decision (written by requester or user)
 
