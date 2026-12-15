@@ -1,6 +1,6 @@
 # Data-source notes
 
-> **Status:** Active · Last reviewed: 2026-12-15 (DOC-004).
+> **Status:** Active · Last reviewed: 2026-12-15 (DOC-005).
 
 There is one file per provider: `<provider>.md`, for example `reddit.md`. A note is
 the evidence for an approval decision under [DATA_POLICY.md](../DATA_POLICY.md) §2.
@@ -40,4 +40,4 @@ guessing.
 | [apify-instagram.md](apify-instagram.md) | Instagram via Apify | approved: local research only (D-011) |
 | [apify-tiktok.md](apify-tiktok.md) | TikTok via Apify | approved: local research only (D-011) |
 | [apify-reddit.md](apify-reddit.md) | Reddit via Apify | approved: local research only (D-011) |
-| [google-trends-csv.md](google-trends-csv.md) | Google Trends manual CSV export (backfill and fallback) | pending: the owner's approval |
+| [google-trends-csv.md](google-trends-csv.md) | Google Trends manual CSV export (disabled fallback) | pending: the owner's approval |

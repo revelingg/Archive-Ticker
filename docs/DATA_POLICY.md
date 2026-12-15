@@ -60,8 +60,8 @@ going, not whether collection is allowed.
 
 | Provider | Signal family | Access path | Status | Notes |
 |---|---|---|---|---|
-| Google Trends (Apify) | Search interest | `apify/google-trends-scraper` | **approved: local research only** (D-011) | [note](data-sources/apify-google-trends.md). `hasData=false` → insufficient; `isPartial` → partial |
-| Google Trends (manual CSV) | Search interest | The owner's exports from trends.google.com | **pending** (backfill and fallback) | [note](data-sources/google-trends-csv.md) |
+| Google Trends (Apify) | Search interest | `apify/google-trends-scraper` | **approved: local research only** (D-011) | [note](data-sources/apify-google-trends.md). Missing or zero gives insufficient. Partial applies only to numeric results |
+| Google Trends (manual CSV) | Search interest | The owner's exports from trends.google.com | **pending** (disabled CSV fallback) | [note](data-sources/google-trends-csv.md) |
 | Instagram (Apify) | Social discussion, video attention | `apify/instagram-scraper`, `instagram-hashtag-scraper`, `instagram-reel-scraper` | **approved: local research only** (D-011) | [note](data-sources/apify-instagram.md). Hashtag `postsCount` snapshots; no author data stored |
 | TikTok (Apify) | Video attention, social discussion | `clockworks/tiktok-scraper`, `tiktok-hashtag-scraper` | **approved: local research only** (D-011). Commercial use **denied** | [note](data-sources/apify-tiktok.md). TikTok's terms prohibit automated extraction; the owner accepted the risk for local use |
 | Reddit (Apify) | Social discussion | `trudax/reddit-scraper-lite` | **approved: local research only** (D-011) | [note](data-sources/apify-reddit.md). Search is limited to about 7 days without a session token; no tokens are used |

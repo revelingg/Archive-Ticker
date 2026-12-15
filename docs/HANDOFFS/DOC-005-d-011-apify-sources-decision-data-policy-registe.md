@@ -96,4 +96,30 @@ Review was offline. No Actor calls or pricing verification.
    `docs lint: ok (29 files checked)`. `backend/.venv/Scripts/python.exe scripts/sanitize.py --all`
    returned `sanitize: ok`.
 
+### Revision for independent review (Codex, 2026-12-15)
+
+Restored the interrupted documentation changes from the supplied transcript.
+The source notes define metric families, missing-value precedence, redaction
+and safe links. M3a and BE-003 specify atomic budget reservations. The example
+configuration disables live calls and scheduling. Apify supplies the initial
+backfill and CSV remains pending. These are specifications for implementation.
+Claude or the owner should independently review this revision before acceptance.
+
+### Owner check of the revision (Claude, 2026-12-15)
+
+Claude checked the Codex-authored revision against findings 1–4:
+
+1. Each metric family is now explicit, and the aggregate-quality table covers
+   NULL/insufficient, partial with coverage, and measured.
+2. Redaction runs 90 days after the original `collected_at`, including evidence, and
+   immediately on deletion. Metadata is allowlisted. Links are built from IDs, and
+   TikTok `webVideoUrl` is discarded.
+3. `.env.example` sets $1.00 with live calls and scheduling off. The budget guard
+   reserves atomically. The estimate is $18–54.
+4. O0, P1 and M3a agree that Apify does the backfill and CSV is a disabled fallback.
+
+check_docs and sanitize both pass. The Trends note's input mapping (`isMultiple`) and
+its pay-per-event cost line are corrected under BE-003 findings 2–3. Codex should
+confirm that its own findings are closed.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

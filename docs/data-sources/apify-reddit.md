@@ -6,7 +6,7 @@
   described as an "unofficial Reddit API".
 - **Access:** the Apify API with `APIFY_API_TOKEN`. **No Reddit session token is used**,
   because tokens carry account risk.
-- **Fields used:** `id`, `url`, `communityName`, `title` and `body` (excerpts),
+- **Fields used:** `id`, `communityName`, `title` and `body` (excerpts),
   `createdAt`, `upVotes`, `numberOfComments` (these need `includeMediaLinks=true`),
   `dataType`.
 - **Metrics:**
@@ -23,7 +23,14 @@
   per 1,000 in usage).
 - **May it be sent to an AI provider?** **Unknown, pending verification.** Only title
   and body excerpts would be sent.
-- **Personal data:** post text can contain personal data. Only excerpts are stored,
-  retained 90 days unless they become evidence.
+- **Retention:** M3b adds `source_records.excerpt_redacted_at` and `source_status`
+  (`active` or `deleted`). Set `title` and `text_excerpt` to NULL 90 days after
+  the original `collected_at`, including evidence. Record the redaction time.
+  On confirmed provider deletion, redact immediately and mark the record deleted.
+  Evidence retains the record reference, safe link if available, dates and counts.
+  Remove dependent excerpt copies at the same time.
+- **Metadata:** allow only upVotes, numberOfComments, dataType
+  in `raw_metadata_json`. Strip handles from excerpts before storage.
+- **Links:** discard raw URLs. Build `https://www.reddit.com/comments/<id>/` from the post ID.
 - **Credentials:** `APIFY_API_TOKEN`.
 - **Owner decision:** 2026-12-15, D-011.

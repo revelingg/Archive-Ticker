@@ -216,8 +216,8 @@ supersedes the old one rather than editing it.
      **Apify Store Actors**. YouTube is dropped.
   2. **Search interest:** Apify's **Google Trends Scraper** (`apify/google-trends-scraper`).
      The Google *Search* scraper returns result pages, not interest, so it is not used
-     for this signal. The manual CSV import stays as a **backfill and fallback**,
-     because the owner's 5-year exports already exist.
+     for this signal. Apify supplies the initial five-year backfill. The manual CSV
+     importer remains disabled pending approval of its source note.
   3. **Risk acceptance:** Instagram's and TikTok's terms restrict automated collection.
      The owner accepts this for **local, personal research use**. **Commercial or SaaS
      use of this data is not approved.** It needs licensed sources or legal review
