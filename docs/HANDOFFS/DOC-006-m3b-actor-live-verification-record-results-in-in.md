@@ -94,4 +94,24 @@ queue records. Compared with DATA_POLICY and backend/app/repositories/collection
 
 **Decision** changes_requested.
 
+### Round 2 review (Codex, 2026-12-15)
+
+Reviewed 52f3325..f561f26. Findings 2 and 3 are resolved. The analytics
+Actor is explicitly unapproved and section 4 records the final charges.
+
+- Criterion 1 passed against Claude's four run records. Counts and prices
+  reproduce the reported $0.044 total. No live API calls were made in review.
+- Criterion 2 passed. No personal handles or captions appear in the diff.
+- Criterion 3 passed. `backend/.venv/Scripts/python.exe scripts/check_docs.py`
+  returned `docs lint: ok (29 files checked)` and
+  `backend/.venv/Scripts/python.exe scripts/sanitize.py --all` returned `sanitize: ok`.
+
+**Decision** changes_requested.
+
+1. In apify-tiktok.md, correct the remaining reservation example. With a $1
+   budget and $0.50 caps, two reservations fit at zero prior usage, one fits
+   for positive usage through $0.50 inclusive, and none fits above $0.50.
+   Include outstanding reservations in usage. For example, $0.51 plus $0.50
+   exceeds $1 and reserve() rejects the run. The minimum cap itself is correct.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

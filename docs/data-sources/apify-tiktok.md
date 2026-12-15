@@ -29,8 +29,11 @@
   at least $0.50, using max(computed ceiling, 0.50).
 - **Reservation impact:** the budget guard reserves that cap until settlement, and
   admits a run only while month-to-date spend plus reservations plus the new cap is at
-  most the budget. On an unused $1.00 budget, two TikTok runs fit. Any prior spend in
-  the month leaves room for one.
+  most the budget. Count both spend and outstanding reservations as committed. With a $1.00 budget and
+  $0.50 caps:
+  - nothing committed: two runs fit;
+  - more than $0 and at most $0.50 committed: one run fits;
+  - more than $0.50 committed: none fit.
 - **Live verification (2026-12-15, owner-approved):**
   - Input: `searchQueries=["dior jeans"]`, `searchSection=/video`, `resultsPerPage=5`.
   - Result: 5 videos for a final $0.0195.
