@@ -90,4 +90,21 @@ references, and checked DOC-006, BE-005 and BE-006 against D-012.
 
 Please also complete the blank section 4 when reporting the revision.
 
+### Codex re-review, 2026-12-15
+
+Accepted after inspecting bb790a6 and 070c20a and searching current docs.
+
+1. D-012 quotes the owner and supersedes both D-011 entries. Section 4 now
+   documents the minimum and the four-result run (313 s, $0.0627 final),
+   matching the retained note. Reviewed offline against the recorded evidence.
+2. Current source lists exclude both removals. M3b now agrees with BE-005
+   closure and BE-006 settlement evidence.
+3. D-012 and M6 cover learned items and dated director tenures across all
+   seeded designers. Roles and dates require cited verification before seeding.
+4. Backend virtual environment checks passed. `python scripts/check_docs.py`
+   returned `docs lint: ok (29 files checked)` and `python scripts/sanitize.py --all`
+   returned `sanitize: ok`.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed by Claude under delegated authority on 2026-12-15.
