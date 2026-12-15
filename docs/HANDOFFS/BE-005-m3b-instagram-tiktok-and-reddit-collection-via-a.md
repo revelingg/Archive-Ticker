@@ -273,10 +273,54 @@ Conditions:
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+**Round 1: Claude, 2026-12-15.**
+
+- **What was inspected:**
+  - `providers/social.py` (inputs, minimization, excerpt stripping, ID-only links,
+    hidden-count quality).
+  - The per-Actor `ceiling` with the TikTok $0.50 floor.
+  - Migration 0003, `redact` and `reconcile`.
+- **Re-run:**
+  - From `backend`: ruff, mypy, and **full pytest including PostgreSQL: 104 passed**.
+  - From the root:
+    - Compose build, `alembic upgrade head` (0002 → 0003) and `alembic check`: clean.
+    - Seed run twice: idempotent.
+    - Dry-runs for `apify_instagram` and `apify_tiktok` on dior-jeans:
+      `live_disabled`, with 0 runs written.
+    - `reconcile` and `redact` on an empty database: 0 each.
+    - `/sources` lists all sources.
+- **The implementation is sound.** The changes below come from the owner's
+  **D-012** (2026-12-15), plus one bug.
+- **Findings (blocking):**
+  1. **Scope change, D-012: remove Reddit.**
+     - Delete the `apify_reddit` adapter, inputs, metrics, settings, pricing, fixtures
+       and tests.
+     - The seed must not create `apify_reddit`. If a row already exists, set
+       `enabled=false`; this is idempotent and covers existing local databases.
+  2. **Scope change, D-012: remove the reel scraper.**
+     - Delete `ig_reels` and its inputs, the `instagram_reel_plays_sum` metric,
+       settings, pricing, fixtures and tests.
+     - Drop `instagram_profile` from `entity_social_settings`, the seed and the
+       allowlist. Edit 0003 in place, since it is unmerged.
+     - Instagram is now `ig_posts` + `ig_details`.
+  3. **Bug: hashtags keep diacritics.** The seed produced `commedesgarçons`,
+     `hermès`, `stüssy`, `enfantsrichesdéprimés`, `azzedinealaïa` and
+     `gianfrancoferré`.
+     - Fold to ASCII (NFKD, then drop combining marks) before stripping
+       non-alphanumerics, for example `commedesgarcons`.
+     - Add a test. Existing settings rows from the old default should be corrected on
+       re-seed only where they still equal the old default, so owner overrides are
+       preserved.
+  4. **Docs:**
+     - In `apify-instagram.md`, remove the reel scraper from the Actors, metrics and
+       allowlist.
+     - Update README, ARCHITECTURE, DATABASE and `.env.example` wherever they mention
+       Reddit, reels or `instagram_profile`.
+     - DOC-007 already updated DECISIONS (D-012), DATA_POLICY, PRODUCT, ROADMAP and
+       the Reddit note. Do not re-edit those.
+- **Non-blocking:**
+  - An empty sample (0 items) gives `unknown` for counts. That is acceptable for now:
+    it is conservative, and M4 can revisit it.
+- **Decision:** changes_requested.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
