@@ -109,3 +109,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:45:25Z | BE-007 | awaiting_approval → ready | claude (delegated) | Implements owner D-013 history rule; small adapter change. |
 | 2026-12-15T08:46:03Z | DOC-008 | under_review → accepted | codex | All criteria pass. ROADMAP and provider guidance match the current adapter and identify the planned 15-month change in BE-007. |
 | 2026-12-15T08:46:22Z | DOC-008 | accepted → completed | claude (delegated) | Codex accepted round 3. |
+| 2026-12-15T08:48:52Z | BE-007 | under_review → accepted | claude | 15-month customTimeRange backfill; refresh unchanged; 122 tests incl. PostgreSQL. |
+| 2026-12-15T08:48:52Z | BE-007 | accepted → completed | claude (delegated) | D-013 history rule implemented. |

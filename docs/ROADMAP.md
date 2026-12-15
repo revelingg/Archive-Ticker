@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-15 (DOC-008). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-15 (BE-007). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -115,12 +115,9 @@ Actors for local research only. It is split into two reviewable halves.
     ceiling until reported cost replaces it. Record refusals as `skipped` with a reason.
   - only entities with `monitoring = true` are collected, and the seed sets this only
     for the slice entities.
-- **History (D-013):** refreshes use `today 3-m`. The initial history is to be one
-  `customTimeRange` pull over the last 15 months per entity. **Planned in BE-007:**
-  the adapter currently still sends `today 5-y` for backfill, so running it now does
-  not produce the D-013 history. Seasonal context is
-  unavailable until 13 months of history exist. New 5-year backfills are not run by
-  default. The CSV
+- **History (D-013):** refreshes use `today 3-m`. Each entity's initial Trends pull
+  uses `customTimeRange` for 15 months of weekly history. Seasonal context remains
+  unavailable until 13 months of history exist. The CSV
   importer is built, but `trends_csv` stays disabled until the owner approves its note.
 - **Slice entities:** Saint Laurent (its seeded aliases) and **Dior Jeans**, a new
   `garment` entity under Dior with the aliases "Dior Denim" and "Dior Denim Jeans".

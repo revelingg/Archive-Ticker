@@ -2,9 +2,10 @@
 
 import csv
 import itertools
+from calendar import monthrange
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
@@ -69,6 +70,18 @@ class Adapter[B, N](Protocol):
     def normalize(self, batch: B) -> N: ...
 
 
+def _utc_today() -> date:
+    return datetime.now(UTC).date()
+
+
+def _history_range() -> str:
+    today = _utc_today()
+    year, month_index = divmod(today.year * 12 + today.month - 1 - 15, 12)
+    month = month_index + 1
+    start = date(year, month, min(today.day, monthrange(year, month)[1]))
+    return f"{start} {today}"
+
+
 class Trends:
     capabilities: tuple[str, ...] = ("backfill", "refresh", "related_queries")
 
@@ -81,6 +94,11 @@ class Trends:
     def collect(self, terms: list[str], backfill: bool) -> Batch:
         if any("," in term for term in terms):
             raise ValueError("comma_in_term")
+        window = (
+            {"customTimeRange": _history_range()}
+            if backfill
+            else {"timeRange": "today 3-m"}
+        )
         run, data, cost = self.client.run(
             "apify~google-trends-scraper",
             {
@@ -88,7 +106,7 @@ class Trends:
                 "isMultiple": True,
                 "maxItems": self.client.options.max_items,
                 "geo": "US",
-                "timeRange": "today 5-y" if backfill else "today 3-m",
+                **window,
             },
         )
         return Batch(run, Timeline.model_validate(data), terms, cost)

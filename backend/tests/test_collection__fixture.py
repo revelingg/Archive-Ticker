@@ -4,7 +4,7 @@ import json
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
@@ -54,15 +54,59 @@ def options(monkeypatch: pytest.MonkeyPatch) -> Options:
     )
 
 
+@pytest.mark.parametrize(
+    "backfill,window",
+    [
+        (True, {"customTimeRange": "2024-02-29 2025-05-31"}),
+        (False, {"timeRange": "today 3-m"}),
+    ],
+)
+def test_trends_window(
+    monkeypatch: pytest.MonkeyPatch,
+    options: Options,
+    backfill: bool,
+    window: dict[str, str],
+) -> None:
+    monkeypatch.setattr("app.providers.trends._utc_today", lambda: date(2025, 5, 31))
+
+    def run(self: Client, actor: str, inputs: dict) -> tuple[str, dict, Decimal]:
+        assert inputs == {
+            "searchTerms": ["Fixture"],
+            "isMultiple": True,
+            "maxItems": 1,
+            "geo": "US",
+            **window,
+        }
+        rows = [
+            {
+                "time": int(datetime(2025, 5, day, tzinfo=UTC).timestamp()),
+                "value": [12],
+                "hasData": [True],
+            }
+            for day in (4, 11)
+        ]
+        return "fixture", {"interestOverTime_timelineData": rows}, D("0")
+
+    monkeypatch.setattr(Client, "run", run)
+    adapter = Trends(Client(options))
+    points = adapter.normalize(adapter.collect(["Fixture"], backfill))
+    assert len(points) == 4
+    assert all(point.end - point.start == timedelta(days=7) for point in points)
+
+
 @pytest.fixture
 def delivery(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    monkeypatch.setattr("app.providers.trends._utc_today", lambda: date(2024, 1, 3))
     runs = ["fixtureA"]
 
     def run(self: Client, actor: str, inputs: dict) -> tuple[str, dict, Decimal]:
         assert inputs["geo"] == "US" and inputs["maxItems"] == 1
         assert inputs["isMultiple"] is True
         assert inputs["searchTerms"] == ["Dior Jeans, Dior Denim, Dior Denim Jeans"]
-        assert inputs["timeRange"] in ("today 5-y", "today 3-m")
+        assert (inputs.get("timeRange"), inputs.get("customTimeRange")) in (
+            (None, "2022-10-03 2024-01-03"),
+            ("today 3-m", None),
+        )
         data = {
             "interestOverTime_timelineData": [
                 {
