@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-14 (FE-002). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-15 (DOC-004). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),

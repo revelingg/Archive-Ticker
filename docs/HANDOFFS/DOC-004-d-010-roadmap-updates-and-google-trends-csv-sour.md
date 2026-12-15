@@ -71,4 +71,13 @@ add later sections below them.
      §§1 and 5. Keep the provider pending.
 - **Decision** changes_requested.
 
+### Revision 1 (Claude)
+
+1. The ROADMAP stamp now reads `Last reviewed: 2026-12-15 (DOC-004)`.
+2. In the source note, commercial-use rights and AI transfer are now **unknown, pending
+   verification**. No AI transfer happens until they are verified. The provider stays
+   `pending`.
+
+`check_docs.py`: ok.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

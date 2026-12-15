@@ -39,15 +39,18 @@
 - **Rate limits and quotas:** none for the owner exporting manually. There is no
   automated access to Google's website.
 - **Cost:** free.
-- **Commercial-use rights:** Google's Terms of Service apply. Personal research use is
-  fine. Redistributing raw Trends data in a commercial SaaS product needs **legal review
-  before any commercial launch** (specification §13). Raw export files are kept local
+- **Commercial-use rights:** **unknown, pending verification** of the Google Terms of
+  Service that apply to Trends data. Neither personal-research reuse nor commercial
+  redistribution has been verified against Google's terms yet. A commercial SaaS needs
+  **legal review before launch** (specification §13). Raw export files are kept local
   and are **not committed** to the public repository.
 - **Retention, deletion, attribution, and redistribution:** the files stay local.
   Derived observations stay in the local database. Attribute "Google Trends" in the UI
   wherever these values are shown.
-- **May the content be sent to an AI provider?** Yes, for the search terms and related
-  queries (public, non-personal). There is no personal data.
+- **May the content be sent to an AI provider?** **Unknown, pending verification.**
+  The content is non-personal search terms, but being public and non-personal does not
+  by itself establish reuse rights (DATA_POLICY §1, §5). No AI transfer happens until
+  this is verified and recorded here.
 - **Personal data involved:** none.
 - **Known gaps and failure modes:**
   - zeros meaning insufficient data;
