@@ -172,8 +172,9 @@ discoveries.
 
 **Research inbox (`/discoveries`)** shows candidates as rows (text · type · related ·
 evidence count · confidence · first seen). Selecting one opens a right-hand panel with
-its evidence and the actions **Approve · Edit · Merge into… · Reject**, all reachable
-by keyboard.
+its evidence and the actions **Approve · Edit · Merge into… · Link to existing entity ·
+Reject**, all reachable by keyboard. Edit, Merge, and Link need contracts from Phase 0D
+(see §4).
 
 **Watchlists** are lists of watched items, showing the latest change and the alerts
 feed. **Sources** is a table of providers: approval status, health, last success, and
@@ -240,8 +241,9 @@ never as an interpolated or zero point.
 
 ## 9. Accessibility
 
-- WCAG 2.2 AA contrast. Every text token is at least 4.5:1 on both `--paper` and
-  `--surface`; the lowest is `--state-stale` at 5.8:1.
+- WCAG 2.2 AA contrast. Every text token is at least 4.5:1 on its theme's `--paper`
+  and `--surface`. The lowest is light `--state-stale` on paper at 5.8:1, and dark
+  `--accent` on surface at 4.6:1.
 - `--rule` hairlines are decorative (1.3:1). Input and control boundaries use `--ink`,
   for at least 3:1 (WCAG 1.4.11).
 - Focus is visible: a 2px `--accent` outline.

@@ -140,4 +140,13 @@ D-007, the HLD REST table, DATABASE and SPECIFICATION §10.5. The FE-001 date is
 
 F1 and F2 remain open for the owner.
 
+### Revision 2 (Claude)
+
+1. The inbox panel now lists **Link to existing entity** separately from Merge, with
+   the Phase 0D caveat.
+2. The §9 contrast minimum is now stated per theme: light stale 5.8:1, dark accent
+   4.6:1.
+
+`check_docs.py`: ok.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
