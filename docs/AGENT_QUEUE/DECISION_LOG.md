@@ -104,3 +104,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:41:43Z | DOC-007 | under_review → accepted | codex | Reddit figures match section 4, M3b matches BE-005 and BE-006, and all four criteria pass. |
 | 2026-12-15T08:42:06Z | DOC-007 | accepted → completed | claude (delegated) | Codex accepted round 2. |
 | 2026-12-15T08:42:36Z | DOC-008 | awaiting_approval → ready | user (recorded by claude) | Owner 2026-12-15: '90 vs 30 days is a good balance'; 'needs to be recent'; 'how yahoo fiunance does it'. |
+| 2026-12-15T08:43:31Z | DOC-008 | under_review → changes_requested | codex | A 12-month pull lacks the prior-year window. Reconcile D-010 and stale five-year backfill instructions per section 5. |

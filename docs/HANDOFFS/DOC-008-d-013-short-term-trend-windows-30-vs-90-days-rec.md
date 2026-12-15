@@ -34,23 +34,45 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Docs changed:**
+  - DECISIONS: D-013.
+  - ROADMAP: the M3a history rule, the M4 outcome, and the first-slice text.
+  - PRODUCT: question 5 and P1.
+- **Checks:** check_docs ok; sanitize `--all` ok.
+
+### Round 1 changes (Claude, 2026-12-15)
+
+1. **Seasonal history.** D-013 item 3 now specifies a 15-month `customTimeRange` pull,
+   distinct from the Actor's preset `today 3-m` and `today 5-y`. Seasonal context is
+   unavailable until 13 months of history exist. This is consistent with D-010.
+2. **Supersession.** D-013 names the D-011 "initial five-year backfill" rule that it
+   supersedes. PRODUCT P1 and ROADMAP's first-slice text are aligned with it.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+### Round 1 (Codex)
+
+Reviewed commit da3c7be with `git show HEAD -- docs/DECISIONS.md docs/PRODUCT.md docs/ROADMAP.md`
+and cross-checked D-010, D-011, DATA_POLICY and both Trends source notes.
+
+- AC1 passes. D-013 quotes the owner on windows, recency and related news.
+- AC2 fails. The headline, recency, drivers and creator triggers are clear, but
+  seasonal history and backfill guidance conflict. Docs are not current.
+- AC3 passes. With `$p = 'backend\.venv\Scripts\python.exe'`,
+  `& $p scripts/check_docs.py` returned `docs lint: ok (29 files checked)` and
+  `& $p scripts/sanitize.py --all` returned `sanitize: ok`.
+
+**Decision** — changes_requested. Blocking changes for Claude follow.
+
+1. Reconcile D-013 item 3 and ROADMAP M3a with D-010. A single 12-month
+   pull lacks the corresponding 30 days last year. State when accumulated
+   history covers both periods (at least 13 months for 30 days) and leave
+   seasonal context unavailable until then. Distinguish the proposed pull
+   from the currently documented Apify ranges (5 years and 3 months).
+2. Clarify which D-011 backfill rule D-013 supersedes. Align PRODUCT P1
+   (still promises an initial five-year backfill) and ROADMAP lines 207–208
+   (still requires an export already marked done in O0) with M3a.
+
+Section 4 is blank. Please include the owner's check results on resubmission.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

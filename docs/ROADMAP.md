@@ -115,8 +115,10 @@ Actors for local research only. It is split into two reviewable halves.
     ceiling until reported cost replaces it. Record refusals as `skipped` with a reason.
   - only entities with `monitoring = true` are collected, and the seed sets this only
     for the slice entities.
-- **History (D-013):** refreshes use `today 3-m`. Seasonal context comes from one
-  12-month Trends pull per entity. New 5-year backfills are not run by default. The CSV
+- **History (D-013):** refreshes use `today 3-m`. The initial history is one
+  `customTimeRange` pull over the last 15 months per entity. Seasonal context is
+  unavailable until 13 months of history exist. New 5-year backfills are not run by
+  default. The CSV
   importer is built, but `trends_csv` stays disabled until the owner approves its note.
 - **Slice entities:** Saint Laurent (its seeded aliases) and **Dior Jeans**, a new
   `garment` entity under Dior with the aliases "Dior Denim" and "Dior Denim Jeans".
@@ -204,8 +206,8 @@ charges (`reconcile`).
 
 - **Entities (D-010):** **Saint Laurent**, tracked through "saint laurent paris" and its
   aliases, and **Dior**, tracked through the garment term "dior jeans". The owner has
-  supplied a first 30-day and a 7-day export. A 5-year export is still needed for the
-  year-over-year comparison (O0).
+  supplied 30-day, 7-day and 5-year exports (O0). Year-over-year context now comes from
+  the 15-month Apify pull (D-013).
 - **First provider: two options.**
 
 | | **A. Google Trends manual CSV import** (recommended) | B. Editorial RSS feeds |

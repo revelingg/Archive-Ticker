@@ -136,7 +136,7 @@ What the owner has to do outside the code (API applications, keys) is tracked in
 
 | # | Decision | Why it matters | Claude's recommendation |
 |---|---|---|---|
-| P1 | **Search-interest source** | MVP item 8 | **Decided (D-011):** Google Trends via the Apify Google Trends Scraper. Apify supplies the initial five-year backfill. CSV remains a disabled fallback pending approval. |
+| P1 | **Search-interest source** | MVP item 8 | **Decided (D-011):** Google Trends via the Apify Google Trends Scraper. The initial history is a 15-month Apify pull, and refreshes cover the last 3 months (D-013). CSV remains a disabled fallback pending approval. |
 | P2 | **Discussion and content sources** | MVP item 8 | **Decided (D-011, D-012):** Instagram and TikTok via Apify Actors, for local research only. Reddit is not used. Commercial use needs licensed sources first. |
 | P3 | **Authentication approach** | Security-sensitive; some options are paid | **Deferred (D-007):** the local MVP has no login and is bound to localhost. Decide before any non-local exposure or SaaS step. |
 | P4 | **AI provider for classification** | Paid API (Phase 3) | Anthropic API, cost-capped, behind a service interface. *Decide at Phase 3.* |

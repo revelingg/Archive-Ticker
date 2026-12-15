@@ -293,9 +293,14 @@ supersedes the old one rather than editing it.
      - **New 5-year backfills are not run by default.** The existing Dior Jeans
        backfill is kept.
   3. **Seasonality (D-010) stays as context, not the headline.**
-     - Year-over-year comparison needs about 12 months of history. That comes from one
-       cheap 12-month Trends pull per entity, at about $0.006 each.
-     - It labels a move as seasonal or unusual. It does not replace 30 vs 90.
+     - Comparing the last 30 days with the same 30 days a year earlier needs at least
+       13 months of history.
+     - That history comes from one Trends pull per entity using `customTimeRange` over
+       the last 15 months, at weekly resolution and about $0.006 each. The Actor's
+       preset ranges (`today 3-m`, `today 5-y`) do not fit.
+     - Until an entity has 13 months of history, seasonal context is **unavailable**
+       and is shown that way.
+     - Seasonality labels a move as seasonal or unusual. It does not replace 30 vs 90.
   4. **Evidence is shown like a stock page.**
      - Each trend shows its line next to its **drivers**: the recent posts, videos and
        rising searches behind the move, ranked by recency and engagement velocity.
@@ -303,6 +308,8 @@ supersedes the old one rather than editing it.
   5. **Creator commotion is a trend trigger.** A spike in attention to a creative
      director in recent weeks (D-012) flags their brands for investigation, even
      before the brand's own numbers move.
+- **Supersedes:** D-011's "Apify supplies the initial five-year backfill". The initial
+  history is now the 15-month pull above. The CSV importer stays a disabled fallback.
 - **Affects:** M4 scoring windows and the evidence model, the M5 entity page, M6
-  creator triggers, and the ROADMAP backfill rule.
+  creator triggers, the ROADMAP history rule, and PRODUCT P1.
 
