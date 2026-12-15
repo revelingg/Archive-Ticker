@@ -1,42 +1,179 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-14 (API-001). Only verified work is marked
-> done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17. The full
-> milestone plan is written in Phase 0E.
+> **Status:** Active · Last reviewed: 2026-12-14 (DOC-003). Only verified work is marked
+> done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
-D-007), designed so it can grow into a SaaS product.
+D-007, D-008), designed so it can grow into a SaaS product. We build in **vertical
+slices**, each working end to end, rather than layer by layer.
 
-## Phases
+## Foundation phases (done)
 
-| Phase | Objective | Status |
+| Phase | Outcome | Status |
 |---|---|---|
-| 0A | Claude ↔ Codex coordination skill and queue | **Done** (2026-12-13) |
-| 0B | Repository audit, agent instructions, focused docs | **Done** (2026-12-13) |
-| 0C | Design direction: reference analysis, design system, sitemap, wireframes | **Done** (2026-12-14). The owner approved the visual direction and the no-login local MVP (D-008) |
-| 0D | API contracts agreed with Codex | **Done** (2026-12-14). API-001 was agreed, and DATABASE.md v3 was added by DB-003 |
-| 0E | Milestone plan and the first implementation handoff | Next. Ends with the owner approving the first vertical slice |
-| 1 | Database, migrations, seed catalog | Not started |
-| 2 | First authorized data provider | Not started. **Blocked on owner actions** |
-| 3+ | Discovery, scoring, dashboard, watchlists (specification §17) | Not started |
+| 0A | Claude ↔ Codex coordination: skill, queue, dispatch, delegated authority | **Done** 2026-12-13 |
+| 0B | Repository audit, agent instructions, focused docs | **Done** 2026-12-13 |
+| 0C | MVP design adopted (D-007), docs lint, design system approved (D-008) | **Done** 2026-12-14 |
+| 0D | API contracts v1 agreed; DATABASE.md v3 | **Done** 2026-12-14 |
+| 0E | This milestone plan, and the first slice proposal | **In review.** Needs the owner's approval of the slice (§Approval) |
 
-**First vertical slice (D-007), proposed to the owner before building:** one entity, one
-authorized provider, persisted observations, a score, and a dashboard view.
+## Milestones
+
+Every milestone shares one definition of done:
+
+- the acceptance criteria pass, verified by the reviewer agent re-running the tests;
+- the docs are updated, and `scripts/check_docs.py` passes;
+- the task is closed;
+- the dev log has an entry.
+
+### M1: Backend foundation and catalog *(Codex owns; Claude reviews)*
+
+- **Outcome:** the backend runs locally and stores and serves the catalog.
+- **Deliverables:**
+  - `docker-compose.yml`: PostgreSQL with a persistent volume, plus the api.
+  - The FastAPI app skeleton, with configuration read from the environment.
+  - An Alembic baseline creating the slice tables from DATABASE.md v3:
+    - `users`, `workspaces`, `workspace_members`;
+    - `entities`, `entity_aliases`, `entity_relationships`;
+    - `keywords`, `keyword_aliases`, `keyword_entity_links`;
+    - `data_sources`, `ingestion_runs`, `source_records`, `observations`, `trend_scores`.
+  - An idempotent seed script: the owner, the default workspace, and the
+    specification §3.1 seed designers with `origin = seed`.
+  - Endpoints: `GET /health`, `GET/POST /entities`, `GET/PATCH /entities/{id}`,
+    `POST /entities/{id}/aliases`, `POST /entities/{id}/keywords`.
+- **Depends on:** nothing. **No owner action needed:** Docker and Python are installed.
+- **Acceptance:**
+  - Migrations run on an empty database.
+  - The seed is safe to run twice.
+  - The endpoints match API_CONTRACTS v1, including the error envelope, keyset
+    pagination, and a 409 on a duplicate or alias match.
+  - A two-workspace isolation test passes.
+- **Tests:** pytest covering endpoints, constraints, and seed idempotency; Ruff; a type
+  check; migration up-from-empty.
+- **Risks:** Codex's sandbox has no network access, so Claude runs dependency installs
+  and Docker commands; Codex writes the code and tests.
+
+### M2: Frontend shell and catalog UI *(Claude owns; Codex reviews the API integration)*
+
+- **Outcome:** a browser UI for browsing and adding entities against the real API.
+- **Deliverables:**
+  - A Next.js app with the design tokens, masthead, and nav.
+  - Types generated from the OpenAPI schema, and a typed API client.
+  - The Catalog page (list and Add entity, W6) and the Profile page (detail, aliases,
+    keywords, monitoring toggle).
+  - Every loading, empty, and error state, plus the fixture-mode stamp.
+- **Depends on:** M1.
+- **Acceptance:**
+  - Creating Undercover with its aliases and keywords works end to end.
+  - The duplicate-alias 409 is shown clearly.
+  - The type check, ESLint, and component tests pass.
+  - Every view is keyboard-navigable.
+
+  The UI favors function over polish (D-008).
+
+### M3: First authorized source and observations *(Codex owns; Claude reviews)*
+
+- **Outcome:** real dated observations for monitored entities, collected on a schedule.
+- **Deliverables:**
+  - The provider adapter interface and registry.
+  - The **first provider** (see §First slice).
+  - A worker process with APScheduler.
+  - Ingestion runs, normalization, deduplication, and append-only observations.
+  - `GET /sources` and `GET /entities/{id}/observations`.
+  - A source note in `docs/data-sources/`.
+- **Depends on:** M1, plus the **owner approving the provider** (escalation, DATA_POLICY §2).
+- **Acceptance:**
+  - A run stores dated observations with full provenance.
+  - Re-running creates no duplicates.
+  - A failing provider is recorded and does not crash the api.
+  - The series identity rules hold (API §4).
+- **Tests:** a mocked adapter, idempotency, partial failure, and quality_status/null
+  handling.
+
+### M4: Scoring v0 *(Codex owns; Claude reviews the product meaning)*
+
+- **Outcome:** explainable popularity, velocity, acceleration, and confidence scores
+  from real observations.
+- **Deliverables:**
+  - `docs/SCORING.md` (planned), the methodology: windows, normalization, minimum observations,
+    the `insufficient_data` rule, confidence and its bands, label thresholds, and the
+    score version.
+  - A scoring job that writes `trend_scores`.
+  - `GET /trends` and `GET /trends/{entity_id}`, with the API §4 selection rules.
+- **Depends on:** M3, because it needs history.
+- **Acceptance:** the unit tests cover zero baselines, missing signals, outliers, stale
+  data, and insufficient observations. Results are deterministic and re-runnable.
+  Explanations name the missing components.
+
+### M5: Slice UI. **The first vertical slice is complete here.** *(Claude owns; Codex reviews the integration)*
+
+- **Outcome:** the owner opens the app and sees a real, explained trend for one designer.
+- **Deliverables:**
+  - The Index page (trend table).
+  - The Dossier page (scores, per-family charts, method notes, freshness).
+  - The Briefing page (slice fields only).
+  - The Sources page.
+  - Everything wired to the live API.
+- **Depends on:** M2, M4. **Acceptance:** the [MVP success criteria](PRODUCT.md) that
+  apply to one source are demonstrated:
+  - dated observations;
+  - a historical chart;
+  - an explained score from real data;
+  - filtering;
+  - a failed provider shown without breaking the app;
+  - the app runs from the docs.
+
+  The owner then gets a manual walkthrough.
+
+### Later milestones (planned when reached)
+
+| Milestone | Outcome | Gates |
+|---|---|---|
+| M6 Discovery | AI-assisted keyword and designer discovery with a review queue | Owner action O5 (an AI key, paid) |
+| M7 Watchlists and alerts | Watch, in-app alerts | n/a |
+| M8 More sources | A second and third source, one at a time | Owner approval of each provider |
+| M9 Hardening and SaaS readiness | Authentication, deployment, backups, CI, rate limits | Escalated: release, security, cost |
+
+## First slice: proposal for owner approval
+
+- **Entity:** **Undercover** (designer), with the seed aliases and a few seed keywords
+  (for example "undercover jun takahashi", "undercover scab").
+- **First provider: two options.**
+
+| | **A. Google Trends manual CSV import** (recommended) | B. Editorial RSS feeds |
+|---|---|---|
+| What you do | Export a CSV from trends.google.com for the seed keywords (5-year, worldwide) and drop it in a local import folder. Re-export to refresh | Name 2–4 fashion publications. Claude checks each feed's terms in source notes |
+| Keys needed | **None** | None |
+| Signal | Search interest (a relative index, labelled `manual_import`) | Editorial attention (mention counts) |
+| History on day one | **Yes:** years of weekly data, so scoring works immediately | No: it builds up from the first run, so scores read "insufficient data" for weeks |
+| Automation | Manual refresh (this is the trade-off) | Fully scheduled |
+| Later | The Trends API (owner action O1) replaces the CSV with the same signal family | It stays as a second source in M8 |
+
+**Recommendation:** A for the slice, because it proves the whole pipeline, including
+scoring, on day one. Add B in M8.
+
+## Approval
+
+The owner approves:
+
+1. the milestone order M1 → M5;
+2. Undercover as the slice entity;
+3. **provider A**, which adds `trends_csv` to the DATA_POLICY register as `approved`;
+4. starting **M1**, which needs no owner action, through the first handoff `BE-001`
+   (`docs/HANDOFFS/BE-001-*`).
 
 ## Owner actions
 
 These are things only the owner can do: accounts, applications, keys, spending. Claude
-flags each one when it becomes needed. Items marked **start early** have approval
-delays, so it is worth starting them before Phase 2. Never paste keys into chat or
-files: put them in your local `.env` using the variable names shown.
+flags each one when it becomes needed. Never paste keys into chat or files: put them in
+your local `.env` using the variable names shown.
 
 | # | Action | Needed by | Cost | Env var(s) |
 |---|---|---|---|---|
-| O1 | **Start early:** apply for Google Trends API alpha access (developers.google.com/search/apis/trends) | Phase 2, if Trends is the first search source | Free | `GOOGLE_TRENDS_API_CREDENTIALS` |
-| O2 | **Start early:** create a Reddit developer app and check its Data API terms for your use | Phase 2, if Reddit is chosen | Free for limited non-commercial use. Commercial use needs Reddit's agreement | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` |
-| O3 | Choose the first sources (P1, P2 in [PRODUCT.md](PRODUCT.md)) and name the fashion publications whose RSS feeds you want | Start of Phase 2 | n/a | n/a |
-| O4 | Create a Google Cloud project with a YouTube Data API key (optional source) | Phase 2+, if chosen | Free quota | (named when it is added) |
-| O5 | AI provider key, *if* the AI provider is approved (P4: Anthropic is recommended) and you approve the spend. Set a monthly limit | Phase 3 (AI discovery) | Paid | `ANTHROPIC_API_KEY` |
+| O0 | **Export the Google Trends CSV** for the slice keywords (Claude gives exact steps at M3) | M3, if provider A is approved | Free | n/a (a file in the import folder) |
+| O1 | *Start early:* apply for Google Trends API alpha access (developers.google.com/search/apis/trends) | Later, to automate provider A | Free | `GOOGLE_TRENDS_API_CREDENTIALS` |
+| O2 | *Start early:* create a Reddit developer app and check its Data API terms for your use | M8, if Reddit is chosen | Free for limited non-commercial use | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` |
+| O3 | Name the fashion publications for RSS | M8, or M3 if provider B is chosen | n/a | n/a |
+| O4 | A Google Cloud project with a YouTube Data API key (optional source) | M8, if chosen | Free quota | (named when it is added) |
+| O5 | AI provider key, *if* approved (P4) and you approve the spend; set a monthly limit | M6 | Paid | `ANTHROPIC_API_KEY` |
 | O6 | Apify account, only if an Actor is approved | When an Actor is approved | Paid | `APIFY_API_TOKEN` |
-
-Nothing is needed yet. Phases 0C–1 run without any keys.

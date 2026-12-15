@@ -51,3 +51,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T03:27:31Z | DB-003 | accepted → completed | claude (delegated) | DATABASE.md v3 accepted; API markers removed in API-001 rev 2. |
 | 2026-12-15T03:28:48Z | API-001 | under_review → accepted | codex | Revision 2 resolves dashboard defaults, subject selection and visible evidence counts. All six criteria pass against the accepted schema. |
 | 2026-12-15T03:29:13Z | API-001 | accepted → completed | claude (delegated) | Codex accepted revision 2 (all 6 criteria); contract agreed for Phase 1+. Closing under D-005. |
+| 2026-12-15T03:33:24Z | DOC-003 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-14: 'merge and push, then start 0E'. |
