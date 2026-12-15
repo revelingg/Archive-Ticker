@@ -69,3 +69,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T04:37:25Z | FE-003 | accepted → completed | claude (delegated) | Codex accepted with no findings; owner-reported dev error fixed. Closing under D-005. |
 | 2026-12-15T04:38:29Z | BE-002 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-15: 'the current brands need to be populated more ... japanese european and american brands even vintage designer' (D-010). |
 | 2026-12-15T04:38:30Z | DOC-004 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-15 direction recorded as D-010. |
+| 2026-12-15T04:41:14Z | DOC-004 | under_review → changes_requested | codex | Refresh the roadmap review stamp and substantiate reuse and AI permissions or mark them unknown per DATA_POLICY. See section 5. |

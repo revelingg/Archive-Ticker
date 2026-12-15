@@ -49,10 +49,26 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+- **Inspected** `git show f551ad3 -- .gitignore docs/DECISIONS.md docs/ROADMAP.md docs/data-sources`
+  against DATABASE v3, DATA_POLICY §§1–2 and 5 and the source template.
+  `git check-ignore -v data/imports/trends_csv/example.csv` matched .gitignore line 48.
+- **Acceptance criteria**
+  1. Pass. NULL with insufficient satisfies the observation check. Daily aggregation
+     fits the time windows. methodology_version separates exports and allows aliases
+     from the same export to share a scale.
+  2. Pass. D-010 distinguishes consecutive periods, same-period levels a year apart
+     and changes over matched weeks. M4 can specify windows and coverage thresholds.
+  3. Pass against v3. Workspace candidates can carry candidate_type and data_source_id
+     and cite source records via discovery_evidence. M3 will need migrations for
+     both discovery tables beyond the M1 baseline.
+  4. Pass. `python scripts/check_docs.py` returned `docs lint: ok (25 files checked)`.
+- **Blocking changes**
+  1. Update ROADMAP.md line 3 to Last reviewed: 2026-12-15 (DOC-004).
+     The changed roadmap still attributes review to FE-002.
+  2. In google-trends-csv.md, cite applicable provider terms for AI transfer and
+     personal research reuse or mark those permissions unknown pending verification.
+     Public, non-personal terms alone do not establish reuse rights under DATA_POLICY
+     §§1 and 5. Keep the provider pending.
+- **Decision** changes_requested.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
