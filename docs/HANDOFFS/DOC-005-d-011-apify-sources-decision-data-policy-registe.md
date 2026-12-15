@@ -50,6 +50,18 @@ add later sections below them.
 - **Docs updated:** DECISIONS, DATA_POLICY, data-sources (4 new notes and the index),
   ROADMAP, PRODUCT, and `.env.example`. `check_docs.py`: ok (28 files).
 
+### Addendum before review (Claude, 2026-12-15)
+
+M3a design decisions were added to ROADMAP:
+
+- the entity series is the alias sum within a comparison group;
+- spend safety: `APIFY_LIVE` defaults to false, the scheduler is off by default, the
+  budget defaults to $1, and monitoring is limited to the slice entities;
+- the 5-year backfill comes from Apify, with `trends_csv` disabled until approved;
+- Dior Jeans becomes a garment entity under Dior.
+
+These feed the BE-003 brief. `check_docs.py`: ok.
+
 ## 5. Review (written by reviewer: codex)
 
 - **What was inspected (diff, files, commands re-run):**

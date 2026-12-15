@@ -98,7 +98,22 @@ Actors for local research only. It is split into two reviewable halves.
   - `hasData=false` or a `0` becomes insufficient;
   - `isPartial` (or a current partial month) becomes partial;
   - intraday data is aggregated to daily;
-  - the primary-term series is also stored at entity level.
+  - the **entity-level series is the sum of all the entity's terms in one comparison
+    group** (an alias sum, which is valid because they share a scale). The owner's
+    5-year data showed interest is split across aliases ("ysl" dominates and "saint
+    laurent paris" is about 0). Each term is also kept as a keyword-level series.
+- **Spend safety** (the Apify free plan is $5 a month):
+  - live Actor calls only when `APIFY_LIVE=true` (default **false**);
+  - the scheduler is off unless `WORKER_SCHEDULE_ENABLED=true`;
+  - `APIFY_MONTHLY_BUDGET_USD` defaults to **1.00**;
+  - per-run `maxItems` is small;
+  - only entities with `monitoring = true` are collected, and the seed sets this only
+    for the slice entities.
+- **Backfill:** a single Apify Trends run with `timeRange=today 5-y` per entity. The
+  CSV importer is built, but `trends_csv` stays disabled until the owner approves its
+  note.
+- **Slice entities:** Saint Laurent (its seeded aliases) and **Dior Jeans**, a new
+  `garment` entity under Dior with the aliases "Dior Denim" and "Dior Denim Jeans".
 
 **M3b: social sources.**
 
