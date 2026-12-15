@@ -73,10 +73,35 @@ add later sections below them.
 - **Approval gates and open questions for the user:** None for this design pass.
 ## 2. Acknowledgement and plan (written by owner: codex)
 
-- **Restated outcome:**
-- **Ambiguities / conflicts found:**
-- **Git state observed (branch, `git status` summary):**
-- **Plan (files, steps, tests, risks):**
+- **Restated outcome:** Align the Phase 1 schema draft with D-007 and close
+  DB-001's designer mapping and merge-target issues. Design only.
+- **Ambiguities / conflicts found:** D-007 allows a unified model despite
+  specification §7.1. A designer entity gives aliases, graph edges, scores
+  and private watchlists one identity without a second mapping. Monitoring
+  must preserve the distinction between catalog visibility and private tracking.
+- **Git state observed:** Clean on `claude/0C-design-direction`.
+- **Plan after approval** — Edit only `docs/DATABASE.md` outside queue records.
+  1. Document localhost-only operation with one seeded owner, one default
+     workspace, retained workspace scoping and nullable unused auth fields.
+     Revise Q5–7 to distinguish deferred authentication and sharing decisions
+     from provider approvals. Require owner approval and authentication before
+     non-local exposure. Keep provider permissions unchanged.
+  2. Resolve Q2 with `entity_type = designer`, a visible optional parent,
+     typed relationship edges and entity aliases scoped through their entity.
+     Keep candidates private until approval creates an entity. Check every
+     reference and redraw the ER diagram. Require at least one visible merge
+     target for merged discoveries and neither target for other statuses.
+  3. Add explicit active monitoring flags for entities and keywords. Describe
+     worker selection without exposing private watchlists. Document precomputed
+     popularity, velocity, acceleration and confidence scores, a coverage period
+     distinct from calculation time, label, version, components and missing
+     signals. Use NULL for unsupported scores and `insufficient_data` for
+     insufficient evidence. Keep dashboard reads free of recalculation.
+  4. Mark inferred details **Proposed (Codex)** and refresh Last reviewed
+     with DB-002. Check for stale designer references and scope conflicts.
+     Run `git status`, `git diff --stat`, `python scripts/check_docs.py`
+     and `python .agents/skills/agent-coordination/scripts/agent_queue.py validate`.
+     Record results in section 4 and verify only the three allowed files changed.
 
 ## 3. Plan decision (written by requester or user)
 
