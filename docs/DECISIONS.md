@@ -203,3 +203,31 @@ supersedes the old one rather than editing it.
      5-year weekly export provides.
 - **Open (escalated):** the owner's wish to use Apify to scrape social media, raised
   for approval in the same session (see DATA_POLICY §3 and the session report).
+
+## D-011: Apify is the collection mechanism for Instagram, TikTok, Reddit, and Google Trends (2026-12-15)
+
+- **Decided by:** user, after the terms-of-service risk was explained. Their words: "the
+  social media data needs to be across all the sites ... the real focus is instagram
+  tiktok and reddit ... in addition to scraping the google trends"; "apify has market
+  place for google search scraper tiktok scraper instagram reel scraper instagram scraper
+  and instagram hashtag scrapers it even has the reddit scrapers".
+- **Decisions:**
+  1. Social sources, in priority order: **Instagram, TikTok, Reddit**, collected through
+     **Apify Store Actors**. YouTube is dropped.
+  2. **Search interest:** Apify's **Google Trends Scraper** (`apify/google-trends-scraper`).
+     The Google *Search* scraper returns result pages, not interest, so it is not used
+     for this signal. The manual CSV import stays as a **backfill and fallback**,
+     because the owner's 5-year exports already exist.
+  3. **Risk acceptance:** Instagram's and TikTok's terms restrict automated collection.
+     The owner accepts this for **local, personal research use**. **Commercial or SaaS
+     use of this data is not approved.** It needs licensed sources or legal review
+     before any launch (specification §13), and it is escalated again at M9.
+  4. **Data minimization:**
+     - Store post IDs, URLs, timestamps, engagement counts, and hashtags.
+     - Store captions only as short excerpts, for alias and keyword discovery.
+     - **Do not store author usernames, names, profile data, or comment text.**
+  5. **Cost:** Apify is paid, roughly $1–3 per 1,000 results. The owner chooses the plan
+     and sets a **monthly spend limit in the Apify console**. The app also enforces
+     per-run item limits and a configurable monthly budget.
+- **Supersedes:** in DATA_POLICY §3, TikTok's "denied by policy" status (for local
+  research only), and the Reddit and YouTube API plans in PRODUCT.md P2.

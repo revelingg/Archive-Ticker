@@ -1,6 +1,6 @@
 # Product
 
-> **Status:** Draft v1 · Last reviewed: 2026-12-14 (DOC-002). This document condenses
+> **Status:** Draft v1 · Last reviewed: 2026-12-15 (DOC-005). This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §1–3, §10, and §17. Where they differ, the
 > specification wins until this document is updated through a decision record.
 
@@ -134,8 +134,8 @@ What the owner has to do outside the code (API applications, keys) is tracked in
 
 | # | Decision | Why it matters | Claude's recommendation |
 |---|---|---|---|
-| P1 | **First search-interest source.** The Google Trends API is an alpha with limited tester access. | MVP item 8 needs a search-interest collector | Apply for Google Trends API access now; it is free but needs your account. Meanwhile, build the adapter and use **manual CSV import** from trends.google.com for development, clearly labelled. |
-| P2 | **First discussion/content source** | MVP item 8 needs one | Start with **editorial RSS feeds**, but each feed is collected only after its publisher's terms have been reviewed in a source note and you have approved it (see [DATA_POLICY.md](DATA_POLICY.md) §2). Feeds are often free to read, but reuse rights, attribution, and excerpt limits vary by publisher. Next, the Reddit Data API: it needs registration, and commercial use needs Reddit's agreement. Third, the YouTube Data API: official, with quota limits. Costs and terms for each are confirmed in its source note before approval. **Apify** Actors are an optional mechanism for sources with no direct API: each Actor is reviewed like a source, and any spend is yours to approve (D-007). |
+| P1 | **Search-interest source** | MVP item 8 | **Decided (D-011):** Google Trends via the Apify Google Trends Scraper. The owner's CSV exports serve as backfill. |
+| P2 | **Discussion and content sources** | MVP item 8 | **Decided (D-011):** Instagram, TikTok, and Reddit via Apify Actors, for local research only. Commercial use needs licensed sources first. |
 | P3 | **Authentication approach** | Security-sensitive; some options are paid | **Deferred (D-007):** the local MVP has no login and is bound to localhost. Decide before any non-local exposure or SaaS step. |
 | P4 | **AI provider for classification** | Paid API (Phase 3) | Anthropic API, cost-capped, behind a service interface. *Decide at Phase 3.* |
 | P5 | **Hosting** | Paid (Phase 7) | Defer. Local Docker until Phase 7. |

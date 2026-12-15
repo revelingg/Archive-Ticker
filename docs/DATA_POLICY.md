@@ -1,6 +1,6 @@
 # Data policy
 
-> **Status:** Draft v1 · Last reviewed: 2026-12-14 (DOC-002). Claude coordinates this document and
+> **Status:** Draft v1 · Last reviewed: 2026-12-15 (DOC-005). Claude coordinates this document and
 > Codex validates its technical handling (specification §16.3). It condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §4, §5, §6.1, §13, and §24.5. **No provider
 > is approved yet.** Enabling a provider is a security- and rights-sensitive decision
@@ -17,6 +17,9 @@
    vendors such as Apify Actors or Bright Data are an optional *mechanism* (D-007).
    Each Actor or dataset is reviewed like a source: the underlying platform's terms,
    the vendor's terms, commercial rights, and cost. Spend is escalated to the owner.
+   **D-011:** the owner approved Apify Actors for Instagram, TikTok, Reddit, and Google
+   Trends for **local research use only**, accepting the platform terms-of-service risk.
+   Commercial use is not approved.
 4. **Collect the minimum.** Store only the fields the product needs. Avoid personal
    and sensitive data.
 5. **Respect** each provider's terms, attribution, retention, deletion, and
@@ -57,16 +60,15 @@ going, not whether collection is allowed.
 
 | Provider | Signal family | Access path | Status | Notes |
 |---|---|---|---|---|
-| Google Trends | Search interest (relative index) | Official Trends API: alpha, tester access only | **pending**: the owner must apply | A relative, normalized measure; never search volume. Use documented comparison groups and baselines (specification §4.1A). **Manual CSV export** from trends.google.com, for development: the values are relative within that export's query set and time range. Label them `manual_import` and record the comparison group. The **API's** semantics are to be documented in its source note before approval |
-| Editorial RSS feeds | Editorial attention | Publisher RSS | **pending**: per-feed review | Store metadata, links, and only short excerpts where allowed. Never full articles; no training corpus |
-| Reddit | Social discussion | Reddit Data API, with app registration | **pending** | Rate limits, attribution, and retention or deletion obligations. Commercial use requires Reddit's agreement |
-| YouTube | Video attention | YouTube Data API v3 | **pending** | Quota-bound. Views are not unique interested people; store snapshots, never just lifetime counts |
-| Pinterest | Visual discovery | Pinterest Trends / developer API | **pending** | Saves and engagement may be unavailable; never estimate them |
-| Instagram | Social discussion | Graph API (permissioned) | **pending** | Not a general public-content API. No unofficial scrapers |
-| eBay | Marketplace supply / demand | eBay developer APIs | **pending** | Active listings ≠ sales; asking price ≠ sold price |
-| Grailed, Depop | Marketplace | Partnership or license only | **pending** | No scraping |
-| TikTok | Social / video | Research API (restricted) or a licensed feed | **denied** (by policy) | Its terms prohibit automated extraction without written approval. Feature flag stays off (`TIKTOK_PROVIDER_ENABLED=false`) |
-| Apify Actors / Bright Data | (collection vendors) | Paid vendor runs or datasets | **pending**: per Actor or dataset | Approval covers both the vendor and the underlying platform's rights. An Actor that targets TikTok inherits TikTok's `denied` status |
+| Google Trends (Apify) | Search interest | `apify/google-trends-scraper` | **approved: local research only** (D-011) | [note](data-sources/apify-google-trends.md). `hasData=false` → insufficient; `isPartial` → partial |
+| Google Trends (manual CSV) | Search interest | The owner's exports from trends.google.com | **pending** (backfill and fallback) | [note](data-sources/google-trends-csv.md) |
+| Instagram (Apify) | Social discussion, video attention | `apify/instagram-scraper`, `instagram-hashtag-scraper`, `instagram-reel-scraper` | **approved: local research only** (D-011) | [note](data-sources/apify-instagram.md). Hashtag `postsCount` snapshots; no author data stored |
+| TikTok (Apify) | Video attention, social discussion | `clockworks/tiktok-scraper`, `tiktok-hashtag-scraper` | **approved: local research only** (D-011). Commercial use **denied** | [note](data-sources/apify-tiktok.md). TikTok's terms prohibit automated extraction; the owner accepted the risk for local use |
+| Reddit (Apify) | Social discussion | `trudax/reddit-scraper-lite` | **approved: local research only** (D-011) | [note](data-sources/apify-reddit.md). Search is limited to about 7 days without a session token; no tokens are used |
+| Editorial RSS feeds | Editorial attention | Publisher RSS | **pending**: per-feed review | Later (M8) |
+| YouTube | Video attention | YouTube Data API v3 | **dropped** (D-011) | Not relevant to the owner's focus |
+| Pinterest | Visual discovery | Pinterest API | **pending** | Later |
+| eBay, Grailed, Depop | Marketplace | Official API, partnership, or license | **pending** | Later (resale signal) |
 
 ## 4. Metric semantics
 

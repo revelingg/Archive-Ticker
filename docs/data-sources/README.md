@@ -36,4 +36,8 @@ guessing.
 
 | Note | Provider | Status |
 |---|---|---|
-| [google-trends-csv.md](google-trends-csv.md) | Google Trends manual CSV export (provider A, M3) | pending: the owner's approval |
+| [apify-google-trends.md](apify-google-trends.md) | Google Trends via Apify | approved: local research only (D-011) |
+| [apify-instagram.md](apify-instagram.md) | Instagram via Apify | approved: local research only (D-011) |
+| [apify-tiktok.md](apify-tiktok.md) | TikTok via Apify | approved: local research only (D-011) |
+| [apify-reddit.md](apify-reddit.md) | Reddit via Apify | approved: local research only (D-011) |
+| [google-trends-csv.md](google-trends-csv.md) | Google Trends manual CSV export (backfill and fallback) | pending: the owner's approval |

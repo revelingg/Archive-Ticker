@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-15 (DOC-004). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-15 (DOC-005). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -72,52 +72,55 @@ Every milestone shares one definition of done:
 
   The UI favors function over polish (D-008).
 
-### M3: First authorized source and observations *(Codex owns; Claude reviews)*: next (needs provider authorization)
+### M3: Collection through Apify, with observations *(Codex owns; Claude reviews)*: next (D-011)
 
-- **Outcome:** real dated observations for monitored entities, collected on a schedule.
+Sources (D-011): **Google Trends, Instagram, TikTok, and Reddit**, collected through Apify
+Actors for local research only. It is split into two reviewable halves.
+
+**M3a: collection framework and search interest.**
+
 - **Deliverables:**
   - The provider adapter interface and registry.
-  - The **first provider** (see §First slice).
-  - A worker process with APScheduler.
-  - Ingestion runs, normalization, deduplication, and append-only observations.
+  - A generic **Apify adapter**: start an Actor run, poll it, read the dataset, and
+    record its cost from run stats. Per-run `maxItems`, and a **monthly budget guard**
+    (`APIFY_MONTHLY_BUDGET_USD`): collection stops and the source is marked
+    rate-limited when the budget is reached.
+  - A worker process (APScheduler).
+  - Append-only ingestion runs, source records, and observations.
+  - **Google Trends via Apify**, plus a **CSV backfill importer** for the owner's 5-year
+    exports already in `data/imports/trends_csv/`.
+  - Related queries become discovery candidates. This needs a migration adding
+    `keyword_discoveries` and `discovery_evidence`.
   - `GET /sources` and `GET /entities/{id}/observations`.
-  - A source note in `docs/data-sources/`.
-- **Depends on:** M1, plus **provider authorization**, which follows DATA_POLICY §2 in
-  this order:
-  1. The source note is written.
-  2. It is escalated to the owner.
-  3. The owner approves.
-  4. A dated register entry and a DECISIONS.md entry are made.
-  5. Only then is the provider enabled.
+- **Mapping rules** (from the source notes):
+  - one run or export is one comparison group;
+  - an entity's aliases are fetched together;
+  - `hasData=false` or a `0` becomes insufficient;
+  - `isPartial` (or a current partial month) becomes partial;
+  - intraday data is aggregated to daily;
+  - the primary-term series is also stored at entity level.
 
-  Selecting provider A in 0E does not authorize it.
-- **Provider A mapping (if selected):**
-  - Each CSV export is one **comparison group**: its query set, geography, time range,
-    and export date. The group goes into `methodology_version` (for example
-    `trends_csv/v1/<group-id>`), so different exports always form separate series
-    (API §4 series key), and re-importing the same group de-duplicates.
-  - Each column maps to a keyword (`keyword_id` set). The column for the entity's
-    **primary term** (its canonical name, or a designated primary keyword) is also
-    stored as the **entity-level** series (`keyword_id IS NULL`).
-  - Values: `signal_family = search_interest`, `value_nature = normalized`, origin
-    `manual_import`.
-  - **Trends `0` means "not enough data"**: store it as `quality_status = insufficient`
-    with a null value, never a measured 0. Intraday exports are aggregated to daily
-    before scoring (see the source note).
-  - **"Related queries" exports become alias and keyword discovery candidates** (D-010),
-    pending review. This is the first step of smart aliases.
+**M3b: social sources.**
+
+- **Deliverables:** Instagram (hashtag `postsCount` snapshots, plus sampled posts and
+  reels), TikTok (sampled videos per query or hashtag), and Reddit (sampled posts per
+  query, at least weekly), with the metrics from their source notes. **Data
+  minimization:** no author identities and no comment text; caption excerpts only,
+  retained 90 days.
+
+**Both halves:**
+
+- **Depends on:** M1. Real runs also need the owner's Apify token and spend limit (O6).
+  Everything else is built and tested against **labelled fixture outputs** of the
+  Actors' documented shape.
 - **Acceptance:**
-  - A run stores dated observations with full provenance.
+  - A run stores dated observations with full provenance and its cost.
   - Re-running creates no duplicates.
-  - A failing provider is recorded and does not crash the api.
-  - The series identity rules hold (API §4).
-  - **For provider A:**
-    - an export without the primary term leaves the entity chart in its "no history"
-      state (keyword series only);
-    - two exports with different comparison groups stay separate series;
-    - multiple columns never collapse into one point.
-- **Tests:** a mocked adapter, idempotency, partial failure, and quality_status/null
-  handling.
+  - A failed Actor run, or a reached budget, is recorded without crashing the api.
+  - The series identity rules hold.
+  - Tests cover `hasData`/`isPartial`/0 handling, hidden counts (−1 → unknown), the
+    absence of author fields, and the budget guard.
+  - One real smoke run per source once O6 is done.
 
 ### M4: Scoring v0 *(Codex owns; Claude reviews the product meaning)*
 
@@ -207,10 +210,15 @@ your local `.env` using the variable names shown.
 
 | # | Action | Needed by | Cost | Env var(s) |
 |---|---|---|---|---|
-| O0 | **Export Google Trends CSVs.** Done for 30 days and 7 days. **Still needed:** a *5-year* export, plus the *related queries*, for "saint laurent paris" and "dior jeans" (steps in the session report) | M3/M4 | Free | n/a (files in `data/imports/trends_csv/`, gitignored) |
-| O1 | *Start early:* apply for Google Trends API alpha access (developers.google.com/search/apis/trends) | Later, to automate provider A | Free | `GOOGLE_TRENDS_API_CREDENTIALS` |
-| O2 | *Start early:* create a Reddit developer app and check its Data API terms for your use | M8, if Reddit is chosen | Free for limited non-commercial use | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` |
-| O3 | Name the fashion publications for RSS | M8, or M3 if provider B is chosen | n/a | n/a |
-| O4 | A Google Cloud project with a YouTube Data API key (optional source) | M8, if chosen | Free quota | (named when it is added) |
-| O5 | AI provider key, *if* approved (P4) and you approve the spend; set a monthly limit | M6 | Paid | `ANTHROPIC_API_KEY` |
-| O6 | Apify account, only if an Actor is approved | When an Actor is approved | Paid | `APIFY_API_TOKEN` |
+| O0 | Google Trends 5-year exports | **Done** 2026-12-15 (they become the backfill) | Free | `data/imports/trends_csv/` |
+| **O6** | **Create an Apify account, choose a plan, set a monthly spend limit in the Apify console, and put the API token in `.env`** | **M3a real runs** (development can start without it) | About $15–40/month at the slice's scale (estimate below) | `APIFY_API_TOKEN`, `APIFY_MONTHLY_BUDGET_USD` |
+| O5 | AI provider key, *if* approved (P4) and you approve the spend; set a monthly limit | M6 (smart alias research) | Paid | `ANTHROPIC_API_KEY` |
+| ~~O1, O2, O4~~ | ~~Google Trends API, Reddit app, YouTube key~~ | Not needed (D-011: Apify instead) | n/a | n/a |
+
+**Apify cost estimate (slice: 2 entities, daily collection).** Each day: about 50 results
+per query on each of Instagram, TikTok, and Reddit, across about 2 queries per entity,
+plus a few Trends runs. That is about 600 results a day, or about 18,000 a month. At about
+$1–3 per 1,000 results, that comes to about **$20–40 a month**. Halving the sample size
+roughly halves it. Apify's free plan ($5 a month) covers only a few days; the **Starter
+plan is $19 a month** (including $19 of usage). The in-app budget guard stops collection
+at your cap.
