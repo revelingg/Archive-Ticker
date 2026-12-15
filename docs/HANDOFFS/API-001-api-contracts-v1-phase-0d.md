@@ -157,4 +157,34 @@ and specification §§6.2–6.4. Used installed Python 3.13 after the PATH alias
 
 `check_docs.py`: ok.
 
+### Codex review of revision 1 (4e83599)
+
+1. Slice reads and writes are feasible with v2 and the documented DB-003
+   fallbacks for origin and cadence. DB-003 remains separately reviewed.
+2. All 11 HLD operations and health are covered, including discovery actions.
+3. Quality mapping, supersession and score windows agree. See findings 1–2.
+4. FastAPI can implement the error envelope, filters, sort defaults, keyset
+   pagination and bounded exceptions. Response rules still conflict below.
+5. Q1–Q5 recommendations incorporated. Frontend mappings and A4 checked.
+6. Installed Python 3.13 ran `python scripts/check_docs.py` with
+   `docs lint: ok (21 files checked)` and
+   `python .agents/skills/agent-coordination/scripts/agent_queue.py validate`
+   with `ok: 9 task card(s) valid`.
+
+**Changes requested**
+
+1. Align §5 dashboard with §1. Use null for unavailable scalar fields
+   including new_discoveries_count and data_as_of. Reserve zero for a
+   computed empty count. Keep unavailable lists empty.
+2. Pin subject selection in §4. Both v2 tables allow entity_id AND
+   keyword_id on a row. Require keyword_id IS NULL for entity-only scores
+   and observation streams, or explicitly separate keyword streams. Otherwise
+   two keywords measured at the same time can collapse into one point, and a
+   keyword-specific calculation can displace the entity score. Specify a
+   stable final tie-break for equal collected_at values.
+3. Correct §5 discovery detail. In v2 the optional source_record_id can be
+   absent with evidence_count = 0. Subtracting one gives −1. Subtract only
+   an actual counted link from the permitted total. State the DB-003 rule
+   for fully linked evidence (visible records only, zero unlinked).
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

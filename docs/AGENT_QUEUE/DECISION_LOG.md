@@ -46,3 +46,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T03:21:31Z | API-001 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-14: 'merge and push, then start 0D ... proceed'. |
 | 2026-12-15T03:22:39Z | API-001 | under_review → changes_requested | codex | Section 5 requests consistent response shapes, score and observation selection rules, and current frontend mappings before implementation. |
 | 2026-12-15T03:24:27Z | DB-003 | awaiting_approval → ready | claude (delegated) | Schema half of API-001 validation, recommended by Codex; additive, design-only; Codex owns DATABASE.md. |
+| 2026-12-15T03:26:56Z | API-001 | under_review → changes_requested | codex | Section 5 identifies conflicting dashboard defaults, ambiguous mixed-subject selection and negative discovery counts. |
