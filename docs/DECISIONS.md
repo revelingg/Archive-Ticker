@@ -313,3 +313,42 @@ supersedes the old one rather than editing it.
 - **Affects:** M4 scoring windows and the evidence model, the M5 entity page, M6
   creator triggers, the ROADMAP history rule, and PRODUCT P1.
 
+## D-014: Discovery-first from seeds, sub-30-day trend windows, and a biweekly cycle (2026-12-15)
+
+- **Decided by:** the user.
+  - On discovery: "you wouldnt know that dior jeans are being driven your supposed to
+    DISCOVER that the jeans are being driven based on scraping and searching based on
+    the seeds".
+  - On windows: "instead of 90 days lets do within a month something could become
+    trending and we need to capitalize off that trend asap so a better timeframe i
+    would say is sub 30 days to determine whats currently trending each month and
+    every 2 weeks the scrapers go out and rescrape the internet to determine what next
+    i should get what i should invest into whata banging".
+- **Decisions:**
+  1. **Discovery-first.**
+     - Collection starts from the seeds only: designers, their aliases and their
+       creative directors (D-012).
+     - Items, product categories and named products are **extracted** from what is
+       collected: caption words, hashtags, and Trends related and rising queries. Each
+       becomes a brand × item candidate, such as Dior × jeans.
+     - Rising candidates enter the existing review queue and, once approved, become
+       tracked keywords or entities.
+     - No item is chosen in advance.
+  2. **Windows, superseding D-013 item 1.**
+     - The headline momentum compares **the last 14 days with the previous 14 days**,
+       so both windows fall within the last 28 days.
+     - The 30-day level and a 7-day early warning sit beside it.
+     - The 90-day window is dropped from the headline. D-013's seasonal context (13+
+       months) stays available as a label only.
+  3. **Biweekly cycle.**
+     - Every 14 days the scrapers re-collect everything, and the cycle ends with a
+       ranked **"what's moving now" report**:
+       - what to buy or source;
+       - what to watch;
+       - what is peaking or fading.
+     - Each line carries its drivers (D-013 item 4).
+     - Trends refreshes run in the same cycle, using `today 1-m` at daily resolution.
+- **Affects:** M4 (windows, report), M6 (extraction and candidate promotion), the
+  worker schedule (`SOCIAL_SCHEDULE` gains `biweekly` as the default, BE-008), and
+  PRODUCT question 5.
+

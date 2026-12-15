@@ -111,3 +111,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:46:22Z | DOC-008 | accepted → completed | claude (delegated) | Codex accepted round 3. |
 | 2026-12-15T08:48:52Z | BE-007 | under_review → accepted | claude | 15-month customTimeRange backfill; refresh unchanged; 122 tests incl. PostgreSQL. |
 | 2026-12-15T08:48:52Z | BE-007 | accepted → completed | claude (delegated) | D-013 history rule implemented. |
+| 2026-12-15T08:49:49Z | DOC-009 | awaiting_approval → ready | user (recorded by claude) | Owner 2026-12-15: 'sub 30 days'; 'every 2 weeks the scrapers go out'; 'your supposed to DISCOVER'. |
+| 2026-12-15T08:49:50Z | BE-008 | awaiting_approval → ready | claude (delegated) | Implements owner D-014 cadence. |

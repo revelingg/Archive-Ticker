@@ -1,6 +1,6 @@
 # Product
 
-> **Status:** Draft v1 · Last reviewed: 2026-12-15 (DOC-008). This document condenses
+> **Status:** Draft v1 · Last reviewed: 2026-12-15 (DOC-009). This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §1–3, §10, and §17. Where they differ, the
 > specification wins until this document is updated through a decision record.
 
@@ -31,8 +31,8 @@ The goal is **not** to show what is popular. It is to surface what is
 3. What evidence supports each trend, and from which signal family (search,
    discussion, video, editorial, marketplace supply, marketplace demand)?
 4. Which newly discovered keywords or designers should be monitored?
-5. How has a trend moved over 7, 30, and 90 days? The headline is 30 days vs 90 days
-   (D-013), shown next to the recent posts and searches driving it, like news on a
+5. How has a trend moved over 7, 30, and 90 days? The headline is the last 14 days vs the
+   previous 14 (D-014), refreshed every two weeks, shown next to the recent posts and searches driving it, like news on a
    stock page.
 6. What should the reseller investigate, source, watch, or avoid?
 
