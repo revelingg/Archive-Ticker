@@ -119,3 +119,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:55:44Z | BE-008 | under_review → accepted | claude | Biweekly anchored cycle, today 1-m refresh; 126 tests incl. PostgreSQL; Compose ok. |
 | 2026-12-15T08:55:44Z | BE-008 | accepted → completed | claude (delegated) | D-014 cadence implemented. |
 | 2026-12-15T09:00:47Z | DOC-010 | awaiting_approval → ready | user (recorded by claude) | Owner 2026-12-15: 'comphrensive AI search ... you as the model are responsible for broading the horrizon'. |
+| 2026-12-15T09:01:53Z | DOC-010 | under_review → changes_requested | codex | Qualify sampled TikTok rates, gate item queries on evidence, and clarify Instagram mode and data limits per section 5. |

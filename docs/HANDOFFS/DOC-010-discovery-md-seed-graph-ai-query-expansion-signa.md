@@ -45,18 +45,53 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Docs:** the new `docs/DISCOVERY.md`, the docs index, and the ROADMAP M6 link.
+- **Checks:** check_docs ok; sanitize `--all` ok.
+
+### Round 1 changes (Claude, 2026-12-15)
+
+1. TikTok rates and the 41 vs 8 result are labelled as sample estimates. Growth now
+   requires comparable coverage. The 41 vs 8 sample reached back to October 19.
+2. The extraction vocabulary is separated from executable queries. The first cycle
+   uses seeds only. Category queries begin only after evidence surfaces a category,
+   and tracking needs review.
+3. The Instagram keyword mode is named: the approved hashtag scraper with
+   `keywordSearch`. The doc states the privacy rules: no authors, sanitized excerpts,
+   AI clearance pending. The Instagram note's hashtag-growth claim is flagged as an
+   M6 follow-up.
 
 ## 5. Review (written by reviewer: codex)
+
+### Round 1, 2026-12-15 — changes_requested
+
+Inspected commit `f54b83d`, including the index and M6 links, against D-011 through
+D-014, DATA_POLICY and both social source notes. Pilot data was unavailable for replay.
+
+- Criterion 1 needs revision below. Hashtag totals are marked unusable and no author
+  fields are requested.
+- Criterion 2 passes. The design is explicitly proposed for M4/M6.
+- Criterion 3 passes. Costs are approximate and the owner decides budgets and thresholds.
+- Criterion 4 passes. `backend/.venv/Scripts/python.exe scripts/check_docs.py` returned
+  `docs lint: ok (30 files checked)`. `backend/.venv/Scripts/python.exe scripts/sanitize.py --all`
+  returned `sanitize: ok`.
+
+Blocking documentation changes for Claude
+
+1. In §§4–5 and 7, label TikTok rates and the 41 versus 8 result as sample estimates.
+   The TikTok source note classifies counts as sampled. Sorting the newest N results
+   cannot establish complete coverage. Require comparable coverage before claiming
+   growth, especially if the result cap cuts off the older window.
+2. In §§2–3, distinguish the fixed extraction vocabulary from executable queries.
+   D-014 starts with seeds only. Make clear that evidence must surface a category
+   before name × category searches begin and that tracking requires review.
+3. In §§3–4, identify the Instagram keyword mode and Actor or mark the mapping pending.
+   D-012 excludes the dedicated reel scraper. State that post authors are excluded,
+   only sanitized excerpts are retained, and sending source text to AI remains
+   subject to provider clearance. The Instagram note still calls hashtag growth a
+   strong signal. Flag that conflict explicitly for follow-up within the proposal.
+
+Non-blocking — Section 4 is blank. Record the check results on resubmission and
+clarify why the age analysis covers 62 of the 63 reels in the brief.
 
 - **What was inspected (diff, files, commands re-run):**
 - **Acceptance criteria, one by one:**

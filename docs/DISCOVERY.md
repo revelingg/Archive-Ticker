@@ -22,7 +22,7 @@ Each seeded designer expands into a graph. Every node is a source of queries:
 | Brand and aliases | Dior, Christian Dior, Dior Homme | The seed catalog |
 | Creative directors, with **dated tenures** | Hedi Slimane at Dior Homme; Kris Van Assche at Dior Homme | Verified from a cited source before seeding (D-012) |
 | Eras and collections | Dior Homme AW2008 "Lumière du Nord" | Learned from collected evidence |
-| Item categories | jeans, leather jacket, boots, shirt | A fixed, generic fashion vocabulary |
+| Item categories | jeans, leather jacket, boots, shirt | A fixed, generic **extraction vocabulary**. It is used to recognise mentions, not as queries |
 | Named items | Luster jeans, glitter jeans, Bloodluster jacket, L01 | Learned: rising queries, captions and repeated n-grams |
 | Language variants | エディスリマン, 에디 슬리먼 | Generated for markets where the evidence shows activity |
 
@@ -35,7 +35,12 @@ tenure dates, that attention would be credited to the wrong designer.
 The model (Claude, through the approved AI provider path in M6) is responsible for
 widening the search. It proposes queries; it never produces measurements.
 
-- **Query families per node:**
+- **Seeds only at the start (D-014).** The first cycle queries only the brand, its
+  aliases and its creative directors.
+- **Name × item category queries begin only after the evidence surfaces that category**
+  for that seed. An example is jeans appearing in Hedi Slimane's rising queries.
+- **A candidate becomes tracked only after review** in the queue.
+- **Query families per node, once unlocked:**
   - the name alone;
   - name × item category;
   - name × era;
@@ -49,6 +54,12 @@ widening the search. It proposes queries; it never produces measurements.
   - tenure links.
 - **Every query is stored with its provenance:** why it was generated, and from which
   evidence. Queries that keep returning nothing are retired.
+- **Privacy (D-011, DATA_POLICY).**
+  - Post authors are never stored.
+  - Only sanitized excerpts are kept, with handles and URLs stripped, and they are
+    redacted after 90 days.
+  - Sending source text to an AI provider stays subject to that provider's clearance.
+    That clearance is still pending in each source note.
 - **Brands with large beauty and fragrance lines** (for example Dior's lip balm,
   advent calendar and Sauvage) have that traffic separated into its own category.
   Otherwise seasonal beauty demand drowns the fashion signal.
@@ -59,13 +70,13 @@ The pilots on 2026-12-15 showed that sources differ in what they can prove:
 
 | Role | Source and mode | Why |
 |---|---|---|
-| **Momentum** (is it moving now?) | TikTok search sorted newest-first, giving the posting rate (videos per day) | The time span of the newest N videos measures the rate directly |
+| **Momentum** (is it moving now?) | TikTok search sorted newest-first, giving the posting rate (videos per day) | **A sample estimate.** The time span of the newest N returned videos estimates the rate. Growth is claimed only when both windows have comparable coverage, meaning the result cap did not cut off the older window |
 | Momentum | Google Trends `today 1-m`, comparing 14 days with 14 days | A daily, consistent index |
 | Momentum | Instagram hashtag posts (recent feed) | Recent posts ordered by time |
-| **Discovery** (what is it?) | Instagram keyword search for reels | Relevance-ranked and often old (33 of 62 reels were over 90 days old), but rich in named pieces and seasons |
+| **Discovery** (what is it?) | Instagram keyword search for reels: `apify/instagram-hashtag-scraper` with `keywordSearch=true` and `resultsType=reels` (an approved Actor, not the reel scraper excluded by D-012) | Relevance-ranked and often old (33 of 62 reels were over 90 days old), but rich in named pieces and seasons |
 | Discovery | TikTok most-relevant search | High-engagement examples and the vocabulary around them |
 | Discovery | Trends related and rising queries | Names the specific items people search for |
-| *Not usable* | Instagram hashtag totals (`apify/instagram-scraper` details) | Returned 0 for every hashtag tested |
+| *Not usable* | Instagram hashtag totals (`apify/instagram-scraper` details) | Returned 0 for every hashtag tested. **Follow-up:** the Instagram source note still calls hashtag `postsCount` growth a strong signal. It needs revising when M6 is briefed |
 
 ## 5. Extraction and candidates
 
@@ -114,12 +125,14 @@ the engine find what is moving?
   holiday: lip balm, advent calendar, gift sets.
 - **From the creator seed "Hedi Slimane":**
   - Search interest rose 97–170% (14 days against the previous 14).
+  - The post-count comparisons below are sample estimates.
   - His top related query is "hedi slimane jeans".
   - The rising queries include "hedi slimane clothes" and "hedi slimane leather jacket".
   - In posts, jeans and denim are the most-mentioned garment, and "luster" appears.
 - **Cross-check against a targeted scrape:**
   - Dior Jeans posting on TikTok rose about 5× (41 videos against 8, 14 days against
-    14).
+    14). This is a **sample estimate**: the newest 60 videos reached back to October 19,
+    so both windows were covered.
   - "Dior Denim" searches rose 103%.
   - "dior glitter jeans" was the top rising query.
 - **Conclusion:** creator seeds and query expansion are what make discovery work. The
