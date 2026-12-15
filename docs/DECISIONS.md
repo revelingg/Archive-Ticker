@@ -145,3 +145,15 @@ supersedes the old one rather than editing it.
 - **Consequences:** ARCHITECTURE, PRODUCT, DATA_POLICY, and `.env.example` are updated
   in DOC-002, and DATABASE.md in DB-002. The specification is unchanged; this record
   supersedes it where they differ.
+
+## D-008: Owner approvals for Phase 0C (2026-12-14)
+
+- **Decided by:** user ("yes approve both ... The visual of the site doesnt matter too
+  much now the UI can be fixed later").
+- **Decisions:**
+  - The visual direction in FRONTEND_DESIGN_SYSTEM.md is approved, with the light theme
+    only (F1, F2).
+  - The local MVP runs with **no login**, bound to localhost (confirming D-007 item 2).
+    Authentication is required before any non-local exposure.
+- **Consequence:** UI work prioritizes function, correctness, and data states over
+  visual polish. Visual refinement is a later, low-priority task.

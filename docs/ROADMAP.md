@@ -13,8 +13,8 @@ D-007), designed so it can grow into a SaaS product.
 |---|---|---|
 | 0A | Claude ↔ Codex coordination skill and queue | **Done** (2026-12-13) |
 | 0B | Repository audit, agent instructions, focused docs | **Done** (2026-12-13) |
-| 0C | Design direction: reference analysis, design system, sitemap, wireframes | **Done, pending owner approval of the visual direction** (FRONTEND_DESIGN_SYSTEM F1, F2). DOC-002, DB-002, and FE-001 were accepted |
-| 0D | API contracts agreed with Codex | Next |
+| 0C | Design direction: reference analysis, design system, sitemap, wireframes | **Done** (2026-12-14). The owner approved the visual direction and the no-login local MVP (D-008) |
+| 0D | API contracts agreed with Codex | **In progress** |
 | 0E | Milestone plan and the first implementation handoff | Not started |
 | 1 | Database, migrations, seed catalog | Not started |
 | 2 | First authorized data provider | Not started. **Blocked on owner actions** |

@@ -1,6 +1,6 @@
 # Frontend design system
 
-> **Status:** Draft v1, for owner review of the visual direction · Last reviewed: 2026-12-14 (FE-001).
+> **Status:** v1, approved by the owner (D-008); the visual polish can change later · Last reviewed: 2026-12-14 (FE-001).
 > Owner: Claude. It implements [SPECIFICATION.md](SPECIFICATION.md)
 > §10, §10.5, and §24.2, and [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md). The
 > data each component needs feeds [API_CONTRACTS.md](API_CONTRACTS.md) in Phase 0D.
@@ -266,5 +266,5 @@ never as an interpolated or zero point.
 
 | # | Question | Default if no answer |
 |---|---|---|
-| F1 | Approve this visual direction: serif display + Geist, warm paper, an oxblood accent, square and monochrome, and the ticker band? | Proceed with it into the prototype |
-| F2 | Is the light theme enough for the MVP? | Light only; dark tokens are kept for later |
+| F1 | Visual direction | **Approved** (D-008). The owner notes the visuals "can be fixed later": function first |
+| F2 | Light theme only for the MVP | **Approved** (D-008) |
