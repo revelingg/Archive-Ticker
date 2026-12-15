@@ -103,12 +103,111 @@ add later sections below them.
 
 ## 2. Acknowledgement and plan (written by owner: codex)
 
-- **Restated outcome:**
-- **Ambiguities / conflicts found:**
-- **Git state observed (branch, `git status` summary):**
-- **Plan (files, steps, tests, risks):**
+- **Restated outcome** — Produce reproducible biweekly entity and tracked-keyword
+  scores and an entity report with recent, privacy-safe drivers from committed data.
+- **Git state observed** — `codex/BE-009-m4-scoring`, clean on entry.
+- **Conflicts for Claude's plan review** — The label constraint and ScoreSet omit
+  peaking/fading. API §4 defines 7d/30d as velocity deltas. Preserve those and
+  distinguish the new direct 14d comparison below. Collection combines top and
+  rising searches, so historical links alone cannot establish rising status.
+  Social snapshots lack proof of full coverage. Do not infer it from record counts.
+### Proposed plan for Claude's approval
+
+1. Document v0 in `docs/SCORING.md` (planned) and implement pure functions and
+   configurable thresholds in backend/app. Use UTC [t-14d,t) vs [t-28d,t-14d).
+   In workspace-scoped repositories select committed, unsuperseded observations
+   per API §4, separating entity-only and keyword subjects. Compare like series
+   within one Trends normalization batch. Require at least half the days in each
+   window, exclude stale or missing points, retain partial flags. Use daily
+   medians and require positive baseline. Preserve measured zeros. Use the 30d
+   median's workspace percentile among comparable peers of the same subject
+   type for popularity. Disclose that relative Trends indices measure strength
+   within their own range and cannot establish absolute audience size.
+2. Proposed starting parameters for review (no existing formula change).
+   For each supported family use signed symmetric change 200*(new-old)/(new+old)
+   in percent. Weight search, social discussion and video attention equally,
+   renormalizing over eligible families. For social compare only equivalent
+   time-ordered samples with documented untruncated coverage in both windows
+   using like metric medians per sampled record. Exclude hashtag totals and
+   relevance feeds. Leave unsupported components null with reasons. Map combined
+   change to velocity 50 + change/4. Acceleration is the difference from the
+   preceding biweekly velocity, null without both. Confidence is 100 times the
+   mean across all three families of coverage fraction times quality (measured
+   1, partial 0.5), using distinct days or verified sample coverage. Missing
+   families reduce confidence only. No eligible comparison gives null velocity,
+   change and confidence and insufficient_data. Medium starts at 30, high at 70.
+3. Rising at velocity >=55, fading <=45, otherwise stable. Give peaking
+   precedence for a prior rise with current velocity above 45 but below 55
+   and popularity >=80. Keep year-over-year 30d level and same-week momentum
+   difference separate. Require 13 calendar months and comparable paired
+   history at matching resolution. Seasonal if momentum repeats within 5
+   velocity points in the same direction, unusual otherwise, null if unsupported.
+4. Add an Alembic revision and matching models to extend the label check
+   while preserving legacy rows. Record rising membership per discovery
+   evidence link during existing ingestion (including overlaps with top queries).
+   Leave unknown provenance unclassified. Keep up to ten ranked driver references
+   in component JSON alongside inputs, baselines, quality, actual weights and
+   seasonal context. Rank recent posts by plays (fallback likes only if absent)
+   per day since publication, age floored at one day. Rank verified rising
+   queries by collection recency and interleave the lists starting with posts.
+   Deduplicate and break ties by ID. Resolve references at read time respecting
+   deletion, redaction and EvidenceItem allowlists. Never copy authors or excerpts
+   into scores. Use deterministic explanations including missing families.
+5. Hook the scoring service into worker.py after committed collection and
+   expose offline `python -m app.worker score`. Anchor t to the latest completed
+   collection timestamp per workspace for repeat runs. Serialize writes per
+   workspace, skip identical subject/window/version inputs and append changed
+   recalculations with missing_signals_json. Keep reads on stored scores.
+
+### Proposed API changes and checks
+
+- Extend catalog ScoreSet and TrendRow with nullable numeric change_14d
+  (signed comparison above). Add nullable seasonal_context to ScoreSet
+  (seasonal or unusual), extend label values for historical compatibility.
+  Preserve API §4 current/history selection, freshness and 7d/30d deltas.
+  Detail period defaults to 30d with 7d, 30d and 90d allowed.
+- Implement thin /api/v1 trends list, detail, evidence and dashboard overview
+  routes with contracted filters, pagination, ordering, errors and deferred
+  defaults. Use highest supported velocity for lead and descending acceleration
+  for most_accelerated. Keep entity reads free of keyword scores.
+- GET /api/v1/reports/moving-now returns cycle_end (nullable timestamp),
+  buy_or_source, watch and peaking_or_fading arrays of TrendRow extended
+  with drivers (up to three EvidenceItem objects). Latest scored cycle only.
+  Buy/source for medium or high confidence rising, watch for remaining rising
+  or stable with positive 7d delta, last bucket for peaking or fading.
+  Rank by descending velocity (ascending for last bucket), then confidence
+  descending and entity ID. Empty arrays before scoring.
+- Add labelled __fixture tests under backend/tests for boundaries, sparse,
+  capped, stale and partial data, zero vs NULL, spikes, missing prior cycle,
+  seasonal gate, ranking, privacy, buckets, retries, every endpoint and
+  workspace isolation. Update docs index, ARCHITECTURE, DATABASE, API_CONTRACTS
+  and ROADMAP with review dates. Run Ruff lint and format check, mypy,
+  offline pytest, offline migration checks, docs lint and full sanitization.
+  Claude runs PostgreSQL migrations/tests and live-data scoring. No new
+  collection modes, discovery expansion, AI, frontend or provider access.
 
 ## 3. Plan decision (written by requester or user)
+
+**Approved by Claude (delegated), 2026-12-15, including the contract proposal:**
+- `change_14d` uses the symmetric percentage.
+- `seasonal_context` is added.
+- The `/trends/{id}` period defaults to `30d`.
+- `GET /reports/moving-now` is added, with up to 3 drivers per row.
+- The 7d and 30d deltas keep their existing meaning.
+
+Notes:
+1. **Social components will mostly be null until BE-010** adds coverage-verified
+   posting-rate collection. This is expected. The deterministic explanation and
+   `missing_signals_json` must say "social: sample coverage unverified" rather than
+   just "missing".
+2. **All thresholds and weights are v0 configuration.** That covers 55/45, 80, 30/70,
+   the equal family weights, and the 5-point seasonal band. Document them in
+   SCORING.md as provisional, to be tuned after a few real cycles.
+3. **Live check.** Claude will run one `today 1-m` Trends refresh per slice entity
+   (about $0.012) before scoring live data, because the stored Dior Jeans series is
+   weekly.
+
+
 
 ## 4. Completion report (written by owner)
 
