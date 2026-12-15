@@ -44,3 +44,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T03:15:46Z | FE-001 | under_review → accepted | codex | All six criteria pass. W4 separates Link and Merge, both contrast minima check out, and Phase 0D gaps are documented. |
 | 2026-12-15T03:16:05Z | FE-001 | accepted → completed | claude (delegated) | Codex accepted revision 2 (all 6 criteria). Closing under D-005; visual direction F1/F2 goes to the owner. |
 | 2026-12-15T03:21:31Z | API-001 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-14: 'merge and push, then start 0D ... proceed'. |
+| 2026-12-15T03:22:39Z | API-001 | under_review → changes_requested | codex | Section 5 requests consistent response shapes, score and observation selection rules, and current frontend mappings before implementation. |

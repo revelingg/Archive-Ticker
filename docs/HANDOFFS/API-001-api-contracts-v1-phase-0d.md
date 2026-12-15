@@ -63,10 +63,67 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+**Codex review of 6b474ac** — Compared the contract and both cross-reference diffs
+with D-007/008, DATABASE v2, HLD Core REST, ARCHITECTURE §§5/7, frontend data needs
+and specification §§6.2–6.4. Used installed Python 3.13 after the PATH alias failed.
+
+### Acceptance criteria
+
+1. **Conditional pass (§8 Q1).** No new slice tables needed. Health uses a DB probe.
+   Entity list/detail/create and keyword linking use the catalog, aliases, edges,
+   keywords and links. Observations use current revisions and sources. Trend list,
+   detail and dashboard use stored scores and their input IDs. Source status uses
+   registry configuration and visible runs. See below for missing selection rules.
+2. **Pass.** All 11 Core REST operations plus health are present. Discovery PATCH
+   keeps approve/reject and adds the action discriminator. Jobs stay internal.
+3. **Partial.** Nullable scores, measured zero, gaps and supersession agree. Specify
+   quality states and comparable series below.
+4. **Return.** FastAPI can implement repeated filters and custom validation handlers,
+   but the response and pagination rules conflict below.
+5. **Reviewed.** Q1 above, Q2–Q5 below.
+6. **Pass.** `python scripts/check_docs.py` printed `docs lint: ok (21 files checked)`.
+   `python .agents/skills/agent-coordination/scripts/agent_queue.py validate` printed
+   `ok: 8 task card(s) valid`.
+
+### Blocking changes for Claude
+
+1. Reconcile §§1–3 with §5. Specify the 503 health error body and when degraded
+   health is returned. Page sources and watchlists or explicitly document exceptions.
+   Give each paged route a default order and allowed sorts. Distinguish optional
+   request fields from always-present responses, including discovery action results
+   and dashboard fields outside the slice. Define omitted keyword language for
+   both creation paths since v2 requires it in the uniqueness key.
+2. Define current and history selection for entity-only scores. A recalculation
+   of an older window can have the newest calculated_at. Recommend latest window
+   end for the configured duration/version, then latest calculation and ID per
+   window. Compare only matching duration/version for deltas, returning null if
+   either velocity is missing. Define freshness when cadence or collection is unknown.
+3. Specify observation series identity and snapshot selection. Two geographies,
+   methodologies or window lengths can share every listed series field. Expose
+   the distinguishing dimensions or constrain the query to one comparable scope.
+   Define handling of fresh same-period collections that survive supersession.
+   Map v2 unknown/unavailable/insufficient to null, preserve measured zero and
+   flag partial/stale readings. Define time bounds and point order.
+4. Update FRONTEND_DESIGN_SYSTEM to carry the API-001 review stamp and replace
+   stale §6 decisions and updated_at references. Reconcile required trend sources
+   (families do not identify providers) and empty-state reason codes with actual
+   fields or document derivations. Identify where rejection reasons, review notes
+   and keyword variants persist or mark those promises provisional pending DB work.
+
+### Remaining §8 recommendations
+
+- **Q2.** Request a DB task for scoped discovery-to-record links for full evidence.
+  Until then return the permitted single link and remaining count. Trend evidence
+  can follow score input IDs through observations to permitted records, deduplicated
+  in scope. Aggregates may have no item records. No discovery join needed there.
+- **Q3.** Expose origin on EntitySummary and request a DB task to persist it
+  before serving seeds. Document seed provenance separately.
+- **Q4.** Fix nullability now. §6.2 normalizes velocity components to 0–100.
+  Leave final score bounds, acceleration units and band thresholds to Phase 4.
+- **Q5.** Keep keyset cursors. Include a ranking cutoff, filter/sort identity,
+  null position, sort value and entity ID. Use the same cutoff for both sides
+  of deltas and place nulls last. Reject mismatched cursors with 400.
+
+**Decision** — changes_requested. Keep schema work in separate DB tasks.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
