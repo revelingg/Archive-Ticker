@@ -133,3 +133,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T09:35:15Z | DOC-011 | under_review → accepted | codex | Evidence and review gates match DISCOVERY, phasing matches BE-010, and the completed report and both checks pass. |
 | 2026-12-15T09:35:35Z | DOC-011 | accepted → completed | claude (delegated) | Codex accepted round 2; KB architecture recorded. |
 | 2026-12-15T09:35:35Z | BE-010 | plan_proposed → in_progress | claude | DOC-011 accepted; plan approved with notes in section 3; begin implementation. |
+| 2026-12-15T16:42:31Z | BE-010 | decision | claude | Prior dispatch stalled only because Codex hit its ChatGPT usage limit (external, reset time passed); no code fix needed. Retrying with --force. |
