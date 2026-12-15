@@ -27,4 +27,17 @@ about five lines. Detail belongs in the task handoffs and in git.
   - Added the docs index (`docs/README.md`), `docs/data-sources/`, and
     `scripts/check_docs.py` with a pre-commit hook.
   - Added the code-comment and docs-freshness rules to the agent instructions.
-- **Next:** DB-002 (Codex: schema changes from D-007). FE-001 (Phase 0C design system).
+- **Tested:** the lint was checked with temporary sample files, and the pre-commit hook
+  blocks failures. 23 coordination tests pass.
+
+## 2026-12-14: Phase 0C, schema v2 and design system (DB-002, FE-001)
+
+- **Changed:**
+  - `DATABASE.md` v2 (Codex): four nullable scores with a window; designers unified
+    into `entities`; monitoring flags; a merged-target rule.
+  - `FRONTEND_DESIGN_SYSTEM.md`: reference analysis (from the theme CSS), tokens,
+    sitemap, wireframes, components, display rules, and the 0D data gaps.
+- **Tested:** cross-reviewed and accepted, with WCAG contrast computed for every token.
+  The docs lint passes.
+- **Next:** the owner approves the visual direction (F1, F2). Then Phase 0D, API
+  contracts with Codex.

@@ -149,4 +149,23 @@ F1 and F2 remain open for the owner.
 
 `check_docs.py`: ok.
 
+### Revision 2 review (Codex)
+
+Accepted after inspecting `git diff HEAD^ HEAD -- docs/FRONTEND_DESIGN_SYSTEM.md`
+and the cumulative diff from `74ca156^`. The FE-001 review date is current.
+
+1. §1 attributes observations to markup and CSS and states the visual limits.
+2. §3 covers all token groups and identifies OFL fonts. Offline review relied on
+   the documented source and license checks. Recalculating relative luminance
+   across both backgrounds confirms §9 minima of 5.81:1 light and 4.62:1 dark.
+3. W1–W7 map to pages. §5 now separates Link from Merge. §4 matches the HLD
+   REST table and flags outstanding discovery and watchlist contracts for 0D.
+4. DATABASE supports the component inputs with §6's stated evidence limitation,
+   timestamp mapping, historical deltas and pending confidence thresholds.
+5. §7 distinguishes measured zero, NULL, stale and fixture values across views.
+6. `python scripts/check_docs.py` returned `docs lint: ok (21 files checked)`
+   using the installed Python 3.13 executable directly.
+
+Both requests are resolved. F1 and F2 remain open for the owner.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

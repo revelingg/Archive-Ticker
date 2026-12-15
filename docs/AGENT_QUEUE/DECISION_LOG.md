@@ -41,3 +41,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T03:13:16Z | DB-002 | under_review → accepted | claude | All 6 criteria pass: four nullable scores + window, unified designer entity with no stale table refs outside the superseded spec, merged-target check, monitoring flags, security Qs updated, lint ok. |
 | 2026-12-15T03:13:16Z | DB-002 | accepted → completed | claude (delegated) | DATABASE.md v2 is the Phase 1 schema draft; closing under D-005. |
 | 2026-12-15T03:14:39Z | FE-001 | under_review → changes_requested | codex | W4 Link remains absent from the inbox wireframe. Section 9 overstates the minimum contrast across themes. See section 5. |
+| 2026-12-15T03:15:46Z | FE-001 | under_review → accepted | codex | All six criteria pass. W4 separates Link and Merge, both contrast minima check out, and Phase 0D gaps are documented. |
+| 2026-12-15T03:16:05Z | FE-001 | accepted → completed | claude (delegated) | Codex accepted revision 2 (all 6 criteria). Closing under D-005; visual direction F1/F2 goes to the owner. |

@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-14 (DOC-002). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-14 (FE-001). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17. The full
 > milestone plan is written in Phase 0E.
 
@@ -13,7 +13,7 @@ D-007), designed so it can grow into a SaaS product.
 |---|---|---|
 | 0A | Claude ↔ Codex coordination skill and queue | **Done** (2026-12-13) |
 | 0B | Repository audit, agent instructions, focused docs | **Done** (2026-12-13) |
-| 0C | Design direction: reference analysis, design system, sitemap, wireframes | **In progress.** DOC-002 (HLD adoption, docs lint), DB-002 (schema), FE-001 (design system) |
+| 0C | Design direction: reference analysis, design system, sitemap, wireframes | **Done, pending owner approval of the visual direction** (FRONTEND_DESIGN_SYSTEM F1, F2). DOC-002, DB-002, and FE-001 were accepted |
 | 0D | API contracts agreed with Codex | Next |
 | 0E | Milestone plan and the first implementation handoff | Not started |
 | 1 | Database, migrations, seed catalog | Not started |
