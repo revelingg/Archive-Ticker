@@ -1,16 +1,16 @@
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection, func, select
 from sqlalchemy.exc import OperationalError
 
-from app.api.routes.catalog import connection
+from app.api.routes.catalog import connection, current_context
 from app.main import app
 from app.models import tables as t
-from app.repositories.catalog import OWNER, WORKSPACE, stable_id
-from app.repositories.seed import seed
+from app.repositories.catalog import RequestContext
+from app.repositories.seed import OWNER, WORKSPACE, seed, stable_id
 
 BASE = "/api/v1/entities"
 NUMBER = stable_id("Number (N)ine")
@@ -302,25 +302,32 @@ def test_workspace_isolation(client: TestClient, db: Connection) -> None:
             confidence=1,
         )
     )
-    path = f"{BASE}/{hidden}"
-    assert client.get(path).status_code == 404
-    assert client.patch(path, json={"monitoring": False}).status_code == 404
-    assert client.post(path + "/aliases", json={"alias": "New"}).status_code == 404
-    assert client.post(path + "/keywords", json={"keyword": "New"}).status_code == 404
-    assert (
-        client.patch(PROFILE, json={"parent_entity_id": str(hidden)}).status_code == 404
-    )
-    assert (
-        client.post(
-            BASE,
-            json={
-                "canonical_name": "New",
-                "entity_type": "collection",
-                "parent_entity_id": str(hidden),
-            },
-        ).status_code
-        == 404
-    )
+
+    def assert_inaccessible(local: str, foreign: UUID) -> None:
+        path = f"{BASE}/{foreign}"
+        assert client.get(path).status_code == 404
+        assert client.patch(path, json={"monitoring": False}).status_code == 404
+        assert client.post(path + "/aliases", json={"alias": "New"}).status_code == 404
+        assert (
+            client.post(path + "/keywords", json={"keyword": "New"}).status_code == 404
+        )
+        assert (
+            client.patch(local, json={"parent_entity_id": str(foreign)}).status_code
+            == 404
+        )
+        assert (
+            client.post(
+                BASE,
+                json={
+                    "canonical_name": "New",
+                    "entity_type": "collection",
+                    "parent_entity_id": str(foreign),
+                },
+            ).status_code
+            == 404
+        )
+
+    assert_inaccessible(PROFILE, hidden)
     detail = client.get(PROFILE).json()
     assert detail["children"] == detail["relationships"] == detail["keywords"] == []
     assert detail["parent"] is None
@@ -336,6 +343,32 @@ def test_workspace_isolation(client: TestClient, db: Connection) -> None:
     assert client.post(PROFILE + "/keywords", json={"keyword": "Private"}).json()[
         "id"
     ] != str(keyword)
+
+    default_before = client.get(PROFILE).json()
+    app.dependency_overrides[current_context] = lambda: RequestContext(OWNER, other)
+    path = f"{BASE}/{hidden}"
+    assert_inaccessible(path, NUMBER)
+    assert [item["id"] for item in client.get(BASE).json()["items"]] == [str(hidden)]
+    assert client.get(BASE + "?q=Number").json()["items"] == []
+    detail = client.get(path).json()
+    assert detail["parent"] is None
+    assert detail["children"] == detail["relationships"] == detail["keywords"] == []
+    assert client.patch(path, json={"monitoring": False}).status_code == 200
+    assert (
+        client.post(path + "/aliases", json={"alias": "Number Nine"}).status_code == 201
+    )
+    assert client.post(path + "/keywords", json={"keyword": "Private"}).json()[
+        "id"
+    ] == str(keyword)
+    assert (
+        client.post(
+            BASE, json={"canonical_name": "Prada", "entity_type": "designer"}
+        ).status_code
+        == 201
+    )
+    del app.dependency_overrides[current_context]
+    assert client.get(PROFILE).json() == default_before
+    assert len(client.get(BASE).json()["items"]) == 31
 
 
 def test_inactive_owner(client: TestClient, db: Connection) -> None:

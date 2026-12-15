@@ -54,8 +54,9 @@ a slow collection never blocks a web request (specification §8.1).
 ## 3. Backend modules under `backend/app/`
 
 M1 implements the first six modules. The FastAPI entry point is `app.main:app`.
-Requests resolve the active seeded owner, default workspace and owner membership
-in a transaction. Catalog writes lock the workspace row until commit so concurrent
+A FastAPI dependency resolves the active seeded owner and default workspace by
+email, workspace name and owner membership in the request transaction. It requires
+exactly one match and passes both IDs to the catalog repository. Catalog writes lock the workspace row until commit so concurrent
 name, alias and keyword checks see the preceding write. The seed runs separately
 with `python -m app.seed`. Providers, jobs, intelligence and analytics are planned.
 

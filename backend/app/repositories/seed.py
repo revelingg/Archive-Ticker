@@ -1,6 +1,7 @@
 """Seed the specification §3.1 catalog in one transaction."""
 
 from datetime import UTC, datetime
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlalchemy import Connection
 from sqlalchemy.dialects.postgresql import insert
@@ -13,7 +14,16 @@ from app.models.tables import (
     workspace_members,
     workspaces,
 )
-from app.repositories.catalog import OWNER, WORKSPACE, Catalog, stable_id
+from app.repositories.catalog import DEFAULT_NAME, OWNER_EMAIL, Catalog, resolve_context
+
+
+def stable_id(key: str) -> UUID:
+    return uuid5(NAMESPACE_URL, "archive-ticker:" + key)
+
+
+OWNER = stable_id("owner")
+WORKSPACE = stable_id("default")
+
 
 DESIGNERS = [
     "Undercover",
@@ -56,7 +66,7 @@ def seed(db: Connection) -> None:
         insert(users)
         .values(
             id=OWNER,
-            email="owner@localhost.invalid",
+            email=OWNER_EMAIL,
             is_active=True,
             created_at=now,
             updated_at=now,
@@ -68,7 +78,7 @@ def seed(db: Connection) -> None:
         .values(
             id=WORKSPACE,
             owner_user_id=OWNER,
-            name="Default",
+            name=DEFAULT_NAME,
             created_at=now,
             updated_at=now,
         )
@@ -85,7 +95,8 @@ def seed(db: Connection) -> None:
         )
         .on_conflict_do_nothing(index_elements=["id"])
     )
-    catalog = Catalog(db, write=True)
+    context = resolve_context(db)
+    catalog = Catalog(db, context.workspace_id, context.user_id, write=True)
     for name in DESIGNERS:
         db.execute(
             insert(entities)

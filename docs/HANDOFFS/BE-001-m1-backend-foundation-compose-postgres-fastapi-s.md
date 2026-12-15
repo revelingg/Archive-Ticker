@@ -271,6 +271,40 @@ COMMIT;
   DATABASE record M1 boundaries and defaults. From root,
   `python scripts/check_docs.py` printed `docs lint: ok (22 files checked)`.
 
+### Revision for finding 1 (2026-12-14)
+
+- The FastAPI dependency resolves exactly one active owner membership by seed
+  email and workspace name. Missing or ambiguous matches return 503. Catalog
+  receives both IDs, scopes queries and locks by workspace and attributes
+  keyword creation to the resolved user. Stable IDs live in the seed module.
+- Updated route, catalog and seed repositories, baseline test imports and
+  catalog tests. A dependency override exercises the same denied reads, writes
+  and parent assignments in reverse, successful second-workspace mutations,
+  and an unchanged default profile after switching back.
+- **Docs updated.** ARCHITECTURE ?3, reviewed on the same BE-001 date.
+  No API or schema change. Claude should rerun PostgreSQL tests and
+  `alembic check` because this dispatch prohibits network access.
+- Used the backend venv on PATH with PYTHONUTF8=1. After correcting import
+  spacing with `ruff check --fix app/repositories/seed.py` (1 fixed),
+  final backend checks returned the following results.
+
+```text
+ruff check .
+All checks passed!
+ruff format --check .
+26 files already formatted
+mypy app tests
+Success: no issues found in 24 source files
+pytest -q -m "not postgres"
+..............                                                           [100%]
+StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+14 passed, 13 deselected, 1 warning in 0.49s
+```
+
+The same `alembic upgrade head --sql` pipeline above produced the identical
+15 CREATE TABLE lines including alembic_version and COMMIT. From root,
+`python scripts/check_docs.py` returned `docs lint: ok (22 files checked)`.
+
 ## 5. Review (written by reviewer: claude)
 
 ### Verification run by Claude (2026-12-14, local Docker; these needed the network or a database)

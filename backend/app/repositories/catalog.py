@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
-from typing import Any
-from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
+from typing import Any, NamedTuple
+from uuid import UUID, uuid4
 
 from sqlalchemy import Connection, RowMapping, and_, literal, or_, select
 
@@ -17,12 +17,33 @@ from app.models.tables import workspaces as w
 from app.schemas.catalog import Filters
 
 
-def stable_id(key: str) -> UUID:
-    return uuid5(NAMESPACE_URL, "archive-ticker:" + key)
+class RequestContext(NamedTuple):
+    user_id: UUID
+    workspace_id: UUID
 
 
-OWNER = stable_id("owner")
-WORKSPACE = stable_id("default")
+OWNER_EMAIL = "owner@localhost.invalid"
+DEFAULT_NAME = "Default"
+
+
+def resolve_context(db: Connection) -> RequestContext:
+    """Require a unique active owner membership for the local catalog."""
+    rows = db.execute(
+        select(u.c.id, w.c.id)
+        .select_from(w)
+        .join(u, w.c.owner_user_id == u.c.id)
+        .join(m, and_(m.c.workspace_id == w.c.id, m.c.user_id == u.c.id))
+        .where(
+            w.c.name == DEFAULT_NAME,
+            u.c.email == OWNER_EMAIL,
+            u.c.is_active,
+            m.c.role == "owner",
+        )
+        .limit(2)
+    ).all()
+    if len(rows) != 1:
+        raise Problem(503, "Default catalog unavailable")
+    return RequestContext(*rows[0])
 
 
 def ping(db: Connection) -> None:
@@ -30,22 +51,18 @@ def ping(db: Connection) -> None:
 
 
 class Catalog:
-    def __init__(self, db: Connection, write: bool = False):
+    def __init__(
+        self, db: Connection, workspace_id: UUID, user_id: UUID, *, write: bool = False
+    ):
         self.db = db
-        context = (
-            select(w.c.id)
-            .join(u, w.c.owner_user_id == u.c.id)
-            .join(m, and_(m.c.workspace_id == w.c.id, m.c.user_id == u.c.id))
-            .where(
-                w.c.id == WORKSPACE, u.c.id == OWNER, u.c.is_active, m.c.role == "owner"
-            )
-        )
+        self.workspace_id = workspace_id
+        self.user_id = user_id
         # Serialize competing name, alias and link checks within this workspace.
         if write:
-            context = context.with_for_update(of=w)
-        if db.scalar(context) is None:
-            raise Problem(503, "Default catalog unavailable")
-        self.scope = e.c.workspace_id == WORKSPACE
+            lock = select(w.c.id).where(w.c.id == workspace_id).with_for_update()
+            if db.scalar(lock) is None:
+                raise Problem(503, "Catalog unavailable")
+        self.scope = e.c.workspace_id == self.workspace_id
         parent = e.alias("parent")
         self.visible = (
             select(
@@ -58,7 +75,7 @@ class Catalog:
                 parent,
                 and_(
                     parent.c.id == e.c.parent_entity_id,
-                    parent.c.workspace_id == WORKSPACE,
+                    parent.c.workspace_id == self.workspace_id,
                 ),
             )
             .where(self.scope)
@@ -139,7 +156,7 @@ class Catalog:
         )
         query = (
             self.visible.join(r, edge)
-            .where(r.c.workspace_id == WORKSPACE)
+            .where(r.c.workspace_id == self.workspace_id)
             .add_columns(r.c.relationship_type, r.c.source_entity_id, r.c.confidence)
         )
         return list(self.db.execute(query.order_by(r.c.id)).mappings())
@@ -155,14 +172,14 @@ class Catalog:
             select(k)
             .join_from(k, links)
             .join(e, links.c.entity_id == e.c.id)
-            .where(self.scope, k.c.workspace_id == WORKSPACE, e.c.id == id)
+            .where(self.scope, k.c.workspace_id == self.workspace_id, e.c.id == id)
             .order_by(k.c.id)
         )
         return list(self.db.execute(query).mappings())
 
     def find_keyword(self, key: str, language: str) -> RowMapping | None:
         query = select(k).where(
-            k.c.workspace_id == WORKSPACE,
+            k.c.workspace_id == self.workspace_id,
             k.c.normalized_keyword == key,
             k.c.language == language,
         )
@@ -179,7 +196,7 @@ class Catalog:
         self.db.execute(
             e.insert().values(
                 id=id,
-                workspace_id=WORKSPACE,
+                workspace_id=self.workspace_id,
                 created_at=now,
                 updated_at=now,
                 status="active",
@@ -210,14 +227,14 @@ class Catalog:
         now = datetime.now(UTC)
         stmt = k.insert().values(
             id=uuid4(),
-            workspace_id=WORKSPACE,
+            workspace_id=self.workspace_id,
             keyword=name,
             normalized_keyword=normalized(name),
             language=language,
             status="active",
             monitoring=True,
             discovery_method="manual",
-            created_by_user_id=OWNER,
+            created_by_user_id=self.user_id,
             created_at=now,
             updated_at=now,
         )
@@ -226,7 +243,9 @@ class Catalog:
     def link(self, id: UUID, keyword_id: UUID) -> None:
         self.get(id)
         if not self.db.scalar(
-            select(k.c.id).where(k.c.id == keyword_id, k.c.workspace_id == WORKSPACE)
+            select(k.c.id).where(
+                k.c.id == keyword_id, k.c.workspace_id == self.workspace_id
+            )
         ):
             raise Problem(404, "Keyword not found")
         self.db.execute(

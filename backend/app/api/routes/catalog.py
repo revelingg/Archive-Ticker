@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import Connection
 
 from app.core.database import engine
-from app.repositories.catalog import Catalog, ping
+from app.repositories.catalog import Catalog, RequestContext, ping, resolve_context
 from app.schemas.catalog import (
     Alias,
     AliasInput,
@@ -38,11 +38,21 @@ def connection() -> Iterator[Connection]:
 Database = Annotated[Connection, Depends(connection, scope="function")]
 
 
-def context(request: Request, db: Database) -> Catalog:
-    return Catalog(db, write=request.method != "GET")
+def current_context(db: Database) -> RequestContext:
+    return resolve_context(db)
 
 
-Repo = Annotated[Catalog, Depends(context)]
+def catalog_repository(
+    request: Request,
+    db: Database,
+    context: Annotated[RequestContext, Depends(current_context)],
+) -> Catalog:
+    return Catalog(
+        db, context.workspace_id, context.user_id, write=request.method != "GET"
+    )
+
+
+Repo = Annotated[Catalog, Depends(catalog_repository)]
 
 
 @router.get("/health")

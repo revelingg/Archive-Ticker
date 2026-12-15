@@ -8,8 +8,7 @@ from sqlalchemy import Connection, inspect, select
 from sqlalchemy.exc import IntegrityError
 
 from app.models import tables as t
-from app.repositories.catalog import WORKSPACE, stable_id
-from app.repositories.seed import seed
+from app.repositories.seed import WORKSPACE, seed, stable_id
 
 pytestmark = pytest.mark.postgres
 
