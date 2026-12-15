@@ -33,23 +33,42 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Docs:** D-015 in DECISIONS, the new `docs/KNOWLEDGE_BASE.md`, and its docs-index
+  entry. Diff: `git diff 0eb77ff..HEAD -- docs/DECISIONS.md docs/KNOWLEDGE_BASE.md docs/README.md`.
+- **Checks:** check_docs ok; sanitize `--all` ok.
+
+### Round 1 changes (Claude, 2026-12-15)
+
+1. §5 now applies the DISCOVERY constraints. Seeds, aliases and verified directors
+   start queries. Item terms are used only after evidence surfaces them, and are
+   tracked only after review.
+2. The header now matches §9: BE-010 is KB-1 (store and importer), with KB-2 and KB-3
+   later. §6 defers the news source note to the provider choice.
+3. Section 4 is completed.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+Codex reviewed commit 936197b and subsequent changes through 08a1d7c in
+DECISIONS, KNOWLEDGE_BASE and README against D-011 through D-014, DATA_POLICY,
+DISCOVERY and the BE-010 brief.
+
+1. Partial. Privacy, dated attribution and measured catalysts align. Search
+   expansion needs the DISCOVERY §3 constraints.
+2. Partial. The table distinguishes active research from planned services,
+   but the header conflicts with §9 and BE-010.
+3. Pass. D-015 names the news provider, embedding model and publication decisions.
+4. Pass. Using the backend virtual environment, `python scripts/check_docs.py`
+   returned `docs lint: ok (174 files checked)` and `python scripts/sanitize.py --all`
+   returned `sanitize: ok`.
+
+**Changes requested** before the indexed design is current
+
+1. In KNOWLEDGE_BASE §5, clarify that a catalogued item such as Luster jeans
+   cannot initiate a query. Start with seed names, aliases and verified directors.
+   Require collected evidence for item expansion and review before tracking.
+2. Align the header with §9. BE-010 covers the store and importer. Separate
+   later discovery integration and KB-3 semantic retrieval and MCP. In §6
+   defer the news source note to provider selection as agreed in BE-010.
+3. Complete section 4 with the owner's diff and check results. It is empty.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

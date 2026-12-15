@@ -1,6 +1,6 @@
 # Fashion knowledge base
 
-> **Status:** Proposed (DOC-011, D-015). The research layer is active; PostgreSQL, retrieval and the MCP server are planned in BE-010 · Last reviewed: 2026-12-15 (DOC-011).
+> **Status:** Proposed (DOC-011, D-015). The research layer is active. BE-010 covers the PostgreSQL store and the vault importer (KB-1). Discovery integration (KB-2) and semantic retrieval with MCP (KB-3) are planned later · Last reviewed: 2026-12-15 (DOC-011).
 
 A persistent, structured research system shared by Claude, Codex and the Archive
 Ticker application. It holds what is *known* about each designer: its history, people,
@@ -95,9 +95,17 @@ Each entity carries **terms**. Each term has a language, script and a type:
 - collector slang;
 - hashtag form.
 
-Every term is backed by a claim. Terms feed the query generator in DISCOVERY §3.
-The knowledge base is how the engine learns to search for "Luster jeans" or Japanese
-spellings without being told.
+Every term is backed by a claim. Terms feed the query generator in DISCOVERY §3, **under
+DISCOVERY's constraints:**
+
+- A cycle's queries start from seed names, their aliases and verified creative
+  directors only.
+- A catalogued item or product term, such as "Luster jeans", **cannot start a query
+  on its own.** It is used only after collected evidence in the current data surfaces
+  it for that seed, and it is tracked only after review.
+
+The knowledge base tells the engine *how* to search for what the evidence surfaces:
+spellings, scripts, model names. It does not decide *what* to search for.
 
 ## 6. News and event intelligence (separate layer)
 
@@ -117,7 +125,7 @@ News is **catalyst intelligence, not measurement**.
   - Confirmed catalysts appear as drivers beside the trend, like news on a stock page
     (D-013).
 - **The news provider needs the owner's approval** under DATA_POLICY before any
-  collection. A source note is to be proposed with BE-010.
+  collection. Its source note comes with that provider choice, which is separate from BE-010.
 
 ## 7. Retrieval, RAG and MCP (planned)
 

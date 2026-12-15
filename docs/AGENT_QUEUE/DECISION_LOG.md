@@ -129,3 +129,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T09:28:13Z | BE-009 | accepted → completed | claude (delegated) | M4 scoring v0 verified live on the slice; closing. |
 | 2026-12-15T09:29:47Z | DOC-011 | awaiting_approval → ready | user (recorded by claude) | Owner 2026-12-15: 'Design the fashion knowledge base as a persistent, structured, SaaS-ready research system'. |
 | 2026-12-15T09:30:13Z | BE-010 | awaiting_approval → ready | user (recorded by claude) | Owner 2026-12-15 directed the knowledge store design and a Codex backend handoff before implementation. |
+| 2026-12-15T09:33:52Z | DOC-011 | under_review → changes_requested | codex | Preserve D-014 evidence gates for item queries, reconcile MCP and news scope with BE-010, and complete section 4. |
