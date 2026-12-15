@@ -1,5 +1,7 @@
 # Agent coordination: Claude Code ↔ Codex
 
+> **Status:** Active · Last reviewed: 2026-12-14 (DOC-002).
+
 How the two coding agents in this repository divide work, who decides what, and how
 work moves between them. The agents' own instructions are in the skill
 (`.agents/skills/agent-coordination/`). This page is the explanation for people.
@@ -130,7 +132,7 @@ python .agents/skills/agent-coordination/scripts/agent_queue.py list --all
 | Delegated-authority rules (throwaway repo): self-review blocked, self-approval blocked, rationale required, escalation locks out the delegate, de-escalation, decision log | Passed, 2026-12-13 |
 | Headless `codex exec` smoke test, read-only: skill discovered, helper ran, no files changed | Passed, 2026-12-13 (22 s, 6,126 tokens) |
 | **COORD-002**, protocol change reviewed by Codex through `dispatch_codex.py` (automated, write sandbox) | Dispatch 1 stopped correctly on an uncommitted file, which exposed a dispatcher bug (fixed). Dispatch 2 completed a real review: 4 blocking findings, all confirmed and fixed. Round 2: 3 more findings, all fixed. Round 3: **accepted**. **Passed**: three fully automated review rounds with no manual agent switching |
-| `scripts/test_agent_queue.py`, 23 stdlib tests | All pass. Each review finding has a regression test that failed before its fix: 7 for round 1 and 4 for round 2 |
+| `.agents/skills/agent-coordination/scripts/test_agent_queue.py`, 23 stdlib tests | All pass. Each review finding has a regression test that failed before its fix: 7 for round 1 and 4 for round 2 |
 
 Known quirks inside the Codex sandbox:
 

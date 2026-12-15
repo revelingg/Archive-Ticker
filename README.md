@@ -6,9 +6,9 @@ authorized data sources. It aims to show what is rising, how fast, and how
 confident that reading is, so emerging demand is visible before it becomes
 mainstream.
 
-> **Status: pre-alpha.** There is no application code yet. The project is in
-> Phase 0: setting up the development workflow and the specification. See
-> [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: pre-alpha.** There is no application code yet. The project is in Phase 0
+> (foundations and design). It is being built first as a **local MVP**; the end goal
+> is a SaaS product. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Principles
 
@@ -28,13 +28,14 @@ Alembic. Details are in the [specification](docs/SPECIFICATION.md#8-application-
 
 ## Documentation
 
-| Document | Contents |
-|---|---|
-| [docs/SPECIFICATION.md](docs/SPECIFICATION.md) | Complete product and technical specification |
-| [docs/AGENT_COORDINATION.md](docs/AGENT_COORDINATION.md) | How the two coding agents hand work to each other |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones and status |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Dated product and architecture decisions |
-| `docs/PRODUCT.md`, `ARCHITECTURE.md`, `API_CONTRACTS.md`, `DATABASE.md`, `DATA_POLICY.md`, `FRONTEND_DESIGN_SYSTEM.md` | Focused documents (being written in Phase 0B) |
+Start with the **[docs index](docs/README.md)**, which lists every document and when to
+read it. The key ones:
+
+- [docs/PRODUCT.md](docs/PRODUCT.md): what the product does, and the MVP scope.
+- [docs/MVP_HIGH_LEVEL_DESIGN.md](docs/MVP_HIGH_LEVEL_DESIGN.md): the MVP system
+  design.
+- [docs/ROADMAP.md](docs/ROADMAP.md): milestones and status.
+- [docs/SPECIFICATION.md](docs/SPECIFICATION.md): the full original specification.
 
 ## How this repository is built
 

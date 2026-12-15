@@ -46,11 +46,13 @@ add later sections below them.
 - **Mocked / incomplete / unverified behavior:**
 - **Deviations from the approved plan:**
 - **Follow-up work:**
+- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
 
 ## 5. Review (written by reviewer: {reviewer})
 
 - **What was inspected (diff, files, commands re-run):**
 - **Acceptance criteria, one by one:**
+- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
 - **Findings (blocking / non-blocking):**
 - **Decision:** accepted | changes_requested
 

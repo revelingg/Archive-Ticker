@@ -1,6 +1,6 @@
 # Data policy
 
-> **Status:** Draft v1 (Phase 0B, 2026-12-13). Claude coordinates this document and
+> **Status:** Draft v1 · Last reviewed: 2026-12-14 (DOC-002). Claude coordinates this document and
 > Codex validates its technical handling (specification §16.3). It condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §4, §5, §6.1, §13, and §24.5. **No provider
 > is approved yet.** Enabling a provider is a security- and rights-sensitive decision
@@ -13,10 +13,10 @@
    reuse.
 2. **Never bypass** CAPTCHAs, logins, paywalls, rate limits, or technical
    restrictions. Never collect private or restricted content.
-3. **A vendor's ability to retrieve data is not a right to use it.** Third-party
-   scraper vendors (for example Apify actors or Bright Data) are **not approved**.
-   Each one would need written confirmation of source authorization and commercial
-   rights.
+3. **A vendor's ability to retrieve data is not a right to use it.** Collection
+   vendors such as Apify Actors or Bright Data are an optional *mechanism* (D-007).
+   Each Actor or dataset is reviewed like a source: the underlying platform's terms,
+   the vendor's terms, commercial rights, and cost. Spend is escalated to the owner.
 4. **Collect the minimum.** Store only the fields the product needs. Avoid personal
    and sensitive data.
 5. **Respect** each provider's terms, attribution, retention, deletion, and
@@ -66,7 +66,7 @@ going, not whether collection is allowed.
 | eBay | Marketplace supply / demand | eBay developer APIs | **pending** | Active listings ≠ sales; asking price ≠ sold price |
 | Grailed, Depop | Marketplace | Partnership or license only | **pending** | No scraping |
 | TikTok | Social / video | Research API (restricted) or a licensed feed | **denied** (by policy) | Its terms prohibit automated extraction without written approval. Feature flag stays off (`TIKTOK_PROVIDER_ENABLED=false`) |
-| Apify / Bright Data | (vendors) | Third-party scraping | **denied** (by policy) | Their tokens are deliberately left out of `.env.example` |
+| Apify Actors / Bright Data | (collection vendors) | Paid vendor runs or datasets | **pending**: per Actor or dataset | Approval covers both the vendor and the underlying platform's rights. An Actor that targets TikTok inherits TikTok's `denied` status |
 
 ## 4. Metric semantics
 

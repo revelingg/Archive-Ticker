@@ -1,6 +1,6 @@
 # Product
 
-> **Status:** Draft v1 (Phase 0B, 2026-12-13). This document condenses
+> **Status:** Draft v1 · Last reviewed: 2026-12-14 (DOC-002). This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §1–3, §10, and §17. Where they differ, the
 > specification wins until this document is updated through a decision record.
 
@@ -20,7 +20,7 @@ The goal is **not** to show what is popular. It is to surface what is
 
 | User | Need | Release |
 |---|---|---|
-| **Primary:** an archive and designer fashion reseller (the owner) | Spot rising demand before it is mainstream: what to research, source, watch, or avoid | MVP |
+| **Primary:** an archive and designer fashion reseller (the owner) | Spot rising demand before it is mainstream: what to research, source, watch, or avoid | **Local MVP**: single owner, runs on their machine, no login (D-007) |
 | Small resale teams and researchers | Shared workspaces and watchlists | After the MVP. The data model is ready from day one |
 | Paying SaaS customers | Subscription access | Out of scope until later (§2.2) |
 
@@ -48,8 +48,10 @@ The goal is **not** to show what is popular. It is to surface what is
   interest.
 - **Authorized data only.** Public visibility is not permission (see
   [DATA_POLICY.md](DATA_POLICY.md)).
-- **Velocity and confidence are separate.** A fast trend can have weak evidence. Both
-  are shown.
+- **Four scores, kept separate:** *popularity* (current level), *velocity* (rate of
+  change), *acceleration* (change in velocity), and *confidence* (strength of the
+  evidence), plus a trend label (D-007). A fast trend can have weak evidence; every
+  score is shown.
 - **Scores are estimates**, not predictions of demand or profit.
 - **Fixtures are labelled.** Mock data is never presented as real.
 - **Modular monolith.** Losing one provider never breaks the app.
@@ -124,10 +126,14 @@ The schema is in [DATABASE.md](DATABASE.md).
 
 ## 9. Open product decisions (need the owner)
 
+What the owner has to do outside the code (API applications, keys) is tracked in
+[ROADMAP.md](ROADMAP.md) under **Owner actions**.
+
+
 | # | Decision | Why it matters | Claude's recommendation |
 |---|---|---|---|
 | P1 | **First search-interest source.** The Google Trends API is an alpha with limited tester access. | MVP item 8 needs a search-interest collector | Apply for Google Trends API access now; it is free but needs your account. Meanwhile, build the adapter and use **manual CSV import** from trends.google.com for development, clearly labelled. |
-| P2 | **First discussion/content source** | MVP item 8 needs one | Start with **editorial RSS feeds**, but each feed is collected only after its publisher's terms have been reviewed in a source note and you have approved it (see [DATA_POLICY.md](DATA_POLICY.md) §2). Feeds are often free to read, but reuse rights, attribution, and excerpt limits vary by publisher. Next, the Reddit Data API: it needs registration, and commercial use needs Reddit's agreement. Third, the YouTube Data API: official, with quota limits. Costs and terms for each are confirmed in its source note before approval. |
-| P3 | **Authentication approach** | Security-sensitive; some options are paid | A self-hosted email and password login with proper hashing and short-lived sessions is enough for a single-owner MVP. Revisit managed auth before SaaS. *Decide before Phase 1 auth work.* |
+| P2 | **First discussion/content source** | MVP item 8 needs one | Start with **editorial RSS feeds**, but each feed is collected only after its publisher's terms have been reviewed in a source note and you have approved it (see [DATA_POLICY.md](DATA_POLICY.md) §2). Feeds are often free to read, but reuse rights, attribution, and excerpt limits vary by publisher. Next, the Reddit Data API: it needs registration, and commercial use needs Reddit's agreement. Third, the YouTube Data API: official, with quota limits. Costs and terms for each are confirmed in its source note before approval. **Apify** Actors are an optional mechanism for sources with no direct API: each Actor is reviewed like a source, and any spend is yours to approve (D-007). |
+| P3 | **Authentication approach** | Security-sensitive; some options are paid | **Deferred (D-007):** the local MVP has no login and is bound to localhost. Decide before any non-local exposure or SaaS step. |
 | P4 | **AI provider for classification** | Paid API (Phase 3) | Anthropic API, cost-capped, behind a service interface. *Decide at Phase 3.* |
 | P5 | **Hosting** | Paid (Phase 7) | Defer. Local Docker until Phase 7. |

@@ -26,6 +26,8 @@ behavior, and never silently change an approved contract.
 | Endpoints | `docs/API_CONTRACTS.md` (agreed in Phase 0D), `docs/ARCHITECTURE.md` §5 |
 | Providers, ingestion, metrics | `docs/DATA_POLICY.md`. **No provider may be enabled unless its status there is `approved`** |
 | Module boundaries | `docs/ARCHITECTURE.md` |
+| Which doc covers what | `docs/README.md` (the docs index) |
+| MVP system design | `docs/MVP_HIGH_LEVEL_DESIGN.md`, as reconciled in decision D-007 |
 | Anything else | `docs/SPECIFICATION.md` (the full specification) |
 
 Start every session with
@@ -45,9 +47,26 @@ Start every session with
 - **AI output is schema-validated and evidence-linked**, and it is optional to
   ingestion.
 - **Quality gates:** `ruff check`, `ruff format --check`, `pytest`, a type check
-  (mypy or pyright), and the migration checks. Report the exact commands and their
+  (mypy or pyright), the migration checks, and `python scripts/check_docs.py`. Report the exact commands and their
   output. Never weaken a test to make it pass.
 - **Mocks and fixtures only in tests**, clearly labelled.
+
+## Code comments
+
+One brief comment above each logical section is enough. No line-by-line narration, no
+restating what the code plainly does, and no comments about past mistakes. Public
+functions get a one-line docstring when the name isn't self-explanatory.
+
+## Docs stay current (enforced)
+
+- **Start from `docs/README.md`,** the index of every doc and when to read it.
+- **Same task, same docs.** Anything that changes behavior, a contract, the schema, or
+  the structure updates the affected doc in the same task, and bumps its
+  `Last reviewed: YYYY-MM-DD (TASK-ID)` line.
+- **Fix in place.** Docs describe the current state: fix wrong text, don't write
+  about the fix.
+- **Run `python scripts/check_docs.py`** before reporting. The pre-commit hook runs
+  it as well.
 
 ## Authority and escalation
 

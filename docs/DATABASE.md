@@ -1,5 +1,7 @@
 # Archive Ticker database
 
+> **Status:** Draft v1, accepted (DB-001) · Last reviewed: 2026-12-14 (DOC-002). Owner: Codex.
+
 Phase 0B draft for review. [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
 and Alembic for migrations. Use `archive_ticker` for the database identifier

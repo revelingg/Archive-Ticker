@@ -47,7 +47,9 @@ Decide, and record the rationale; the helper logs it to
 
 | Task touches | Read |
 |---|---|
+| Which doc covers what | `docs/README.md` (the docs index) |
 | Product behavior | `docs/PRODUCT.md`, then `docs/SPECIFICATION.md` |
+| MVP system design | `docs/MVP_HIGH_LEVEL_DESIGN.md`, as reconciled in decision D-007 |
 | Frontend design | `docs/FRONTEND_DESIGN_SYSTEM.md` (Phase 0C), specification §10, §10.5, §24.2 |
 | API shapes | `docs/API_CONTRACTS.md` (Phase 0D) |
 | Data meaning and providers | `docs/DATA_POLICY.md`, `docs/DATABASE.md` |
@@ -65,6 +67,23 @@ Decide, and record the rationale; the helper logs it to
 - **Fixture data is visibly labelled** and never shown as live.
 - Accessibility: keyboard navigation and reduced motion are respected. Color is never
   the only signal.
+
+## Code comments
+
+One brief comment above each logical section is enough. No line-by-line narration, no
+restating what the code plainly does, and no comments about past mistakes. Public
+functions get a one-line docstring when the name isn't self-explanatory.
+
+## Docs stay current (enforced)
+
+- **Start from `docs/README.md`,** the index of every doc and when to read it.
+- **Same task, same docs.** Anything that changes behavior, a contract, the schema, or
+  the structure updates the affected doc in the same task, and bumps its
+  `Last reviewed: YYYY-MM-DD (TASK-ID)` line.
+- **Fix in place.** Docs describe the current state: fix wrong text, don't write
+  about the fix.
+- **Run `python scripts/check_docs.py`** before reporting. The pre-commit hook runs
+  it as well.
 
 ## Safety
 

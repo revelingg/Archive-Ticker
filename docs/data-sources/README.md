@@ -1,0 +1,38 @@
+# Data-source notes
+
+> **Status:** Active (no sources reviewed yet) · Last reviewed: 2026-12-14 (DOC-002).
+
+There is one file per provider: `<provider>.md`, for example `reddit.md`. A note is
+the evidence for an approval decision under [DATA_POLICY.md](../DATA_POLICY.md) §2.
+No provider may be enabled without an approved note.
+
+## Template
+
+Copy this into `<provider>.md` and fill in every line. Write "unknown" rather than
+guessing.
+
+```markdown
+# <Provider>
+
+> **Status:** pending | approved | denied | revoked · Last reviewed: YYYY-MM-DD (<TASK-ID>)
+
+- Official docs and access method:
+- Eligibility / application needed (owner action?):
+- Fields available, and their meaning (signal family, metric names, units):
+- Observed, sampled, estimated, or normalized:
+- Historical coverage and refresh frequency:
+- Rate limits and quotas:
+- Cost:
+- Commercial-use rights:
+- Retention, deletion, attribution, and redistribution rules:
+- May the content be sent to an AI provider?
+- Personal data involved, and how it is minimized:
+- Known gaps and failure modes:
+- Credentials needed (env var names only):
+- Owner decision (date, quote):
+```
+
+## Notes
+
+None yet. The first notes are written when Phase 2 (first provider) begins. See
+[ROADMAP.md](../ROADMAP.md) for the owner actions that unblock them.

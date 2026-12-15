@@ -1,0 +1,5 @@
+#!/bin/sh
+# Docs lint + queue validation before every commit (enable once: git config core.hooksPath .githooks)
+PY=python; command -v python >/dev/null 2>&1 || PY=python3
+$PY scripts/check_docs.py --staged || exit 1
+$PY .agents/skills/agent-coordination/scripts/agent_queue.py validate || exit 1

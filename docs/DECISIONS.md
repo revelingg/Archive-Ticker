@@ -102,3 +102,46 @@ supersedes the old one rather than editing it.
   two agents).
 - **Revisit if:** Codex switches to API-key billing, which would make dispatch a
   financial decision, or the runs prove unreliable.
+
+## D-007: Adopt the owner's MVP high-level design, reconciled with the specification (2026-12-14)
+
+- **Decided by:** user. They supplied `docs/MVP_HIGH_LEVEL_DESIGN.md` (the HLD) and said
+  the "end goal is integration to a SAAS product but now we are simply building a local
+  MVP".
+- **Reconciliation** (Claude, as the delegate, for the routine points). Where the HLD and
+  the specification differ:
+  1. **Scope:** a local, single-owner MVP. The schema stays workspace-scoped (specification
+     §1.2), with one default workspace, so the move to SaaS needs no data migration. The
+     MVP builds no multi-tenant features: no invitations and no workspace switching.
+  2. **Authentication:** following the HLD ("appropriate authentication before public
+     exposure"), the MVP runs **local-only, bound to localhost, with no login**. The
+     `users` and `workspaces` tables exist, with a seeded owner. Authentication is
+     required before any non-local exposure, and that step is escalated. This defers
+     PRODUCT.md P3.
+  3. **Apify:** an optional collection *mechanism*, reviewed per Actor (the underlying
+     platform's rights, Apify's terms, and cost). Its status is `pending`, not denied;
+     spend is escalated. Bright Data is treated the same way. TikTok stays `denied`
+     unless an authorized path is approved.
+  4. **Scores:** popularity, velocity, acceleration, and confidence, plus the trend label.
+     The HLD adds popularity and acceleration to the specification's velocity and
+     confidence. DATABASE.md is updated via DB-002.
+  5. **Entity model:** the HLD uses one `FashionEntity` with an optional parent, where the
+     specification has a separate `designers` table. Codex proposes the final shape in
+     DB-002. Claude recommends that designer becomes an entity type, which also closes
+     DATABASE.md open question 2.
+  6. **API:** the HLD's entity-centric endpoints are the baseline for Phase 0D.
+     Collection and scoring are internal worker jobs; the MVP has no endpoint that
+     triggers them.
+  7. **Runtime:**
+     - APScheduler inside the worker, which closes ARCHITECTURE A1.
+     - Pandas is allowed in analytics.
+     - Docker Compose runs all four services (frontend 3000, API 8000, DB 5432).
+     - The HLD's NFR targets are adopted as preliminary.
+  8. **Read path:** dashboard requests read precomputed scores. There is no live
+     collection, no LLM call, and no heavy recalculation per request.
+  9. **First vertical slice:** one entity, one authorized provider, persisted
+     observations, a score, and a dashboard. This is proposed to the owner before broad
+     implementation.
+- **Consequences:** ARCHITECTURE, PRODUCT, DATA_POLICY, and `.env.example` are updated
+  in DOC-002, and DATABASE.md in DB-002. The specification is unchanged; this record
+  supersedes it where they differ.

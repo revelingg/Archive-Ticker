@@ -114,10 +114,11 @@ before your first transition in a session.
    `plan_required: false`.
 3. **Implement only the approved scope.** If the scope must change, move to `blocked`;
    escalate if the change is significant.
-4. **Report** in section 4 (commands and their real output), then move to
-   `review_requested`.
-5. **As reviewer:** inspect the actual diff, re-run the checks, write section 5, then
-   move to `accepted` or `changes_requested`.
+4. **Report** in section 4: commands and their real output, plus **Docs updated** (run
+   `python scripts/check_docs.py`). Then move to `review_requested`.
+5. **As reviewer:** inspect the actual diff, re-run the checks, confirm the docs are
+   current (stale docs are blocking), write section 5, then move to `accepted` or
+   `changes_requested`.
 6. **In a dispatched (headless) run:** nobody can answer you. Never record a user
    decision. Escalate instead of guessing, and stop at the next gate.
 
