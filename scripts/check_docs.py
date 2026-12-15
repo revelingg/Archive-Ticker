@@ -27,7 +27,10 @@ NO_HEADER = {"README.md", "SPECIFICATION.md", "DECISIONS.md", "DEVELOPMENT_LOG.m
 LOGS = {"DECISIONS.md", "DEVELOPMENT_LOG.md"}
 STATUS_RE = re.compile(r"\*\*Status:?\*\*.*Last reviewed:\s*\d{4}-\d{2}-\d{2}", re.I)
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-PATH_RE = re.compile(r"`((?:docs|\.agents|\.claude|scripts|\.githooks)/[^`\s]+|[A-Z_]+\.md)`")
+PATH_RE = re.compile(r"`((?:docs|\.agents|\.claude|scripts|\.githooks|backend|frontend)/[^`\s]+|[A-Z_]+\.md)`")
+# backend/ and frontend/ refs are checked only when they name a file; a line containing
+# "planned" may mention files that do not exist yet.
+PLANNED_RE = re.compile(r"\bplanned\b", re.I)
 CODE_DIRS = ("backend/", "frontend/")
 
 
@@ -58,8 +61,11 @@ def check_links_and_paths(p: Path, text: str) -> list[str]:
             errs.append(f"{p.relative_to(ROOT)}: broken link -> {target}")
     if p.name in LOGS and p.parent == DOCS:
         return errs
-    for ref in PATH_RE.findall(body):
+    refs = [r for line in body.splitlines() if not PLANNED_RE.search(line) for r in PATH_RE.findall(line)]
+    for ref in refs:
         if any(c in ref for c in "<>*{}$") or ref.endswith("..."):
+            continue
+        if ref.startswith(CODE_DIRS) and "." not in ref.rsplit("/", 1)[-1]:
             continue
         candidates = [ROOT / ref.rstrip("/"), p.parent / ref]
         if not any(c.exists() for c in candidates):

@@ -47,5 +47,7 @@ A conflict you find is a bug: fix the lower-ranked document, or record a decisio
 - The completion report lists **Docs updated**. Use "none needed: <reason>" when
   nothing changed.
 - The reviewer checks this. Stale or contradicting docs are a blocking finding.
+- A path to a file that doesn't exist yet goes on a line containing the word
+  "planned". Otherwise the lint treats it as broken.
 - Docs describe the **current** state. Fix wrong text in place; don't write
   corrections about it. History belongs in DECISIONS, the decision log, and git.

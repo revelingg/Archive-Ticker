@@ -36,7 +36,7 @@ files: put them in your local `.env` using the variable names shown.
 | O2 | **Start early:** create a Reddit developer app and check its Data API terms for your use | Phase 2, if Reddit is chosen | Free for limited non-commercial use. Commercial use needs Reddit's agreement | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` |
 | O3 | Choose the first sources (P1, P2 in [PRODUCT.md](PRODUCT.md)) and name the fashion publications whose RSS feeds you want | Start of Phase 2 | n/a | n/a |
 | O4 | Create a Google Cloud project with a YouTube Data API key (optional source) | Phase 2+, if chosen | Free quota | (named when it is added) |
-| O5 | Anthropic API key with a monthly spend limit | Phase 3 (AI discovery) | Paid | `ANTHROPIC_API_KEY` |
+| O5 | AI provider key, *if* the AI provider is approved (P4: Anthropic is recommended) and you approve the spend. Set a monthly limit | Phase 3 (AI discovery) | Paid | `ANTHROPIC_API_KEY` |
 | O6 | Apify account, only if an Actor is approved | When an Actor is approved | Paid | `APIFY_API_TOKEN` |
 
 Nothing is needed yet. Phases 0C–1 run without any keys.

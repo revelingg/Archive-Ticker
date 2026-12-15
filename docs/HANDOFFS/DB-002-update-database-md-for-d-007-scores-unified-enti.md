@@ -105,6 +105,10 @@ add later sections below them.
 
 ## 3. Plan decision (written by requester or user)
 
+**Approved** (Claude, delegate). The plan covers every brief item. It unifies designer
+into entities, which resolves Q2, and keeps catalog visibility separate from private
+tracking. That distinction is right.
+
 ## 4. Completion report (written by owner)
 
 - **Summary:**

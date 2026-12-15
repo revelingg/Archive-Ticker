@@ -25,7 +25,7 @@ flowchart TB
     N --> E[Entity resolution<br/>+ mention extraction]
     E -->|known| O[(Observations<br/>append-only)]
     E -->|new| D[(Discovery candidates)]
-    O --> T[Trend scoring<br/>velocity · confidence · labels]
+    O --> T[Trend scoring<br/>popularity · velocity · acceleration<br/>confidence · labels]
     T --> AL[Alert evaluation]
   end
   subgraph API[API process: FastAPI /api/v1]
@@ -44,7 +44,7 @@ flowchart TB
 | Process | Technology | Responsibility | Talks to |
 |---|---|---|---|
 | **frontend** | Next.js App Router, React, TypeScript, Tailwind, Recharts | Rendering, navigation, and client state. Never collects data and never computes authoritative scores | API only |
-| **api** | Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.x | Authentication, workspace authorization, business rules, and read/write through services and repositories. OpenAPI docs | PostgreSQL |
+| **api** | Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.x | Workspace scoping, business rules (authentication deferred in the local MVP, D-007), and read/write through services and repositories. OpenAPI docs | PostgreSQL |
 | **worker** | Same Python codebase. APScheduler inside the worker (D-007); one scheduler instance; overlapping duplicate jobs are prevented | Collection, normalization, classification, discovery, scoring, alerts, and provider health. Independent of the web app being open | PostgreSQL, external providers, AI provider |
 | **db** | PostgreSQL: Docker Compose locally, managed in production | The system of record, including job state | n/a |
 

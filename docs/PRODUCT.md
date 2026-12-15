@@ -73,13 +73,15 @@ The goal is **not** to show what is popular. It is to surface what is
 **In the MVP** (specification §2.1):
 
 - Responsive dashboard.
-- Authentication, with a workspace model ready for SaaS.
+- A workspace-scoped data model ready for SaaS. The local MVP has one owner and **no
+  login**; authentication comes before any non-local exposure (D-007).
 - Designers with aliases; fashion entities and their relationships; keywords.
 - Keyword and designer discovery queue.
 - Modular provider adapters, with **at least one search-interest collector and one
   discussion or content collector**, subject to provider approval.
 - Historical observations in PostgreSQL.
-- Transparent, versioned velocity and confidence scores.
+- Transparent, versioned popularity, velocity, acceleration, and confidence scores
+  (D-007).
 - Trend and designer detail pages, watchlists, and basic in-app alerts.
 - Scheduled background collection; logs, retries, provider health, and tests.
 - Seed data for the initial designers (specification §3.1).

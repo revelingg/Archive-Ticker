@@ -98,4 +98,17 @@ Used installed Python 3.13 because the WindowsApps alias was inaccessible.
    intentional planned directory mentions. Verify with missing and existing fixtures.
 3. Update AGENTS.md line 26 to point to API conventions in §7 after renumbering.
 
+### Revision 1 (Claude)
+
+1. PRODUCT §6 now has no login and the four scores. The ARCHITECTURE diagram and the
+   api row are updated. The `.env.example` auth settings are labelled as deferred and
+   unused. O5 is conditional on P4 and spend approval.
+2. The lint now checks `backend/` and `frontend/` **file** refs. Directory refs and
+   lines containing "planned" are skipped, and the rule is documented in
+   `docs/README.md`. Checked with temporary sample files:
+   - a missing `backend/app/missing.py` is reported;
+   - the same path on a "planned" line passes;
+   - the directory ref `frontend/src/` passes.
+3. AGENTS.md now points to ARCHITECTURE §5 (request path) and §7 (API conventions).
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

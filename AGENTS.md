@@ -23,7 +23,7 @@ behavior, and never silently change an approved contract.
 |---|---|
 | Anything cross-agent | `.agents/skills/agent-coordination/SKILL.md` (use the `agent-coordination` skill) |
 | Schema, models, migrations | `docs/DATABASE.md`, `docs/DECISIONS.md` |
-| Endpoints | `docs/API_CONTRACTS.md` (agreed in Phase 0D), `docs/ARCHITECTURE.md` §5 |
+| Endpoints | `docs/API_CONTRACTS.md` (agreed in Phase 0D), `docs/ARCHITECTURE.md` §5 (request path) and §7 (API conventions) |
 | Providers, ingestion, metrics | `docs/DATA_POLICY.md`. **No provider may be enabled unless its status there is `approved`** |
 | Module boundaries | `docs/ARCHITECTURE.md` |
 | Which doc covers what | `docs/README.md` (the docs index) |

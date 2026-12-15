@@ -33,3 +33,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T03:04:24Z | DOC-002 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-14: comments brief; docs never stale as a lint; read and integrate the MVP HLD; local MVP, SaaS end goal. |
 | 2026-12-15T03:04:48Z | DB-002 | awaiting_approval → ready | claude (delegated) | Implements user-adopted D-007 in the schema doc; Codex owns DATABASE.md (spec §16.3); design-only. |
 | 2026-12-15T03:07:22Z | DOC-002 | under_review → changes_requested | codex | PRODUCT section 6 contradicts D-007 on login and scores. Lint missed a nonexistent backend file. See section 5 for corrections. |
+| 2026-12-15T03:07:50Z | DB-002 | plan_proposed → in_progress | claude | Plan covers all 6 brief items; unified designer entity with private-tracking separation approved. |
+| 2026-12-15T03:08:35Z | FE-001 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-14: 'lets move onto phase 0C'. |
