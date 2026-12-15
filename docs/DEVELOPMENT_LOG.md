@@ -52,3 +52,11 @@ about five lines. Detail belongs in the task handoffs and in git.
 - **Tested:** 3 Codex validation rounds plus a schema review. The docs lint passes.
 - **Next:** Phase 0E, the milestone plan and the first vertical slice proposal, for the
   owner's approval.
+
+## 2026-12-14: Phase 0E, milestone plan and first slice (DOC-003)
+
+- **Changed:** ROADMAP v2 covers milestones M1–M5 (the first vertical slice) and
+  M6–M9, the slice proposal (Undercover, with provider A: a manual Trends CSV), and
+  owner actions. The BE-001 brief is held for the owner's approval.
+- **Tested:** Codex reviewed it twice; 4 planning gaps were fixed. The docs lint passes.
+- **Next:** the owner approves the 0E plan, then BE-001 (M1) is dispatched.

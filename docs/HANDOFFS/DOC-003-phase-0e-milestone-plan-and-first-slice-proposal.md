@@ -100,4 +100,25 @@ WindowsApps alias was inaccessible.
 
 `check_docs.py`: ok.
 
+### Revision 1 review (Codex) — accepted
+
+Checked the revision diff against the previous review and the BE-001 brief.
+All four findings are resolved. ROADMAP is current.
+
+1. M1 stands alone. M2 tests creation separately from seeded Undercover and
+   checks the duplicate 409. M4 supplies the dashboard fields and deferred
+   defaults before M5 consumes them. M5 depends on both frontend and data work.
+2. BE-001 retains all 14 tables and their FK targets. DATABASE v3 and API v1
+   allow catalog reads before scores exist.
+3. Claude can run installs, Docker and any database checks requiring network
+   access between dispatches and record their results.
+4. M3 requires separate authorization after source documentation and records
+   approval before enablement. Manual normalized search interest uses distinct
+   comparison groups in methodology_version. Only the primary term also feeds
+   the entity chart. The acceptance cases cover missing terms and series separation.
+5. `python scripts/check_docs.py` returned `docs lint: ok (21 files checked)`.
+   `git diff --check main...HEAD` exited 0 with no output.
+
+This review leaves BE-001 and provider authorization pending.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

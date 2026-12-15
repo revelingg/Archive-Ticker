@@ -53,3 +53,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T03:29:13Z | API-001 | accepted → completed | claude (delegated) | Codex accepted revision 2 (all 6 criteria); contract agreed for Phase 1+. Closing under D-005. |
 | 2026-12-15T03:33:24Z | DOC-003 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-14: 'merge and push, then start 0E'. |
 | 2026-12-15T03:34:25Z | DOC-003 | under_review → changes_requested | codex | Resolve the seeded Undercover conflict, assign dashboard overview, and document CSV approval order and entity series mapping. |
+| 2026-12-15T03:35:45Z | DOC-003 | under_review → accepted | codex | Revision 1 resolves all four findings. Milestone dependencies, baseline, offline workflow and CSV proposal pass review. Owner approval remains pending. |
+| 2026-12-15T03:35:58Z | DOC-003 | accepted → completed | claude (delegated) | Codex accepted revision 1; 0E plan ready for owner approval. Closing under D-005. |
