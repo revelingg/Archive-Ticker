@@ -97,3 +97,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:35:35Z | BE-005 | under_review → accepted | claude | D-012 removals, ASCII hashtags, migration 0004; 106 tests incl. PostgreSQL; Compose ok; live app runs for Instagram and TikTok succeeded with minimized records. Deferred settlement follows as BE-006. |
 | 2026-12-15T08:35:35Z | BE-005 | accepted → completed | claude (delegated) | M3b verified offline and live. |
 | 2026-12-15T08:35:35Z | DOC-005 | changes_requested → cancelled | user (recorded by claude) | Owner accepted 2026-12-15: 'I also accept doc-005'. Content stands (ed91652). Recorded as cancelled only because the helper reserves 'accepted' for the assigned reviewer, who authored part of the revision. |
+| 2026-12-15T08:35:52Z | BE-006 | awaiting_approval → ready | claude (delegated) | Budget accuracy defect found in BE-005 live verification; within approved M3 scope. |
