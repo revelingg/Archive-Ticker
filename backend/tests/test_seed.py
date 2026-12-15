@@ -12,6 +12,15 @@ from app.repositories.seed import CATALOG_PATH, seed, stable_id
 
 def test_catalog_contents(db: Connection) -> None:
     data = json.loads(CATALOG_PATH.read_bytes())
+    data.append(
+        {
+            "canonical_name": "Dior Jeans",
+            "aliases": [
+                {"alias": a, "verification_status": "unverified"}
+                for a in ("Dior Denim", "Dior Denim Jeans")
+            ],
+        }
+    )
     assert set(db.execute(select(t.entities.c.id, t.entities.c.canonical_name))) == {
         (stable_id(d["canonical_name"]), d["canonical_name"]) for d in data
     }

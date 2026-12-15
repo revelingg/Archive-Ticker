@@ -4,6 +4,15 @@ from collections.abc import Iterator
 from uuid import uuid4
 
 import pytest
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.compiler import compiles
+
+
+@compiles(JSONB, "sqlite")
+def fixture_json(*args: object, **kwargs: object) -> str:
+    return "JSON"
+
+
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection, create_engine
@@ -53,6 +62,12 @@ def empty_db(request: pytest.FixtureRequest) -> Iterator[Connection]:
                 t.entity_relationships,
                 t.keywords,
                 t.keyword_entity_links,
+                t.data_sources,
+                t.ingestion_runs,
+                t.observations,
+                t.keyword_discoveries,
+                t.discovery_evidence,
+                t.source_records,
             ],
         )
         yield conn

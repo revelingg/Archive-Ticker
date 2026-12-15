@@ -6,8 +6,8 @@ authorized data sources. It aims to show what is rising, how fast, and how
 confident that reading is, so emerging demand is visible before it becomes
 mainstream.
 
-> **Status: pre-alpha.** M1 implements the local catalog API and PostgreSQL
-> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-15 (BE-002).
+> **Status: pre-alpha.** M3a adds local Trends ingestion to the catalog API and PostgreSQL
+> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-15 (BE-003).
 
 ## Principles
 
@@ -30,7 +30,7 @@ database host to `db`. PostgreSQL initializes credentials on first volume creati
 Both published ports are loopback-only. The MVP has no login. Keep it private.
 
 ```powershell
-docker compose build api
+docker compose build api worker
 docker compose up -d --wait db
 docker compose run --rm api alembic upgrade head
 docker compose run --rm api python -m app.seed
@@ -47,6 +47,28 @@ They carry no measurements or scores. The OpenAPI schema is at
 named volume. For migration failures inspect `alembic current` and the error,
 correct configuration and retry unapplied work. Repair any applied schema
 through a new reviewed forward revision.
+
+### Trends collection (M3a)
+
+After migration and seeding, inspect the two sources and preview a collection.
+The preview reads the catalog without writing a run or contacting Apify.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/sources
+docker compose run --rm worker python -m app.worker collect --source apify_google_trends --entity dior-jeans --dry-run
+```
+
+The seed adds Dior Jeans under Dior with two aliases. Only Saint Laurent and
+Dior Jeans start monitored. The first M3a seed switches off the other seeded
+designers in older catalogs. Subsequent runs preserve monitoring edits.
+
+The worker exits when scheduling is disabled. Keep `APIFY_LIVE=false` and
+`WORKER_SCHEDULE_ENABLED=false` for offline work. Check existing local
+configuration separately because updating the example file leaves it untouched.
+The default monthly allowance is USD 1.00. Live admission also requires a token,
+positive `APIFY_PRICE_PER_ITEM_USD` and positive `APIFY_MARGIN_USD`. Verify both
+against provider pricing and set the account limit before any authorized run.
+The reservation covers this application's estimates only. CSV stays disabled.
 
 ### Backend checks
 

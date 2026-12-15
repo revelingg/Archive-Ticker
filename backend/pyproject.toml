@@ -6,10 +6,10 @@ build-backend = "setuptools.build_meta"
 name = "archive-ticker"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["fastapi>=0.121", "uvicorn", "pydantic>=2,<3", "pydantic-settings>=2", "sqlalchemy>=2.0.20,<3", "psycopg[binary]>=3,<4", "alembic>=1.13"]
+dependencies = ["fastapi>=0.121", "uvicorn", "pydantic>=2,<3", "pydantic-settings>=2", "sqlalchemy>=2.0.20,<3", "psycopg[binary]>=3,<4", "alembic>=1.13", "httpx", "apscheduler>=3.10,<4"]
 
 [project.optional-dependencies]
-dev = ["ruff", "pytest", "httpx", "mypy"]
+dev = ["ruff", "pytest", "mypy"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

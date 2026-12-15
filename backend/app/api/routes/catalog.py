@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -20,7 +21,8 @@ from app.schemas.catalog import (
     Patch,
     Results,
 )
-from app.services import catalog
+from app.schemas.metrics import Observations, Sources
+from app.services import catalog, metrics
 
 router = APIRouter(
     prefix="/api/v1",
@@ -89,3 +91,31 @@ def alias(repo: Repo, id: UUID, data: AliasInput) -> Alias:
 @router.post("/entities/{id}/keywords", status_code=201)
 def keyword(repo: Repo, id: UUID, data: KeywordInput) -> Keyword:
     return catalog.add_keyword(repo, id, data)
+
+
+@router.get("/sources")
+def sources(repo: Repo) -> Sources:
+    return metrics.sources(repo)
+
+
+@router.get("/entities/{id}/observations")
+def observations(
+    repo: Repo,
+    id: UUID,
+    start: Annotated[datetime | None, Query(alias="from")] = None,
+    to: datetime | None = None,
+    signal_family: str | None = None,
+    metric_name: str | None = None,
+    geography: str | None = None,
+    language: str | None = None,
+) -> Observations:
+    return metrics.observations(
+        repo,
+        id,
+        start,
+        to,
+        signal_family=signal_family,
+        metric_name=metric_name,
+        geography=geography,
+        language=language,
+    )

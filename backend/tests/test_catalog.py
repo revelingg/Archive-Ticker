@@ -22,7 +22,7 @@ def test_health_and_spec(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "database": "ok", "version": app.version}
     paths = client.get("/api/v1/openapi.json").json()["paths"]
-    assert sum(len(v) for v in paths.values()) == 7
+    assert sum(len(v) for v in paths.values()) == 9
 
 
 def test_simulated_outage() -> None:
@@ -59,7 +59,7 @@ def test_repeat_seed(client: TestClient, db: Connection) -> None:
         ]
 
     before = ids()
-    assert list(map(len, before)) == [1, 1, 1, 104, 55, 0]
+    assert list(map(len, before)) == [1, 1, 1, 105, 57, 0]
     assert client.patch(PROFILE, json={"monitoring": False}).status_code == 200
     seed(db)
     assert ids() == before
@@ -167,7 +167,7 @@ def test_keysets(client: TestClient, sort: str) -> None:
         if not cursor:
             break
         params["cursor"] = cursor
-    assert cursor is None and len(rows) == len({row["id"] for row in rows}) == 104
+    assert cursor is None and len(rows) == len({row["id"] for row in rows}) == 105
     if sort.endswith("created_at"):
         assert [row["id"] for row in rows] == sorted(row["id"] for row in rows)
     else:
@@ -343,12 +343,12 @@ def test_workspace_isolation(client: TestClient, db: Connection) -> None:
     detail = client.get(PROFILE).json()
     assert detail["children"] == detail["relationships"] == detail["keywords"] == []
     assert detail["parent"] is None
-    assert len(client.get(BASE + "?limit=200").json()["items"]) == 104
+    assert len(client.get(BASE + "?limit=200").json()["items"]) == 105
     assert len(client.get(BASE + "?q=Undercover").json()["items"]) == 1
     assert client.get(BASE + "?q=Hidden").json()["items"] == []
     assert db.scalar(select(t.entities.c.monitoring).where(t.entities.c.id == hidden))
     assert db.scalar(select(func.count()).select_from(t.keywords)) == 1
-    assert db.scalar(select(func.count()).select_from(t.entity_aliases)) == 56
+    assert db.scalar(select(func.count()).select_from(t.entity_aliases)) == 58
     assert (
         client.post(PROFILE + "/aliases", json={"alias": "Hidden"}).status_code == 201
     )
@@ -380,7 +380,7 @@ def test_workspace_isolation(client: TestClient, db: Connection) -> None:
     )
     del app.dependency_overrides[current_context]
     assert client.get(PROFILE).json() == default_before
-    assert len(client.get(BASE + "?limit=200").json()["items"]) == 104
+    assert len(client.get(BASE + "?limit=200").json()["items"]) == 105
 
 
 def test_inactive_owner(client: TestClient, db: Connection) -> None:

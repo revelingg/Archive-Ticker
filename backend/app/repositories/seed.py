@@ -6,11 +6,12 @@ from typing import Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter
-from sqlalchemy import Connection
+from sqlalchemy import Connection, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.names import normalized, slug
 from app.models.tables import (
+    data_sources,
     entities,
     entity_aliases,
     users,
@@ -99,6 +100,27 @@ def seed(db: Connection, path: Path = CATALOG_PATH) -> None:
         )
         .on_conflict_do_nothing(index_elements=["id"])
     )
+    # Apply the slice defaults once to pre-M3 catalogs. Preserve later user edits.
+    if path == CATALOG_PATH and not db.scalar(
+        select(data_sources.c.id).where(
+            data_sources.c.id == stable_id("apify_google_trends")
+        )
+    ):
+        db.execute(
+            entities.update()
+            .where(
+                entities.c.workspace_id == WORKSPACE,
+                entities.c.origin == "seed",
+                entities.c.id.in_(
+                    [
+                        stable_id(d.canonical_name)
+                        for d in designers
+                        if d.canonical_name != "Saint Laurent"
+                    ]
+                ),
+            )
+            .values(monitoring=False)
+        )
     context = resolve_context(db)
     catalog = Catalog(db, context.workspace_id, context.user_id, write=True)
     for designer in designers:
@@ -112,7 +134,7 @@ def seed(db: Connection, path: Path = CATALOG_PATH) -> None:
                 slug=slug(name),
                 entity_type=designer.entity_type,
                 origin_country=designer.origin_country,
-                monitoring=True,
+                monitoring=name == "Saint Laurent",
                 status="active",
                 origin="seed",
                 created_at=now,
@@ -134,3 +156,62 @@ def seed(db: Connection, path: Path = CATALOG_PATH) -> None:
                     )
                     .on_conflict_do_nothing(index_elements=["id"])
                 )
+
+    if path != CATALOG_PATH:
+        return
+    target_id = stable_id("Dior Jeans")
+    db.execute(
+        insert(entities)
+        .values(
+            id=target_id,
+            workspace_id=WORKSPACE,
+            canonical_name="Dior Jeans",
+            slug="dior-jeans",
+            entity_type="garment",
+            parent_entity_id=catalog.get(stable_id("Dior"))["id"],
+            monitoring=True,
+            status="active",
+            origin="seed",
+            created_at=now,
+            updated_at=now,
+        )
+        .on_conflict_do_nothing(index_elements=["id"])
+    )
+    catalog.get(target_id)
+    for alias in ("Dior Denim", "Dior Denim Jeans"):
+        db.execute(
+            insert(entity_aliases)
+            .values(
+                id=stable_id("alias:" + alias),
+                entity_id=target_id,
+                alias=alias,
+                normalized_alias=normalized(alias),
+                verification_status="unverified",
+            )
+            .on_conflict_do_nothing(index_elements=["id"])
+        )
+    for source, provider, url, approved in [
+        (
+            "apify_google_trends",
+            "apify",
+            "https://apify.com/apify/google-trends-scraper",
+            True,
+        ),
+        ("trends_csv", "csv", "https://trends.google.com", False),
+    ]:
+        db.execute(
+            insert(data_sources)
+            .values(
+                id=stable_id(source),
+                name=source,
+                provider_type=provider,
+                documentation_url=url,
+                approval_status="approved" if approved else "pending",
+                enabled=approved,
+                expected_cadence_hours=24 if approved else None,
+                configuration_json={},
+                created_at=now,
+                updated_at=now,
+            )
+            .on_conflict_do_nothing(index_elements=["id"])
+        )

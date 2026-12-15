@@ -14,7 +14,7 @@ def test_baseline_sql() -> None:
     buffer = StringIO()
     command.upgrade(Config("alembic.ini", output_buffer=buffer), "head", sql=True)
     sql = " ".join(buffer.getvalue().split())
-    assert sql.count("CREATE TABLE ") == 15
+    assert sql.count("CREATE TABLE ") == 17
     assert sql.endswith("COMMIT;")
     for table in metadata.sorted_tables:
         # Alembic may emit the same named constraints in a different order.

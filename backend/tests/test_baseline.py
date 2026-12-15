@@ -30,6 +30,8 @@ def test_from_empty(postgres: Connection) -> None:
         "source_records",
         "observations",
         "trend_scores",
+        "keyword_discoveries",
+        "discovery_evidence",
     }
     assert set(inspector.get_table_names()) == expected | {"alembic_version"}
     for name in expected:
@@ -64,7 +66,9 @@ def test_missingness_and_retries(postgres: Connection) -> None:
         )
     )
     assert postgres.execute(
-        select(t.data_sources.c.enabled, t.data_sources.c.approval_status)
+        select(t.data_sources.c.enabled, t.data_sources.c.approval_status).where(
+            t.data_sources.c.id == source
+        )
     ).one() == (False, "pending")
     with pytest.raises(IntegrityError), postgres.begin_nested():
         postgres.execute(

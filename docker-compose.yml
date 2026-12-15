@@ -24,5 +24,20 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker", "schedule"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      DATABASE_HOST: db
+      APIFY_LIVE: ${APIFY_LIVE:-false}
+      APIFY_API_TOKEN: ${APIFY_API_TOKEN:-}
+      APIFY_MONTHLY_BUDGET_USD: ${APIFY_MONTHLY_BUDGET_USD:-1.00}
+      APIFY_PRICE_PER_ITEM_USD: ${APIFY_PRICE_PER_ITEM_USD:-0}
+      APIFY_MARGIN_USD: ${APIFY_MARGIN_USD:-0}
+      WORKER_SCHEDULE_ENABLED: ${WORKER_SCHEDULE_ENABLED:-false}
 volumes:
   pgdata:

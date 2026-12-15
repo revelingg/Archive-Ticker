@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-15 (DOC-005). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-15 (BE-003). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -72,12 +72,12 @@ Every milestone shares one definition of done:
 
   The UI favors function over polish (D-008).
 
-### M3: Collection through Apify, with observations *(Codex owns; Claude reviews)*: next (D-011)
+### M3: Collection through Apify, with observations *(Codex owns; Claude reviews)*: in progress (D-011)
 
 Sources (D-011): **Google Trends, Instagram, TikTok, and Reddit**, collected through Apify
 Actors for local research only. It is split into two reviewable halves.
 
-**M3a: collection framework and search interest.**
+**M3a: collection framework and search interest.** Offline implementation in BE-003, pending independent verification.
 
 - **Deliverables:**
   - The provider adapter interface and registry.
@@ -87,7 +87,7 @@ Actors for local research only. It is split into two reviewable halves.
     rate-limited when the budget is reached.
   - A worker process (APScheduler).
   - Append-only ingestion runs, source records, and observations.
-  - **Google Trends via Apify**, plus a **CSV backfill importer** for the owner's 5-year
+  - **Google Trends via Apify**, plus a **disabled CSV fallback importer** for the owner's 5-year
     exports already in `data/imports/trends_csv/`.
   - Related queries become discovery candidates. This needs a migration adding
     `keyword_discoveries` and `discovery_evidence`.
@@ -96,7 +96,9 @@ Actors for local research only. It is split into two reviewable halves.
   - one run or export is one comparison group;
   - an entity's aliases are fetched together;
   - `hasData=false` or a `0` becomes insufficient;
-  - `isPartial` (or a current partial month) becomes partial;
+  - partial flags apply only to numeric values. Follow [aggregate quality](data-sources/apify-google-trends.md)
+    for alias sums. All missing gives NULL/insufficient. Some missing gives a partial
+    numeric subtotal with component coverage in `metadata_json`;
   - intraday data is aggregated to daily;
   - the **entity-level series is the sum of all the entity's terms in one comparison
     group** (an alias sum, which is valid because they share a scale). The owner's
@@ -106,7 +108,11 @@ Actors for local research only. It is split into two reviewable halves.
   - live Actor calls only when `APIFY_LIVE=true` (default **false**);
   - the scheduler is off unless `WORKER_SCHEDULE_ENABLED=true`;
   - `APIFY_MONTHLY_BUDGET_USD` defaults to **1.00**;
-  - per-run `maxItems` is small;
+  - Reserve each run's ceiling atomically before dispatch. Compute it from
+    `maxItems` times the configured item price plus a platform margin. Admit only if
+    month-to-date actual spend plus outstanding reservations plus this ceiling
+    fits the budget. Count each queued, running or unknown-cost run once at its
+    ceiling until reported cost replaces it. Record refusals as `skipped` with a reason.
   - only entities with `monitoring = true` are collected, and the seed sets this only
     for the slice entities.
 - **Backfill:** a single Apify Trends run with `timeRange=today 5-y` per entity. The
@@ -121,7 +127,9 @@ Actors for local research only. It is split into two reviewable halves.
   reels), TikTok (sampled videos per query or hashtag), and Reddit (sampled posts per
   query, at least weekly), with the metrics from their source notes. **Data
   minimization:** no author identities and no comment text; caption excerpts only,
-  retained 90 days.
+  redacted 90 days after original collection even for evidence, or immediately on
+  confirmed provider deletion. M3b adds redaction time and deletion status, applies
+  source-specific metadata allowlists and builds handle-free links from IDs.
 
 **Both halves:**
 
@@ -225,15 +233,15 @@ your local `.env` using the variable names shown.
 
 | # | Action | Needed by | Cost | Env var(s) |
 |---|---|---|---|---|
-| O0 | Google Trends 5-year exports | **Done** 2026-12-15 (they become the backfill) | Free | `data/imports/trends_csv/` |
-| **O6** | **Create an Apify account, choose a plan, set a monthly spend limit in the Apify console, and put the API token in `.env`** | **M3a real runs** (development can start without it) | About $15–40/month at the slice's scale (estimate below) | `APIFY_API_TOKEN`, `APIFY_MONTHLY_BUDGET_USD` |
+| O0 | Google Trends 5-year exports | **Done** 2026-12-15 (disabled fallback pending approval, initial backfill via Apify) | Free | `data/imports/trends_csv/` |
+| **O6** | **Create an Apify account, choose a plan, set a monthly spend limit in the Apify console, and put the API token in `.env`** | **M3a real runs** (development can start without it) | About $18-54/month before extras at full scale. Reserve free credit for verification | `APIFY_API_TOKEN`, `APIFY_MONTHLY_BUDGET_USD` |
 | O5 | AI provider key, *if* approved (P4) and you approve the spend; set a monthly limit | M6 (smart alias research) | Paid | `ANTHROPIC_API_KEY` |
 | ~~O1, O2, O4~~ | ~~Google Trends API, Reddit app, YouTube key~~ | Not needed (D-011: Apify instead) | n/a | n/a |
 
 **Apify cost estimate (slice: 2 entities, daily collection).** Each day: about 50 results
 per query on each of Instagram, TikTok, and Reddit, across about 2 queries per entity,
 plus a few Trends runs. That is about 600 results a day, or about 18,000 a month. At about
-$1–3 per 1,000 results, that comes to about **$20–40 a month**. Halving the sample size
+$1–3 per 1,000 results, that comes to about **$18-54 a month** before extras. Halving the sample size
 roughly halves it. Apify's free plan ($5 a month) covers only a few days; the **Starter
 plan is $19 a month** (including $19 of usage). The in-app budget guard stops collection
 at your cap.

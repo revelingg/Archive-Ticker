@@ -1,6 +1,6 @@
 # Archive Ticker database
 
-> **Status:** v3, M1 baseline · Last reviewed: 2026-12-15 (BE-002). Owner: Codex.
+> **Status:** v3, M3a · Last reviewed: 2026-12-15 (BE-003). Owner: Codex.
 
 [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
@@ -10,7 +10,18 @@ and Alembic for migrations. Use `archive_ticker` for the database identifier
 Revision `0001` implements users, workspaces, workspace_members, entities,
 entity_aliases, entity_relationships, keywords, keyword_aliases, keyword_entity_links,
 data_sources, ingestion_runs, source_records, observations and trend_scores on
-PostgreSQL 16. Other tables remain proposals. The baseline is forward-only.
+PostgreSQL 16. Revision `0002` adds keyword_discoveries and discovery_evidence.
+Other tables remain proposals.
+
+M3a serializes account-wide Apify admission and settlement with a PostgreSQL
+transaction advisory lock. Each run records the ceiling in `cost_estimate` and
+`request_json.reserved=true` until the provider reports a cost. Unsettled
+reservations carry over across UTC month boundaries. Never release an abandoned
+reservation without checking provider billing. Source health and evidence reads
+stay workspace-scoped. One Trends delivery per entity and comparison group
+has a content hash. Replays add no points. Conflicting replays fail for review.
+New observations start at revision zero. The entity aggregate has no keyword ID.
+The baseline is forward-only.
 Use a reviewed corrective migration for changes after application.
 
 The separate seed uses stable UUIDs for the local owner, default workspace,
@@ -19,7 +30,9 @@ membership and the 104 designers in `backend/app/seed_data/catalog.json`
 type, optional origin country and an alias list. The 55 aliases include
 verified alternatives and unverified search terms such as SLP and Raf Simmons.
 The seed rejects duplicate normalized names or aliases before writing any rows.
-Reruns add missing IDs and preserve existing rows. Catalog reads select only this
+The first M3a seed disables monitoring on seeded designers other than Saint
+Laurent and adds Dior Jeans under Dior. It registers the Apify and CSV sources.
+Further reruns preserve existing monitoring and source settings. Catalog reads select only this
 workspace. M1 matches names and aliases by collapsed whitespace, case folding
 and NFC, retaining accents and punctuation. Slugs remain stable on rename.
 Manual aliases start unverified. A keyword uses its normalized spelling and

@@ -1,7 +1,7 @@
 # Architecture
 
-> **Status:** M1 backend + M2 frontend · Last reviewed: 2026-12-14 (FE-002). Compose runs
-> PostgreSQL and the catalog API; the frontend runs as a local Node app. The worker is planned (M3). This document condenses
+> **Status:** M3a backend + M2 frontend · Last reviewed: 2026-12-15 (BE-003). Compose runs
+> PostgreSQL and the catalog API; the frontend runs as a local Node app. The worker runs separately with scheduling off by default. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
 > drafted by Claude and must be reviewed by Codex (specification §16.3).
@@ -58,7 +58,11 @@ A FastAPI dependency resolves the active seeded owner and default workspace by
 email, workspace name and owner membership in the request transaction. It requires
 exactly one match and passes both IDs to the catalog repository. Catalog writes lock the workspace row until commit so concurrent
 name, alias and keyword checks see the preceding write. The seed runs separately
-with `python -m app.seed`. Providers, jobs, intelligence and analytics are planned.
+with `python -m app.seed`. M3a adds `app.providers`, the collection service,
+and `app.worker`. Intelligence and scoring remain planned. The CLI and daily
+03:00 UTC job share one collection path. Admission commits before the HTTP
+request. Persistence and settlement share a second transaction. The API reads
+stored entity-level observations and derives source health without provider calls.
 
 | Module | Responsibility | Must not |
 |---|---|---|
@@ -129,7 +133,7 @@ The exact contracts are agreed in Phase 0D, in [API_CONTRACTS.md](API_CONTRACTS.
 
 | Environment | Shape | Status |
 |---|---|---|
-| Local (the MVP) | Docker Compose publishes the api (8000) and PostgreSQL 16 (5432, persistent volume) on 127.0.0.1. The frontend runs as a separate **local Node app** (`npm run dev` or `npm start` on 127.0.0.1:3000). It is not in Compose yet, and it calls the api server-side through `API_BASE_URL`. **No login** (D-007). `.env` comes from `.env.example` | M1 backend and M2 frontend are running. The worker is planned (M3) |
+| Local (the MVP) | Docker Compose publishes the api (8000) and PostgreSQL 16 (5432, persistent volume) on 127.0.0.1. The frontend runs as a separate **local Node app** (`npm run dev` or `npm start` on 127.0.0.1:3000). It is not in Compose yet, and it calls the api server-side through `API_BASE_URL`. **No login** (D-007). `.env` comes from `.env.example` | M1 backend and M2 frontend are running. The worker runs separately with scheduling off by default |
 | CI | GitHub Actions: Ruff, pytest, type checks, ESLint and tsc, and the coordination tests | Planned |
 | Production | Managed PostgreSQL, plus hosting that supports a long-running worker | **Deferred to Phase 7.** Paid and a release decision, so escalated |
 
