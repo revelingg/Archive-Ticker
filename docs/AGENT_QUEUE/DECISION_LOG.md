@@ -85,3 +85,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:06:49Z | BE-004 | awaiting_approval → ready | claude (delegated) | Spend-safety bug found in live verification; restores M3a budget guard accuracy within approved scope. |
 | 2026-12-15T08:09:37Z | BE-004 | under_review → accepted | claude | Settlement re-reads run after dataset; matches live record (0.00605); lag/failure keep ceiling. 79 tests incl. PostgreSQL pass. |
 | 2026-12-15T08:09:37Z | BE-004 | accepted → completed | claude (delegated) | M3a budget guard now counts final Apify charges. |
+| 2026-12-15T08:13:07Z | DOC-006 | awaiting_approval → ready | claude (delegated) | Owner requested the live Actor checks on 2026-12-15; records the results. |

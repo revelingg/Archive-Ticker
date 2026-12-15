@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-15 (BE-003). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-15 (DOC-006). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -77,7 +77,7 @@ Every milestone shares one definition of done:
 Sources (D-011): **Google Trends, Instagram, TikTok, and Reddit**, collected through Apify
 Actors for local research only. It is split into two reviewable halves.
 
-**M3a: collection framework and search interest.** Offline implementation verified (BE-003); one live verification run pending.
+**M3a: collection framework and search interest.** Done: verified offline (BE-003, BE-004) and with one live Dior Jeans backfill on 2026-12-15.
 
 - **Deliverables:**
   - The provider adapter interface and registry.

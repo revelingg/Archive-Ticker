@@ -1,6 +1,6 @@
 # TikTok via Apify
 
-> **Status:** approved: local research only (D-011); commercial use denied · Last reviewed: 2026-12-15 (DOC-005).
+> **Status:** approved: local research only (D-011); commercial use denied · Last reviewed: 2026-12-15 (DOC-006).
 
 - **Actors:** `clockworks/tiktok-scraper` (search queries, hashtags, date filters) and
   `clockworks/tiktok-hashtag-scraper` (hashtag posts).
@@ -20,7 +20,21 @@
   All are sampled: the Actor returns about 400–800 results per hashtag. Per-video
   snapshots over time give the change in plays.
 - **Not stored:** `authorMeta` (name, id, followers), `mentions`, or music metadata.
-- **Cost:** "from $1.00–1.70 / 1,000 results". The date filters are charged extras.
+- **Cost:** pay-per-event. Free-tier prices: `tiktok-scraper` charges $0.0037 per
+  result plus $0.001 per start; `tiktok-hashtag-scraper` charges $0.003 per video.
+  Date, popularity and sorting filters are charged add-ons, so leave them off.
+- **Run charge cap:** `clockworks/tiktok-scraper` rejects runs whose
+  `maxTotalChargeUsd` is **below $0.50** (HTTP 400,
+  `max-total-charge-usd-below-minimum`). The budget guard reserves the cap
+  until settlement. A $1.00 budget therefore admits only one TikTok run at a time.
+  Raise the budget before M3b scheduling, or compute that Actor's ceiling as
+  max(computed, 0.50).
+- **Live verification (2026-12-15, owner-approved):**
+  - Input: `searchQueries=["dior jeans"]`, `searchSection=/video`, `resultsPerPage=5`.
+  - Result: 5 videos for a final $0.0195.
+  - Every metric field above was present, along with `textLanguage`.
+  - `authorMeta`, `mentions`, `detailedMentions`, `webVideoUrl` and `mediaUrls` were
+    also returned, and must be dropped.
 - **May it be sent to an AI provider?** **Unknown, pending verification**, and only for
   caption excerpts.
 - **Retention:** M3b adds `source_records.excerpt_redacted_at` and `source_status`

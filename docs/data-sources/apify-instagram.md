@@ -1,11 +1,15 @@
 # Instagram via Apify
 
-> **Status:** approved: local research only (D-011) · Last reviewed: 2026-12-15 (DOC-005).
+> **Status:** approved: local research only (D-011) · Last reviewed: 2026-12-15 (DOC-006).
 
 - **Actors:**
   - `apify/instagram-scraper`: hashtag *details*, including `postsCount`.
   - `apify/instagram-hashtag-scraper`: recent posts or reels for a hashtag or keyword.
-  - `apify/instagram-reel-scraper`: reels from known profiles or URLs (later).
+    The hashtag input accepts no spaces or punctuation (`diorjeans`).
+  - `apify/instagram-reel-scraper`: reels from **profiles or reel URLs only**, with no
+    search. It suits brand accounts, such as `dior`.
+  - Fallback for hashtag totals: `apify/instagram-hashtag-analytics-scraper`. About
+    $0.0023 per hashtag plus $0.001 per start; not yet run.
 - **Access:** the Apify API with `APIFY_API_TOKEN`. **Instagram's terms restrict automated
   collection.** The owner accepted this risk for local research use only (D-011).
 - **Fields used:**
@@ -27,8 +31,24 @@
   - Public content only; counts are point-in-time snapshots.
   - One content type per run.
   - The hashtag scraper has no date filter, so recency comes from `timestamp`.
-- **Cost:** about $1.50–2.70 per 1,000 results, by plan (Actor READMEs). The free $5
-  covers about 2,000 results a month.
+- **Cost:** pay-per-event. Free-tier prices: $0.0026 per hashtag-scraper result,
+  $0.0026 per reel plus $0.001 per reel-scraper start, and $0.0027 per
+  instagram-scraper result. The final charge appears in `usageTotalUsd` a few
+  seconds after the run succeeds (BE-004).
+- **Live verification (2026-12-15, owner-approved):**
+
+  | Actor and input | Result | Final cost |
+  |---|---|---|
+  | Hashtag scraper, `#diorjeans`, posts, limit 5 | 5 posts | $0.013 |
+  | Reel scraper, profile `dior`, limit 3 | 3 reels | $0.0088 |
+  | `instagram-scraper` details, `#diorjeans` tag page | 1 item, but `postsCount` **was 0** | $0.0027 |
+
+  - The post and reel results had the metric fields above. They also had
+    `ownerUsername`, `ownerFullName`, `ownerId`, `mentions`, `latestComments`,
+    `firstComment` and `taggedUsers`, which the allowlist must drop.
+  - `postsCount=0` on an active hashtag is not trustworthy. Before M3b relies on
+    `instagram_hashtag_posts_total`, compare it with the analytics scraper. Until then,
+    treat a 0 as `unknown`, not as a measured zero.
 - **May it be sent to an AI provider?** **Unknown, pending verification.** Only caption
   excerpts would be sent, with no user identities.
 - **Retention:** M3b adds `source_records.excerpt_redacted_at` and `source_status`
