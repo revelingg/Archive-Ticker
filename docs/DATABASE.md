@@ -1,13 +1,19 @@
 # Archive Ticker database
 
-> **Status:** Draft v1, accepted (DB-001) · Last reviewed: 2026-12-14 (DOC-002). Owner: Codex.
+> **Status:** Draft v2, proposed · Last reviewed: 2026-12-14 (DB-002). Owner: Codex.
 
-Phase 0B draft for review. [Specification](SPECIFICATION.md) §§7, 8.1 and
+[Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
 and Alembic for migrations. Use `archive_ticker` for the database identifier
 ([D-003](DECISIONS.md)). This document describes intended storage only.
 
 ## Principles and scope
+
+Under [D-007](DECISIONS.md), the MVP binds to localhost and runs without
+login. Seed one owner user and one default workspace. Resolve that context
+server-side and retain workspace scoping throughout. Invitations and workspace
+switching are deferred. Any non-local exposure requires owner approval and
+authentication first.
 
 Preserve raw signals before scoring. Append observations and trace every claim
 to its source, time, method and limitations. Keep missingness explicit and
@@ -63,8 +69,8 @@ Account identity for membership across workspaces.
 
 **Proposed (Codex)** · `email, password_hash?, external_auth_subject?, created_at:timestamptz, updated_at:timestamptz, is_active:boolean`
 
-U(email). §7.1 gives alternative authentication fields. Their presence and
-requiredness depend on the pending authentication decision. Never store plaintext passwords.
+U(email). Leave password_hash and external_auth_subject NULL and unused
+until authentication is approved and implemented (§7.1, D-007). Never store plaintext passwords.
 
 #### workspaces — Workspace
 Root of a private research area, scoped by its own id.
@@ -82,33 +88,29 @@ U(workspace_id, user_id). C role in owner, member (§24.4).
 
 ### Catalog and knowledge graph
 
-#### designers — Global
-Canonical designer or brand profile.
-
-**Proposed (Codex)** · `canonical_name, slug, origin_country?, description?, status, created_at:timestamptz, updated_at:timestamptz`
-
-U(slug). C status in active, archived, pending. I(status, canonical_name).
-**Proposed (Codex)** Keep unapproved designer candidates exclusively in the
-originating workspace's `keyword_discoveries` with `candidate_type = designer`.
-Create a global `designers` row only on approval. The §7.1 `pending` status
-does not authorize publishing a candidate.
-
-#### designer_aliases — Global
-Alternate names with verification and optional shared evidence.
-
-**Proposed (Codex)** · `designer_id->designers, alias, normalized_alias, verification_status, source_record_id?->source_records`
-
-U(designer_id, normalized_alias). I(normalized_alias). Review ambiguous matches.
-
 #### entities — Mixed
-Catalog nodes for collections, garments, models, people and other fashion concepts.
+Catalog nodes for designers, collections, garments, models, people and other
+fashion concepts.
 
-**Proposed (Codex)** · `workspace_id?->workspaces, canonical_name, slug, entity_type, category?, description?, status, created_at:timestamptz, updated_at:timestamptz`
+**Proposed (Codex)** — Use `entity_type = designer` so aliases, graph edges,
+scores and private watchlists all reference the same identity (D-007.5).
+
+**Proposed (Codex)** · `workspace_id?->workspaces, canonical_name, slug, entity_type, parent_entity_id?->entities, origin_country?, category?, description?, status, monitoring:boolean, created_at:timestamptz, updated_at:timestamptz`
 
 U(workspace_id, slug). I(workspace_id, entity_type, status).
+C for designer entities, status in active, archived, pending.
+C parent differs from self. Require a parent visible in the child's scope.
+Use the parent for hierarchy and typed edges for other relations.
+
+#### entity_aliases — Inherits entity scope
+Alternate names with verification and optional evidence visible in that scope.
+
+**Proposed (Codex)** · `entity_id->entities, alias, normalized_alias, verification_status, source_record_id?->source_records`
+
+U(entity_id, normalized_alias). I(normalized_alias). Review ambiguous matches.
 
 #### entity_relationships — Mixed
-Directed claims between two catalog nodes.
+Directed claims between two catalog nodes, such as `founder_of` or `collaboration`.
 
 **Proposed (Codex)** · `workspace_id?->workspaces, source_entity_id->entities, target_entity_id->entities, relationship_type, confidence:numeric, evidence_reference?->source_records`
 
@@ -117,11 +119,16 @@ I(workspace_id, source_entity_id, relationship_type). C source and target differ
 #### keywords — Workspace
 Tracked terms with normalized spellings and discovery origin.
 
-**Proposed (Codex)** · `workspace_id->workspaces, keyword, normalized_keyword, language, status, discovery_method, created_by_user_id?->users, created_at:timestamptz, updated_at:timestamptz`
+**Proposed (Codex)** · `workspace_id->workspaces, keyword, normalized_keyword, language, status, monitoring:boolean, discovery_method, created_by_user_id?->users, created_at:timestamptz, updated_at:timestamptz`
 
 U(workspace_id, normalized_keyword, language). I(normalized_keyword).
 I(workspace_id, status). C status in active, paused, archived.
 C discovery_method in manual, search_suggestion, AI, source_mention, import.
+
+**Proposed (Codex)** — The worker loads only entities and keywords with
+`status = active` and `monitoring = true` in the run's scope. A shared
+entity's flag controls shared collection only. Keep private tracking in
+workspace watchlists and never derive a shared flag from their contents.
 
 #### keyword_entity_links — Workspace
 Maps a keyword to a visible entity within the keyword's workspace.
@@ -183,7 +190,11 @@ measured_at) and the equivalent for keyword_id. I(data_source_id, collected_at).
 #### trend_scores — Mixed
 Versioned analytical estimate with component breakdown and confidence.
 
-**Proposed (Codex)** · `workspace_id?->workspaces, entity_id?->entities, keyword_id?->keywords, calculated_at:timestamptz, velocity_score?:numeric, confidence_score?:numeric, trend_label, component_scores_json, missing_signals_json, score_version, explanation_summary?`
+**Proposed (Codex)** · `workspace_id?->workspaces, entity_id?->entities, keyword_id?->keywords, time_window_start:timestamptz, time_window_end:timestamptz, calculated_at:timestamptz, popularity_score?:numeric, velocity_score?:numeric, acceleration_score?:numeric, confidence_score?:numeric, trend_label, component_scores_json, missing_signals_json, score_version, explanation_summary?`
+
+C time_window_start < time_window_end. The window covers the scored period
+[start, end). calculated_at records when the worker computed the result.
+Dashboard requests read stored scores without recalculation (D-007.8).
 
 C trend_label in emerging, rising, accelerating, stable, cooling, declining,
 insufficient_data. Document the thresholds and keep them in configuration (§6.3).
@@ -191,7 +202,9 @@ C at least one subject. I(workspace_id, entity_id, calculated_at) and the
 equivalent for keyword_id. Append recalculations with input observation IDs,
 baselines and actual weights in component metadata. Record unavailable
 components and reweight available ones (§§6.2–6.4). Keep confidence separate
-and use the insufficient-data label when calculation is unsupported.
+from popularity (level), velocity (rate of change) and acceleration (change
+in velocity). Store NULL for each unsupported score, never a substitute zero.
+Use `trend_label = insufficient_data` when evidence cannot support a trend.
 
 ### Discovery
 
@@ -203,8 +216,12 @@ Candidate terms awaiting evidence-based review.
 C evidence_count ≥ 0. I(workspace_id, status, created_at).
 I(workspace_id, normalized_candidate).
 C status in pending, approved, rejected, needs_review, merged (§§3.3, 4.1.1).
-C both merge targets must be NULL unless status = merged. A target keyword
+C status = merged requires at least one non-NULL merge target. Both targets
+must be NULL for every other status. A target keyword
 must belong to this workspace and a target entity must be visible to it.
+Keep `candidate_type = designer` private to the originating workspace until
+approval creates an entity with `entity_type = designer`. Approval alone
+does not grant shared visibility.
 Record when the candidate first appeared in the discovery source in
 `first_seen_at`. The row creation time `created_at` may be later.
 
@@ -271,7 +288,13 @@ erDiagram
     users ||--o{ workspaces : owns
     users ||--o{ workspace_members : joins
     workspaces ||--o{ workspace_members : includes
-    designers ||--o{ designer_aliases : has
+    entities ||--o{ entity_aliases : has
+    entities |o--o{ entities : parents
+    entities ||--o{ entity_relationships : source
+    entities ||--o{ entity_relationships : target
+    workspaces ||--o{ keyword_discoveries : reviews
+    entities |o--o{ keyword_discoveries : merge_target
+    keywords |o--o{ keyword_discoveries : merge_target
     workspaces |o--o{ entities : scopes
     workspaces ||--o{ keywords : tracks
     keywords ||--o{ keyword_entity_links : maps
@@ -379,18 +402,19 @@ Escalate destructive changes and releases before execution (D-005).
 
 1. **Routine** — Confirm the proposed retry key, correction chain, period
    convention and snapshot selection. Escalate any isolation change.
-2. **Routine** — How should designers map to graph entities and private
-   tracking lists when §7.1 provides no direct designer-to-entity link?
+2. **Resolved (DB-002)** — Designer profiles use the entity identity above.
 3. **Routine** — Should multi-record evidence, original payload versions and
    score inputs use dedicated link tables for referential integrity? §7.1
    provides only one source_record_id per observation.
 4. **Routine** — Confirm subject combinations, confidence ranges, structured
    metric support, nullable gap values and the proposed JSONB exceptions for
    variable application metadata under §§7.2 and 24.19.
-5. **Escalation (security)** — Which authentication approach and identity
-   fields are authorized? How should membership and ownership be enforced?
-6. **Escalation (security)** — Which evidence and derived results may be shared,
-   how should isolation be enforced across mixed scopes, and where should
-   system-wide audit events live?
-7. **Escalation (security)** — Which collection methods, retained fields,
-   deletion procedures and redistribution rights are permitted per provider?
+5. **Deferred (security)** — Before any non-local exposure, the owner must
+   approve the authentication design, identity fields and membership enforcement.
+   Implement authentication before exposure (D-007.2).
+6. **Deferred (security)** — Before enabling sharing, obtain owner decisions
+   on shareable evidence and results, mixed-scope isolation and system audit
+   storage. Workspace scoping applies from the first local deployment.
+7. **Owner approval required (security)** — Even locally, confirm collection
+   methods, retained fields, deletion procedures and redistribution rights per
+   provider before enablement under [DATA_POLICY.md](DATA_POLICY.md).

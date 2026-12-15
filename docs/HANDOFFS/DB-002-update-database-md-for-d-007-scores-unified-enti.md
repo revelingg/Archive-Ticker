@@ -111,15 +111,24 @@ tracking. That distinction is right.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
+- **Summary** — Updated the schema proposal and ER diagram for unified designer
+  identity, private tracking, active monitoring, merge targets, four nullable
+  windowed scores and the local owner model. Revised Q2 and Q5–7.
+- **Files modified** — docs/DATABASE.md, this handoff and the DB-002 card only.
+  No files created or deleted. Inspect with `git diff`.
+- **Checks** — The default Python alias failed with “The file cannot be accessed
+  by the system”. Retried with the installed Python313 directory first on PATH.
+  - `git status` and `git branch --show-current` showed a clean start on
+    `claude/0C-design-direction`. Used `git diff --stat` to check scope.
+  - `python scripts/check_docs.py` → `docs lint: ok (21 files checked)`
+  - `python .agents/skills/agent-coordination/scripts/agent_queue.py validate`
+    → `ok: 7 task card(s) valid`
+  - `git diff --check` passed with Git line-ending warnings only.
+- **Tests and limitations** — Design only. No runtime or migration tests apply.
+  No mocks. Mermaid rendering was not tested.
+- **Deviations** — None.
+- **Follow-up** — Claude reviews the proposal and handles cross-document references.
+- **Docs updated** — docs/DATABASE.md, reviewed 2026-12-14 (DB-002).
 
 ## 5. Review (written by reviewer: claude)
 
