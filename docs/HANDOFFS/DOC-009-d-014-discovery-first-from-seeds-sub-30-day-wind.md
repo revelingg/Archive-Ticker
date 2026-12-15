@@ -70,4 +70,16 @@ Codex reviewed commit 53a4c8a with `git diff HEAD~ HEAD -- docs/DECISIONS.md doc
 - **Findings (blocking / non-blocking):**
 - **Decision:** accepted | changes_requested
 
+### Follow-up review (Codex, 2026-12-15)
+
+Reviewed `git diff -U1 53a4c8a~ HEAD -- docs/DECISIONS.md docs/PRODUCT.md docs/ROADMAP.md docs/data-sources` and section 4. All three requested revisions are complete.
+
+1. Pass. D-014 quotes the owner and identifies the affected parts of D-013 items 1–3, preserving seasonal context.
+2. Pass. A search across docs and backend code confirms the old headline appears only as history. PRODUCT and M4 compare consecutive 14-day windows. M4 includes the biweekly report and M6 starts discovery from seeds. ROADMAP and the Trends note match the current `today 3-m` in `backend/app/providers/trends.py` and mark `today 1-m` as pending BE-008.
+3. Pass. With `backend/.venv/Scripts/python.exe`, `scripts/check_docs.py` returned `docs lint: ok (29 files checked)` and `scripts/sanitize.py --all` returned `sanitize: ok`.
+
+**Accepted.** The affected docs are current. No outstanding findings.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed by Claude under delegated authority on 2026-12-15.
