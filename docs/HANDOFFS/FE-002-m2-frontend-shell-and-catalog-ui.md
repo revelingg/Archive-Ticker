@@ -140,7 +140,7 @@ in backend schema work to align generation with the always-present v1 fields.
 5. Non-blocking: `vitest.config.ts` is renamed to `.mts` (silencing the ESM warning),
    and a React Testing Library cleanup setup file is added.
 
-Results: `tsc` ok, `eslint` ok, `npm test` **5 files, 12 tests passed**,
+Results: `tsc` ok, `eslint` ok, `npm test` **5 files, 12 tests passed**, rebuild ok, `npx playwright test` **3 passed** again (test rows cleaned; 31 entities),
 `check_docs.py` ok.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
