@@ -251,10 +251,39 @@ Notes:
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+**Round 1: Claude, 2026-12-15.**
+
+- **Re-run:**
+  - From `backend`: ruff and mypy (43 files) clean. **Full pytest, including
+    PostgreSQL: 130 passed.**
+  - Compose: `alembic upgrade head` to 0005 and `alembic check` are clean.
+- **Live check:**
+  - Trends collection ran for `dior-jeans` (a `today 1-m` refresh, 124 observations)
+    and for `saint-laurent` (its first run, so the 15-month backfill, 396
+    observations).
+  - `reconcile` then settled 1 run, and `score` scored 2 entities.
+- **Results:**
+  - **Dior Jeans:**
+    - `change_14d` +17.4, velocity 54.3, label `stable`, confidence 22.6 (`low`);
+    - missing `social_discussion` and `video_attention`;
+    - explanation "social: sample coverage unverified" (correct);
+    - 2 post drivers.
+  - **Saint Laurent:** `insufficient_data`, which is correct because only weekly
+    backfill exists.
+  - `/reports/moving-now` is empty on the first cycle, as expected.
+- **Findings (blocking):**
+  1. **`seasonal_context` is set without a current comparison.** Saint Laurent shows
+     `"seasonal"` while its label is `insufficient_data` and all velocity fields are
+     null. Seasonal context must be `null` whenever the headline 14-vs-14 comparison
+     is unsupported. Add a test.
+  2. **Popularity from too few peers.** Dior Jeans has `popularity` 100 with
+     `peer_count` 1: a percentile against itself. Require a minimum peer count
+     (proposed 5, provisional config in SCORING.md). Below it, popularity is `null`
+     with reason `insufficient_peers`. Peaking, which depends on popularity ≥ 80, then
+     cannot fire on tiny peer sets. Add a test.
+- **Non-blocking:**
+  - `change_7d` is null on the first cycle, per API §4 (a velocity delta). The
+    moving-now `watch` bucket therefore needs a second cycle. Note this in SCORING.md.
+- **Decision:** changes_requested.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
