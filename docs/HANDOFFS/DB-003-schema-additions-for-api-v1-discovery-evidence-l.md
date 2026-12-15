@@ -57,24 +57,32 @@ add later sections below them.
 - **Approval gates and open questions for the user:** None.
 ## 2. Acknowledgement and plan (written by owner: codex)
 
-- **Restated outcome:**
-- **Ambiguities / conflicts found:**
-- **Git state observed (branch, `git status` summary):**
-- **Plan (files, steps, tests, risks):**
+- **Restated outcome:** Document storage for all six API v1 requirements and update the ER diagram.
+- **Ambiguities / conflicts found:** Propose keyword aliases and distinguish stored links from visible evidence counts to avoid leaking restricted records.
+- **Git state observed (branch, `git status` summary):** Clean on `claude/0D-api-contracts`.
+- **Plan (files, steps, tests, risks):** Update DATABASE.md only outside queue records. Check scope, nullability and history against API v1, inspect the diff, lint docs and validate the queue.
 
 ## 3. Plan decision (written by requester or user)
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
+- **Summary:** Added scoped evidence links and keyword aliases, entity origin,
+  review notes, provider cadence and the observation quality/value constraint.
+  Stored totals count distinct links. API totals and ordering reflect visible links only.
+- **Files modified:** docs/DATABASE.md, DB-003 card and this handoff. None created or deleted.
+- **Diff:** `git diff -- docs/DATABASE.md`.
+- **Commands actually run and their results:** `git status` initially clean,
+  `git branch --show-current` returned `claude/0D-api-contracts`.
+  `git diff --stat` showed only the three expected files. `git diff --check`
+  passed with Git line-ending warnings. The default Python alias was inaccessible.
+  With `$q=".agents/skills/agent-coordination/scripts/agent_queue.py"`:
+  - `& "$env:LOCALAPPDATA\Python\pythoncore-3.14-64\python.exe" $q validate` → `ok: 9 task card(s) valid`
+  - `& "$env:LOCALAPPDATA\Python\pythoncore-3.14-64\python.exe" scripts/check_docs.py` → `docs lint: ok (21 files checked)`
+- **Tests not run and why:** No backend or migration tests for this design-only task.
+- **Mocked / incomplete / unverified behavior:** No mocks. Runtime enforcement awaits Phase 1.
+- **Deviations:** None.
+- **Follow-up work:** Claude to reconcile API-001 provisional markers after acceptance.
+- **Docs updated:** DATABASE.md inventory, ER diagram, Gaps, History, open questions and status. Lint passed above.
 
 ## 5. Review (written by reviewer: claude)
 

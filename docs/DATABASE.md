@@ -1,6 +1,6 @@
 # Archive Ticker database
 
-> **Status:** Draft v2, proposed · Last reviewed: 2026-12-14 (DB-002). Owner: Codex.
+> **Status:** Draft v3, proposed · Last reviewed: 2026-12-14 (DB-003). Owner: Codex.
 
 [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
@@ -95,9 +95,11 @@ fashion concepts.
 **Proposed (Codex)** — Use `entity_type = designer` so aliases, graph edges,
 scores and private watchlists all reference the same identity (D-007.5).
 
-**Proposed (Codex)** · `workspace_id?->workspaces, canonical_name, slug, entity_type, parent_entity_id?->entities, origin_country?, category?, description?, status, monitoring:boolean, created_at:timestamptz, updated_at:timestamptz`
+**Proposed (Codex)** · `workspace_id?->workspaces, canonical_name, slug, entity_type, parent_entity_id?->entities, origin, origin_country?, category?, description?, status, monitoring:boolean, created_at:timestamptz, updated_at:timestamptz`
 
 U(workspace_id, slug). I(workspace_id, entity_type, status).
+C origin in seed, manual, discovery. Label seed entities `seed`, manually
+created entities `manual` and entities created by discovery approval `discovery`.
 C for designer entities, status in active, archived, pending.
 C parent differs from self. Require a parent visible in the child's scope.
 Use the parent for hierarchy and typed edges for other relations.
@@ -130,6 +132,16 @@ C discovery_method in manual, search_suggestion, AI, source_mention, import.
 entity's flag controls shared collection only. Keep private tracking in
 workspace watchlists and never derive a shared flag from their contents.
 
+#### keyword_aliases — Workspace
+Variant spellings inherit the target keyword's workspace and language.
+
+**Proposed (Codex)** · `keyword_id->keywords, alias, normalized_alias`
+
+U(keyword_id, normalized_alias). C both spellings nonblank. On keyword merge,
+verify the target belongs to the discovery's workspace and store candidate_text
+and normalized_candidate as the alias pair in the merge transaction. Reuse
+an existing match for that keyword.
+
 #### keyword_entity_links — Workspace
 Maps a keyword to a visible entity within the keyword's workspace.
 
@@ -142,8 +154,10 @@ U(keyword_id, entity_id, relationship_type).
 #### data_sources — Global
 Provider registry with policy review state separate from operational enablement.
 
-**Proposed (Codex)** · `name, provider_type, documentation_url, approval_status, enabled:boolean, configuration_json, created_at:timestamptz, updated_at:timestamptz`
+**Proposed (Codex)** · `name, provider_type, documentation_url, approval_status, enabled:boolean, expected_cadence_hours?:numeric, configuration_json, created_at:timestamptz, updated_at:timestamptz`
 
+C expected_cadence_hours > 0 when known. NULL means unknown cadence
+and yields NULL for is_stale.
 C approval_status in pending, approved, denied, revoked. Default pending and
 disabled. C enabled implies approved. I(approval_status, enabled). Require a
 policy record and check the specific method, workspace and intended use before
@@ -178,6 +192,8 @@ Immutable measurement of a subject for one source, metric and time.
 
 **Proposed (Codex)** · `workspace_id?->workspaces, entity_id?->entities, keyword_id?->keywords, data_source_id->data_sources, source_record_id?->source_records, ingestion_run_id->ingestion_runs, metric_name, metric_value?:numeric, metric_unit, measured_at:timestamptz, collected_at:timestamptz, time_window_start?:timestamptz, time_window_end?:timestamptz, geography?, language?, methodology_version, signal_family, value_nature, quality_status, metadata_json, collection_key, revision:integer, supersedes_id?->observations, created_at:timestamptz`
 
+C quality_status in measured, partial, stale, unknown, unavailable, insufficient.
+C `(metric_value IS NULL) = (quality_status IN ('unknown', 'unavailable', 'insufficient'))`.
 C signal_family in search_interest, visual_discovery, social_discussion,
 video_attention, editorial_attention, marketplace_supply, marketplace_demand.
 C value_nature in raw, sampled, estimated, normalized, ai_derived (§4.1.1).
@@ -211,8 +227,9 @@ Use `trend_label = insufficient_data` when evidence cannot support a trend.
 #### keyword_discoveries — Workspace
 Candidate terms awaiting evidence-based review.
 
-**Proposed (Codex)** · `workspace_id->workspaces, candidate_text, normalized_candidate, candidate_type, first_seen_at:timestamptz, data_source_id?->data_sources, merged_into_keyword_id?->keywords, merged_into_entity_id?->entities, related_entity_id?->entities, source_record_id?->source_records, evidence_count:integer, confidence:numeric, status, discovery_reason, created_at:timestamptz, reviewed_at?:timestamptz, reviewed_by_user_id?->users`
+**Proposed (Codex)** · `workspace_id->workspaces, candidate_text, normalized_candidate, candidate_type, first_seen_at:timestamptz, data_source_id?->data_sources, merged_into_keyword_id?->keywords, merged_into_entity_id?->entities, related_entity_id?->entities, source_record_id?->source_records, evidence_count:integer, confidence:numeric, status, discovery_reason, created_at:timestamptz, reviewed_at?:timestamptz, reviewed_by_user_id?->users, review_note?`
 
+Store the optional rejection reason or needs_review note in review_note.
 C evidence_count ≥ 0. I(workspace_id, status, created_at).
 I(workspace_id, normalized_candidate).
 C status in pending, approved, rejected, needs_review, merged (§§3.3, 4.1.1).
@@ -224,6 +241,21 @@ approval creates an entity with `entity_type = designer`. Approval alone
 does not grant shared visibility.
 Record when the candidate first appeared in the discovery source in
 `first_seen_at`. The row creation time `created_at` may be later.
+
+#### discovery_evidence — Workspace
+Each link inherits the discovery's workspace.
+
+**Proposed (Codex)** · `discovery_id->keyword_discoveries, source_record_id->source_records`
+
+U(discovery_id, source_record_id). Allow only records from the same workspace
+or explicitly permitted shared records. If keyword_discoveries.source_record_id
+is present, require a matching link. Count it once. Maintain evidence_count
+as the number of distinct linked records in the same transaction as link changes.
+
+For API reads, apply workspace visibility and current provider display permissions
+before listing evidence, counting records or sorting discoveries by count.
+Return the visible count as `evidence_count`. Every counted record has a link,
+so `unlinked_evidence_count` is zero. Never expose hidden links through totals.
 
 ### Monitoring
 
@@ -297,6 +329,9 @@ erDiagram
     keywords |o--o{ keyword_discoveries : merge_target
     workspaces |o--o{ entities : scopes
     workspaces ||--o{ keywords : tracks
+    keywords ||--o{ keyword_aliases : has
+    keyword_discoveries ||--o{ discovery_evidence : cites
+    source_records ||--o{ discovery_evidence : supports
     keywords ||--o{ keyword_entity_links : maps
     entities ||--o{ keyword_entity_links : matches
     data_sources ||--o{ ingestion_runs : supplies
@@ -342,7 +377,7 @@ erDiagram
   unsupported units, impossible values and malformed input.
 - **Gaps** (§25). Zero requires a measured zero. **Proposed (Codex)** —
   Use NULL with unknown, unavailable or insufficient quality_status for a
-  known gap. Use measured for valid numbers. Flag stale or partial values
+  known gap. Use measured for complete, current values. Flag stale or partial values
   without replacing them. For a wholly failed collection explain absence
   through run history. Never synthesize a measurement timestamp.
 - **Fixtures** (§§7.2, 25). Use isolated, explicitly labelled synthetic test
@@ -354,6 +389,8 @@ erDiagram
 
 Observations are append-only (§§7.1, 24.8, 24.12). Never update an earlier
 value to reflect a retry, correction or fresh collection.
+Apply the quality_status and metric_value check to every revision,
+including corrections that fill gaps.
 
 **Proposed (Codex)** — Enforce uniqueness over
 `(workspace_id, data_source_id, entity_id, keyword_id, source_record_id,
@@ -403,11 +440,11 @@ Escalate destructive changes and releases before execution (D-005).
 1. **Routine** — Confirm the proposed retry key, correction chain, period
    convention and snapshot selection. Escalate any isolation change.
 2. **Resolved (DB-002)** — Designer profiles use the entity identity above.
-3. **Routine** — Should multi-record evidence, original payload versions and
+3. **Routine** — Should multi-record observation evidence, original payload versions and
    score inputs use dedicated link tables for referential integrity? §7.1
    provides only one source_record_id per observation.
 4. **Routine** — Confirm subject combinations, confidence ranges, structured
-   metric support, nullable gap values and the proposed JSONB exceptions for
+   metric support and the proposed JSONB exceptions for
    variable application metadata under §§7.2 and 24.19.
 5. **Deferred (security)** — Before any non-local exposure, the owner must
    approve the authentication design, identity fields and membership enforcement.
