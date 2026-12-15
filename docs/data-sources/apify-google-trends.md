@@ -1,6 +1,6 @@
 # Google Trends via Apify (`apify/google-trends-scraper`)
 
-> **Status:** approved: local research only (D-011) · Last reviewed: 2026-12-15 (BE-003).
+> **Status:** approved: local research only (D-011) · Last reviewed: 2026-12-15 (BE-004).
 
 - **Official docs and access method:** https://apify.com/apify/google-trends-scraper. It is
   run through the Apify API with `APIFY_API_TOKEN`. Google has no public Trends API for
@@ -39,10 +39,13 @@
   `["Dior Jeans, Dior Denim, Dior Denim Jeans"]`. A comma inside a term skips the run
   with `comma_in_term`. Use `geo=US` and `timeRange` of `today 5-y` for backfill or
   `today 3-m` for refresh. Set `maxItems=1` in both Actor input and run parameters.
-- **Cost** is pay-per-event. The review found free-tier estimates of $0.006 per
-  result plus $0.00005 per GB per Actor start. Verify whether `usageTotalUsd`
-  includes event charges during live verification. On polling timeout the client
-  attempts to abort the run and retains the reservation while cost is unknown.
+- **Cost** is pay-per-event. On 2026-12-15 the first successful poll showed only
+  the $0.00005 start charge. Final `usageTotalUsd` included the $0.006 result
+  for a total of $0.00605. After fetching the dataset, the client reads the run
+  again and takes the highest observed run total, summed event charges or
+  item count times result price plus one-time charges. A failed read or incomplete
+  result count keeps the full reservation. On polling timeout the client also
+  attempts to abort the run.
 - **Retention, attribution:** the data is kept locally; the UI attributes "Google Trends".
 - **May it be sent to an AI provider?** **Unknown, pending verification** of Google's
   terms.

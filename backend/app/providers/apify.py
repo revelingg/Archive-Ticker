@@ -3,7 +3,7 @@
 import re
 import time
 from contextlib import suppress
-from decimal import Decimal
+from decimal import Decimal, DecimalException
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +32,55 @@ class Options(BaseSettings):
                 self.apify_price_per_item_usd * self.max_items + self.apify_margin_usd
             )
         return None
+
+
+def _usd(value: Any) -> Decimal:
+    amount = Decimal(str(value))
+    if not amount.is_finite() or amount < 0:
+        raise ValueError("Invalid charge")
+    return amount
+
+
+def _observed(state: dict[str, Any]) -> Decimal:
+    events = state.get("eventUsage") or {}
+    return max(
+        _usd(state.get("usageTotalUsd") or 0),
+        sum((_usd(event["eventTotalUsd"]) for event in events.values()), Decimal(0)),
+    )
+
+
+def _settled_cost(
+    state: dict[str, Any], items: int, observed: Decimal
+) -> Decimal | None:
+    events = state["pricingInfo"]["pricingPerEvent"]["actorChargeEvents"]
+    starts = {
+        name
+        for name, event in events.items()
+        if event.get("isOneTimeEvent") or name == "apify-actor-start"
+    }
+    primary = [name for name, event in events.items() if event.get("isPrimaryEvent")]
+    if not primary:
+        primary = [name for name in events if name not in starts]
+    if len(primary) != 1 or primary[0] in starts:
+        return None
+    result = primary[0]
+    price = _usd(events[result]["eventPriceUsd"])
+    minimum = price * items
+
+    # A start charge alone cannot demonstrate that result billing has caught up.
+    counts = [
+        state[key].get(result, 0)
+        for key in ("chargedEventCounts", "accountedChargedEventCounts")
+        if state.get(key) is not None
+    ]
+    if counts:
+        if any(type(count) is not int or count < items for count in counts):
+            return None
+    elif not price or _usd(state["eventUsage"][result]["eventTotalUsd"]) < minimum:
+        return None
+    for name in starts:
+        minimum += _usd(events[name]["eventPriceUsd"])
+    return max(observed, _observed(state), minimum)
 
 
 class Client:
@@ -76,12 +125,10 @@ class Client:
                 .json()["data"]
             )
             run = identifier(state["id"])
+            observed = Decimal(0)
             for poll in range(61):
+                observed = max(observed, _observed(state))
                 if state["status"] in ("SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"):
-                    if state.get("usageTotalUsd") is not None:
-                        cost = Decimal(str(state["usageTotalUsd"]))
-                        if cost.is_finite() and cost >= 0:
-                            self.cost = cost
                     if state["status"] != "SUCCEEDED":
                         raise RuntimeError("Actor failed")
                     dataset = identifier(state["defaultDatasetId"])
@@ -92,6 +139,21 @@ class Client:
                     )
                     if len(items) != 1:
                         raise ValueError("Expected one comparison group")
+                    # Billing can lag success. Keep valid data and the reservation on failure.
+                    with suppress(
+                        httpx.HTTPError,
+                        ValueError,
+                        KeyError,
+                        TypeError,
+                        AttributeError,
+                        DecimalException,
+                    ):
+                        final = (
+                            http.get(f"actor-runs/{run}")
+                            .raise_for_status()
+                            .json()["data"]
+                        )
+                        self.cost = _settled_cost(final, len(items), observed)
                     return run, items[0], self.cost
                 if poll == 60:
                     break

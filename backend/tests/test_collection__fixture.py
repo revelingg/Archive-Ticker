@@ -318,6 +318,8 @@ def test_transport(
                 "data": {
                     "status": "SUCCEEDED",
                     "usageTotalUsd": ".02",
+                    "pricingInfo": PRICING,
+                    "chargedEventCounts": {"result": 1},
                     "defaultDatasetId": "dataset",
                 }
             }
@@ -332,7 +334,100 @@ def test_transport(
         {"sample": True},
         D(".02"),
     )
-    assert len(requests) == 3 and TOKEN not in caplog.text
+    assert len(requests) == 4 and TOKEN not in caplog.text
+
+
+PRICING = {
+    "pricingModel": "PAY_PER_EVENT",
+    "pricingPerEvent": {
+        "actorChargeEvents": {
+            "result": {"eventPriceUsd": 0.006, "isPrimaryEvent": True},
+            "apify-actor-start": {"eventPriceUsd": 0.00005, "isOneTimeEvent": True},
+        }
+    },
+}
+
+
+@pytest.mark.parametrize(
+    "case,expected",
+    [
+        ("final", ".00605"),
+        ("lag", None),
+        ("error", None),
+        ("earlier", ".009"),
+        ("events", ".00705"),
+        ("pricing", ".00605"),
+    ],
+)
+def test_settlement(
+    db: Connection,
+    options: Options,
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,
+    expected: str | None,
+) -> None:
+    paths: list[str] = []
+
+    def send(
+        self: httpx.Client, request: httpx.Request, **kwargs: object
+    ) -> httpx.Response:
+        paths.append(request.url.path)
+        payload: object
+        if request.method == "POST":
+            payload = {"data": {"id": "fixture", "status": "RUNNING"}}
+        elif len(paths) == 2:
+            payload = {
+                "data": {
+                    "status": "SUCCEEDED",
+                    "defaultDatasetId": "fixture",
+                    "usageTotalUsd": 0.009 if case == "earlier" else 0.00005,
+                }
+            }
+        elif "datasets" in request.url.path:
+            payload = [
+                {
+                    "interestOverTime_timelineData": [
+                        {"time": 1704067200, "value": [1, 2, 3], "hasData": [True] * 3}
+                    ]
+                }
+            ]
+        elif case == "error":
+            return httpx.Response(503, request=request)
+        else:
+            counts = {"result": int(case != "lag"), "apify-actor-start": 1}
+            payload = {
+                "data": {
+                    "status": "SUCCEEDED",
+                    "pricingInfo": PRICING,
+                    "usageTotalUsd": 0.00605 if case == "final" else 0.00005,
+                    "chargedEventCounts": counts,
+                    "accountedChargedEventCounts": counts,
+                    "eventUsage": {
+                        "apify-actor-start": {"eventTotalUsd": 0.00005},
+                        "result": {
+                            "eventTotalUsd": {"events": 0.007, "final": 0.006}.get(
+                                case, 0
+                            )
+                        },
+                    },
+                }
+            }
+        return httpx.Response(200, json=payload, request=request)
+
+    monkeypatch.setattr(httpx.Client, "send", send)
+    monkeypatch.setattr("app.providers.apify.time.sleep", lambda _: None)
+    assert collect(FixtureEngine(db).begin, options, SOURCE, TARGET).startswith(
+        "succeeded"
+    )
+    assert paths[1:] == [
+        "/v2/actor-runs/fixture",
+        "/v2/datasets/fixture/items",
+        "/v2/actor-runs/fixture",
+    ]
+    row = db.execute(select(r)).one()
+    assert row.status == "succeeded"
+    assert row.cost_estimate == D(expected or ".6")
+    assert row.request_json["reserved"] is (expected is None)
 
 
 def test_scope_and_freshness(
