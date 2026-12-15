@@ -1,6 +1,6 @@
 # Frontend design system
 
-> **Status:** v1, approved by the owner (D-008); the visual polish can change later · Last reviewed: 2026-12-14 (FE-001).
+> **Status:** v1, approved by the owner (D-008); the visual polish can change later · Last reviewed: 2026-12-14 (API-001).
 > Owner: Claude. It implements [SPECIFICATION.md](SPECIFICATION.md)
 > §10, §10.5, and §24.2, and [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md). The
 > data each component needs feeds [API_CONTRACTS.md](API_CONTRACTS.md) in Phase 0D.
@@ -187,35 +187,39 @@ the last error.
 | Masthead + folio | normal, data-stale | `last_successful_collection_at` |
 | Ticker band | populated, empty (hidden), reduced-motion (static) | top-N movers: name, velocity delta, label |
 | Nav | active, focus | n/a |
-| Score cluster (POP/VEL/ACC/CONF/label) | value, insufficient (`—` + reason), stale | 4 scores (nullable), confidence band, label, `score_version`, `calculated_at`, the score window |
-| Trend table | loading (skeleton rows), empty (no data yet / no match), error, populated, stale rows | paginated trends with scores, deltas, sources, `updated_at` |
+| Score cluster (POP/VEL/ACC/CONF/label) | value, insufficient (`—` + reason), stale | ScoreSet (API §4) |
+| Trend table | loading (skeleton rows), empty (no data yet / no match), error, populated, stale rows | TrendRow: scores, `change_7d` and `change_30d`, `contributing_sources`, freshness |
 | Filter bar | default, active filters, invalid | facets: types, designers, signals, labels |
 | Signal chart (one per family) | loading, populated, gaps, no-source, no-history, error | series: `measured_at`, value, unit, family, source, value_nature, quality_status |
 | Evidence item | normal, excerpt-withheld (policy), link-unavailable | source, title, permitted excerpt, `published_at`, `collected_at`, URL, match confidence |
 | Method note | complete, missing components | components included and missing, weights, version |
-| Discovery row + panel | pending, needs_review, approved, rejected, merged; action in progress / failed | candidate fields (DATABASE.md `keyword_discoveries`), evidence (see data gaps) |
+| Discovery row + panel | pending, needs_review, approved, rejected, merged; action in progress / failed | `GET /discoveries/{id}`. Actions via `PATCH` `action` (API §5) |
 | Add-entity form (W6) | empty, validating, duplicate or alias match found, saved, error | name, type, aliases, seed keywords; a duplicate check against aliases |
 | Source status | healthy, delayed, rate-limited, auth-required, failed, disabled, pending approval | approval_status, enabled, derived health, last run |
 | Empty state | no data yet · no match · provider not configured · source failed | reason code |
 | Freshness tag | fresh, stale (word + marker) | timestamp, expected cadence |
 | FIXTURE DATA stamp | always visible on fixture-backed views | `__fixture` flag |
 
-### Data gaps for Phase 0D
+### Data sources for these components (resolved in [API_CONTRACTS.md](API_CONTRACTS.md))
 
-These are resolved in [API_CONTRACTS.md](API_CONTRACTS.md):
+| Need | Comes from |
+|---|---|
+| A trend's "updated" time | ScoreSet `calculated_at`, chosen by the score selection rules (API §4) |
+| 7-day and 30-day change | `change_7d` and `change_30d`, server-derived from comparable scores (API §4) |
+| Confidence High, Med, or Low | `confidence_band` (thresholds are set in Phase 4) |
+| The "sources" column | TrendRow `contributing_sources` (providers). `contributing_signals` gives the families |
+| Discovery evidence | `GET /discoveries/{id}`, `evidence` plus `unlinked_evidence_count`. The full list comes with DB-003 |
+| Reject reason, review note, keyword variant | Stored once DB-003 lands; shown as *pending* until then |
+| Seed / manual / discovered label | EntitySummary `origin` (DB-003) |
 
-- `change_7d` and `change_30d`, and `confidence_band`: in ScoreSet and TrendRow.
-- `calculated_at` as the updated time.
-- The discovery actions edit, merge, and link: in `PATCH /discoveries/{id}`.
+**How each empty-state reason is derived:**
 
-One item is still open: the discovery evidence link table (API-001, open question 2).
-
-| Need | Current schema (DATABASE.md v2) | Interim rule, and what 0D must decide |
-|---|---|---|
-| All evidence behind a discovery | `keyword_discoveries` has one optional `source_record_id` and an `evidence_count` | Show the linked record plus "*n* more supporting records, not individually linked". **0D:** a discovery↔source-record link table |
-| Trend `updated_at` | `trend_scores.calculated_at` | Use `calculated_at`. Freshness also shows the newest contributing `observations.collected_at` |
-| 7-day and 30-day change | Score history (`trend_scores` rows over time) | The API derives them from stored history, never the browser. **0D:** defines the field names and NULL behavior |
-| Confidence as Low, Med, or High | `confidence_score` is numeric | Bands come from configured thresholds and are returned by the API alongside the number. **0D:** the thresholds' home and the field shape |
+| Reason | Derived from |
+|---|---|
+| No data yet | No current score, or a series with no points |
+| No match | An empty page while filters are active |
+| Provider not configured | The source's `approval_status ≠ approved` or `enabled = false` |
+| Source failed | The source's `health = failed` |
 
 ## 7. Numeric display rules (all views: tables, charts, ticker, watchlists, dossier)
 

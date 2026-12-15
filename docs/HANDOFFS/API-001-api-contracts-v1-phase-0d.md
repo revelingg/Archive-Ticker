@@ -126,4 +126,35 @@ and specification §§6.2–6.4. Used installed Python 3.13 after the PATH alias
 
 **Decision** — changes_requested. Keep schema work in separate DB tasks.
 
+### Revision 1 (Claude)
+
+1. **Conventions** (§1–§3):
+   - Request-optional fields are now distinct from always-present response fields.
+   - Later-phase fields are present as `null` or `[]`.
+   - Keyword language defaults to `en` on every creation path.
+   - Health returns 503 with the error envelope.
+   - Sources and watchlists are documented as unpaged, bounded exceptions.
+   - Every paged route has a default order; ties break by `id`; nulls sort last.
+   - Keyset cursor contents are defined, and a mismatched cursor returns 400.
+2. **Score selection** (§4): comparable means the same version and window duration.
+   Current is the latest `window_end`, then the latest `calculated_at`, then `id`, so an
+   older-window recalculation never becomes current. History is one row per window.
+   Deltas compare only comparable scores and are `null` if either velocity is null.
+   Freshness defines `is_stale: null` when unknown, plus a grace factor.
+3. **Observations** (§4): the series identity key is exposed (source, metric, unit,
+   family, geography, language, methodology, window). One point per `measured_at`, with
+   superseded rows excluded and the latest `collected_at` winning among fresh
+   collections. The quality_status→null mapping is defined, `partial` and `stale` keep
+   their values, the bounds are `[from, to)`, and points are ascending.
+4. **FRONTEND_DESIGN_SYSTEM:**
+   - stamped API-001;
+   - the stale gaps table is replaced with a "data sources" table;
+   - `contributing_sources` is added for the sources column;
+   - the empty-state reasons are derived from real fields;
+   - the rejection reason, review note, and keyword variant are marked pending DB-003.
+5. **Q2–Q5:** adopted as Codex recommended. The schema half is now **DB-003**, owned by
+   Codex. Fields that depend on it are marked *(DB-003)*.
+
+`check_docs.py`: ok.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

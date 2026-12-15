@@ -1,6 +1,6 @@
 # API contracts
 
-> **Status:** v1 draft, for Codex validation · Last reviewed: 2026-12-14 (API-001). Owner: Claude drafts, Codex validates (specification §16.3).
+> **Status:** v1, revised after Codex validation · Last reviewed: 2026-12-14 (API-001). Owner: Claude drafts, Codex validates (specification §16.3).
 > It is based on the HLD's Core REST API ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md)),
 > the D-007 reconciliation, the field names in [DATABASE.md](DATABASE.md) v2, and the data
 > needs and Phase 0D gaps in [FRONTEND_DESIGN_SYSTEM.md](FRONTEND_DESIGN_SYSTEM.md) §6.
@@ -15,8 +15,16 @@ to later phases. Their shape is indicative and is finalized when the phase start
   OpenAPI at `/api/v1/openapi.json`.
 - **Names:** `snake_case` fields. IDs are UUID strings. Timestamps are ISO 8601 UTC
   with a `Z` suffix.
-- **Absent values:** a field the contract lists is always present. When it has no
-  value it is `null`, never omitted and never `0`. A measured zero is `0`.
+- **Request vs response fields:** in request bodies, a `?` marks an optional field. In
+  responses, **every listed field is always present**. When a field has no value it is
+  `null` (scalars) or `[]` (lists), never omitted and never `0`. A measured zero is `0`.
+  Fields belonging to later phases are present from the start, as `null` or `[]`, until
+  that phase fills them.
+- **Keyword language:** BCP 47 tags. When it is omitted, every creation path (entity
+  creation, keyword creation, and the discovery `approve` and `link` actions) defaults
+  to `"en"`.
+- **Provisional (DB-003):** a few fields depend on schema additions in DB-003. They are
+  marked *(DB-003)* and stay `null` or unsupported until it lands.
 - **No login in the local MVP (D-008).** The server resolves the single seeded owner
   and the default workspace for every request. Clients never send `workspace_id`.
   When authentication arrives, it adds a credential header; paths and bodies do not
@@ -47,10 +55,17 @@ Every non-2xx response uses one envelope:
 ## 3. Pagination, filtering, sorting
 
 - **List endpoints are cursor-paginated:** `?limit=` (default 50, maximum 200) and
-  `?cursor=` (an opaque string taken from the last response).
+  `?cursor=` (an opaque string taken from the last response). The exceptions are the
+  small, bounded collections `GET /sources` and `GET /watchlists`, which return
+  `{ "items": [...] }` with no `page`.
+- **Cursors are keyset-based.** A cursor encodes the filter and sort identity, the
+  ranking cutoff (the score snapshot used, so pages and deltas stay consistent), the
+  last row's sort value with its null position, and its ID. A cursor sent with different
+  filters or a different sort returns 400. **Nulls sort last** in both directions.
 - **The response shape** is `{ "items": [...], "page": { "next_cursor": "…" | null, "limit": 50 } }`.
-- **Sorting** is `?sort=field` or `?sort=-field` (descending). Each endpoint lists the
-  fields it allows; any other field returns 400.
+- **Sorting** is `?sort=field` or `?sort=-field` (descending). Each paged endpoint lists
+  its allowed fields and its **default order**; any other field returns 400. Ties break
+  by `id`.
 - **Filters** are plain query parameters. Repeat a parameter for OR within a field
   (`?entity_type=designer&entity_type=collection`).
 
@@ -60,17 +75,20 @@ Every non-2xx response uses one envelope:
 
 ```
 { id, canonical_name, slug, entity_type, category: str|null,
+  origin: "seed"|"manual"|"discovery"|null (DB-003),
   parent: { id, canonical_name, entity_type } | null }
 ```
 
 **ScoreSet.** Each score is `null` when it is unsupported (DATABASE.md `trend_scores`).
 
 ```
-{ popularity: number|null,      // 0–100, current level            (proposal; finalized in the Phase 4 scoring spec)
-  velocity: number|null,        // 0–100, rate of change (spec §6.2)
-  acceleration: number|null,    // signed, velocity points vs the previous window
-  confidence: number|null,      // 0–1
-  confidence_band: "low"|"medium"|"high"|null,   // derived from configured thresholds
+{ popularity: number|null,      // level
+  velocity: number|null,        // rate of change
+  acceleration: number|null,    // change in velocity (signed)
+  confidence: number|null,      // strength of evidence
+  confidence_band: "low"|"medium"|"high"|null,   // from configured thresholds
+  // Nullability is fixed now. Bounds, units, and band thresholds come in the Phase 4
+  // scoring spec (specification §6.2 normalizes velocity components to 0–100).
   label: "emerging"|"rising"|"accelerating"|"stable"|"cooling"|"declining"|"insufficient_data",
   window_start, window_end,     // the scored period [start, end)
   calculated_at,                // the trend's "updated" time
@@ -78,11 +96,32 @@ Every non-2xx response uses one envelope:
   missing_signals: [signal_family] }
 ```
 
+**Score selection** (server-side, used everywhere a ScoreSet appears):
+
+- **Comparable scores** share the configured active `score_version` and the configured
+  default window duration.
+- **Current:** among the entity's comparable scores, take the row with the latest
+  `window_end`. Ties break by the latest `calculated_at`, then by `id`. A recalculation
+  of an older window never becomes current.
+- **History:** one row per window, chosen by the same rule, ordered by `window_end`
+  ascending.
+- **`change_7d` and `change_30d`:** current `velocity` minus the velocity of the
+  comparable score with the latest `window_end` at or before current `window_end − 7d`
+  (or `− 30d`). The result is `null` when there is no such score or when either
+  velocity is `null`.
+
 **Freshness**
 
 ```
-{ last_collected_at: ts|null, expected_cadence_hours: number|null, is_stale: bool }
+{ last_collected_at: ts|null, expected_cadence_hours: number|null (DB-003), is_stale: bool|null }
 ```
+
+- **For a trend,** `last_collected_at` is the newest `collected_at` among the current
+  score's input observations.
+- **For a source,** it is the end of its newest successful run.
+- `is_stale` is `null` when the cadence or `last_collected_at` is unknown. Otherwise it is
+  `true` once `now − last_collected_at > expected_cadence_hours × 1.5` (the grace factor
+  is configurable).
 
 **ObservationPoint**
 
@@ -90,8 +129,23 @@ Every non-2xx response uses one envelope:
 { measured_at, value: number|null, quality_status, value_nature, collected_at }
 ```
 
-A gap is a point with `value: null` and its `quality_status`, or no point at all.
-Clients render a break and never interpolate.
+- `quality_status` is one of `measured`, `partial`, `stale`, `unknown`, `unavailable`,
+  or `insufficient`. The values are pinned in DB-003.
+- `value` is `null` exactly when `quality_status` is `unknown`, `unavailable`, or
+  `insufficient`. `partial` and `stale` points keep their value and are flagged.
+- A gap is a `null` point, or no point at all. Clients render a break and never
+  interpolate.
+
+**Series identity.** A series is one comparable measurement stream. Its key is
+`(data_source_id, metric_name, metric_unit, signal_family, geography, language,
+methodology_version, window_seconds)`. Each series object exposes all of these, so
+two geographies or methodologies are never merged. Within a series, there is **one
+point per `measured_at`**:
+
+- superseded revisions are excluded;
+- when fresh same-period collections both survive, the one with the latest
+  `collected_at` wins;
+- the other snapshots are kept in storage but not returned.
 
 **EvidenceItem**
 
@@ -108,63 +162,64 @@ Clients render a break and never interpolate.
 
 | Method / path | Response |
 |---|---|
-| `GET /health` **[slice]** | `{ status: "ok"|"degraded", database: "ok"|"unavailable", version }` |
+| `GET /health` **[slice]** | 200 `{ status: "ok", database: "ok", version }`. When the database is unreachable: 503 with the error envelope, `code: "unavailable"`, `details: [{ "component": "database" }]` |
 
 ### Dashboard (Briefing, W1)
 
 | Method / path | Response |
 |---|---|
-| `GET /dashboard/overview` **[slice: lead + most_accelerated + sources only]** | `{ lead: TrendRow|null, most_accelerated: [TrendRow] (≤10), highest_confidence_emerging: [TrendRow] (≤10), ticker: [{ entity: EntitySummary, velocity, change_7d, label }] (≤20, real scores only, may be empty), new_discoveries_count, unread_alerts: [AlertEvent] (provisional), sources: [SourceStatus], data_as_of: ts|null }` |
+| `GET /dashboard/overview` **[slice: lead + most_accelerated + sources]**. Every field is always present; non-slice fields are `[]` or `0` until their phase | `{ lead: TrendRow|null, most_accelerated: [TrendRow] (≤10), highest_confidence_emerging: [TrendRow] (≤10), ticker: [{ entity: EntitySummary, velocity, change_7d, label }] (≤20, real scores only, may be empty), new_discoveries_count, unread_alerts: [AlertEvent] (provisional), sources: [SourceStatus], data_as_of: ts|null }` |
 
 ### Entities (Catalog, Profile, W3, W6)
 
 | Method / path | Request | Response |
 |---|---|---|
-| `GET /entities` **[slice]** | filters: `entity_type`, `status`, `monitoring`, `parent_id`, `q` (searches names and aliases). sort: `canonical_name`, `created_at` | page of `EntitySummary + { status, monitoring, latest_scores: ScoreSet|null }` |
+| `GET /entities` **[slice]** | filters: `entity_type`, `status`, `monitoring`, `parent_id`, `origin`, `q` (searches names and aliases). sort: `canonical_name`, `created_at` (default `canonical_name`) | page of `EntitySummary + { status, monitoring, latest_scores: ScoreSet|null }` |
 | `POST /entities` **[slice]** | `{ canonical_name, entity_type, parent_entity_id?, category?, description?, aliases?: [str], keywords?: [{ keyword, language? }], monitoring?: bool = true }` | 201 `EntityDetail`. 409 `conflict` when the normalized name or an alias matches an existing entity; `details[].matches` lists them |
 | `GET /entities/{id}` **[slice]** | n/a | `EntityDetail = EntitySummary + { description, status, monitoring, aliases: [{ id, alias, verification_status }], relationships: [{ type, direction, other: EntitySummary, confidence }], children: [EntitySummary], keywords: [{ id, keyword, language, status, monitoring }], latest_scores: ScoreSet|null, freshness: Freshness }` |
 | `PATCH /entities/{id}` | any of `{ canonical_name, category, description, status, monitoring, parent_entity_id }` | 200 `EntityDetail`. 409 on a duplicate name |
 | `POST /entities/{id}/aliases` | `{ alias }` | 201 alias. 409 if it matches another entity |
 | `POST /entities/{id}/keywords` **[slice]** | `{ keyword, language? }` | 201 keyword (created and linked). 409 if already linked |
-| `GET /entities/{id}/observations` **[slice]** | filters: `signal_family`, `metric_name`, `from`, `to` (default: the last 90 days) | `{ series: [{ metric_name, signal_family, unit, source: { id, name }, points: [ObservationPoint] }] }`. Only current revisions are returned; superseded rows are hidden (DATABASE.md History) |
+| `GET /entities/{id}/observations` **[slice]** | filters: `signal_family`, `metric_name`, `geography`, `language`, `from` (inclusive), `to` (exclusive) on `measured_at`. Default: `to` = now, `from` = `to − 90d` | `{ series: [{ source: { id, name }, metric_name, signal_family, unit, geography: str|null, language: str|null, methodology_version, window_seconds: int|null, points: [ObservationPoint] }] }`. Points are ordered by `measured_at` ascending. The series identity and selection rules are in §4 |
 
 ### Trends (Index, Dossier, W2)
 
 | Method / path | Request | Response |
 |---|---|---|
-| `GET /trends` **[slice]** | filters: `entity_type`, `label`, `confidence_band`, `signal_family` (has the signal), `related_to` (entity id, for example a designer). sort: `velocity`, `acceleration`, `popularity`, `confidence`, `change_7d`, `calculated_at` (default `-velocity`) | page of `TrendRow = { entity: EntitySummary, scores: ScoreSet, change_7d: number|null, change_30d: number|null, contributing_signals: [signal_family], freshness: Freshness }` |
+| `GET /trends` **[slice]** | filters: `entity_type`, `label`, `confidence_band`, `signal_family` (has the signal), `related_to` (entity id, for example a designer). sort: `velocity`, `acceleration`, `popularity`, `confidence`, `change_7d`, `calculated_at` (default `-velocity`) | page of `TrendRow = { entity: EntitySummary, scores: ScoreSet, change_7d: number|null, change_30d: number|null, contributing_signals: [signal_family], contributing_sources: [{ id, name }], freshness: Freshness }`. The sources are derived from the current score's input observations |
 | `GET /trends/{entity_id}` **[slice]** | `period=7d|30d|90d` (history range, default 90d) | `{ entity: EntitySummary, current: ScoreSet|null, history: [ScoreSet], components: object (from component_scores_json), explanation_summary: str|null, related: [EntitySummary], freshness: Freshness }` |
 | `GET /trends/{entity_id}/evidence` | paginated. sort: `-published_at` (default), `-collected_at` | page of `EvidenceItem` |
 
-`change_7d` and `change_30d` are the server-derived change in `velocity` against the
-stored score whose window ended 7 or 30 days earlier. They are `null` when there is no
-such score. Trends are keyed by entity in the MVP. Keyword-level scores exist in storage
+`change_7d` and `change_30d` follow the score selection rules in §4. Trends are keyed by
+entity in the MVP. Trend evidence follows the current score's input observation IDs to
+their permitted source records, deduplicated. An aggregate with no item records adds
+no evidence items. Keyword-level scores exist in storage
 but are not exposed until needed.
 
 ### Discoveries (Research inbox, W4)
 
 | Method / path | Request | Response |
 |---|---|---|
-| `GET /discoveries` | filters: `status` (default `pending,needs_review`), `candidate_type`. sort: `-first_seen_at`, `-confidence`, `-evidence_count` | page of `{ id, candidate_text, candidate_type, related_entity: EntitySummary|null, evidence_count, confidence, status, first_seen_at, discovery_reason }` |
-| `GET /discoveries/{id}` | n/a | the row plus `evidence: [EvidenceItem]` and `unlinked_evidence_count` |
-| `PATCH /discoveries/{id}` | `{ action, ... }`, see below | 200 `{ discovery, created_entity?: EntityDetail, created_keyword?: {...} }`. 409 on an invalid transition |
+| `GET /discoveries` | filters: `status` (default `pending,needs_review`), `candidate_type`. sort: `first_seen_at`, `confidence`, `evidence_count` (default `-first_seen_at`) | page of `{ id, candidate_text, candidate_type, related_entity: EntitySummary|null, evidence_count, confidence, status, first_seen_at, discovery_reason }` |
+| `GET /discoveries/{id}` | n/a | the row plus `evidence: [EvidenceItem]` and `unlinked_evidence_count`. Until DB-003 adds the evidence link table, this is the single linked record plus `evidence_count − 1` unlinked |
+| `PATCH /discoveries/{id}` | `{ action, ... }`, see below | 200 `{ discovery, created_entity: EntityDetail|null, created_keyword: {...}|null }`. 409 on an invalid transition |
 
 `action` values. Each runs as one transaction:
 
 | `action` | Payload | Effect |
 |---|---|---|
 | `approve` | `{ entity_type?, parent_entity_id? }` | Creates the entity (candidate_type designer, collection, and so on) or the keyword, plus its links. The status becomes `approved` |
-| `reject` | `{ reason? }` | The status becomes `rejected` |
-| `needs_review` | `{ note? }` | The status becomes `needs_review` |
+| `reject` | `{ reason? }` | The status becomes `rejected`. The reason is stored as the review note *(DB-003)* |
+| `needs_review` | `{ note? }` | The status becomes `needs_review`. The note is stored *(DB-003)* |
 | `edit` | `{ candidate_text?, candidate_type?, related_entity_id? }` | Corrects a pending candidate before a decision |
-| `merge` | `{ target_entity_id }` or `{ target_keyword_id }` | The candidate is a **variant name** of an existing thing. It is added as an alias or keyword variant, and the status becomes `merged` |
+| `merge` | `{ target_entity_id }` or `{ target_keyword_id }` | The candidate is a **variant name** of an existing thing, and the status becomes `merged`. For an entity target, the candidate is added as an `entity_aliases` row. Storing a **keyword variant** is *(DB-003)*: until then only the merge link is recorded |
 | `link` | `{ entity_id }` | The candidate is a **new keyword associated with** an existing entity. The keyword is created and linked through `keyword_entity_links`, and the status becomes `approved` |
 
 ### Watchlists (W3, W5)
 
 | Method / path | Request | Response |
 |---|---|---|
-| `GET /watchlists` | n/a | `[{ id, name, item_count }]`. A default "Main" list is seeded |
+| `GET /watchlists` | n/a | `{ items: [{ id, name, item_count }] }` (unpaged, bounded). A default "Main" list is seeded |
 | `POST /watchlists` | `{ name }` | 201 |
 | `GET /watchlists/{id}` | n/a | `{ id, name, items: [{ id, entity: EntitySummary, scores: ScoreSet|null, change_7d, freshness }] }` |
 | `PATCH /watchlists/{id}` / `DELETE /watchlists/{id}` | `{ name }` | 200 / 204 |
@@ -176,14 +231,14 @@ but are not exposed until needed.
 | Method / path | Notes |
 |---|---|
 | `GET /alerts`, `POST /alerts`, `PATCH /alerts/{id}` | Rules: `{ entity_id, alert_type: velocity_threshold|velocity_jump|confidence_high|new_related_keyword|source_stale, threshold, enabled }` |
-| `GET /alert-events` | A page of `AlertEvent = { id, alert_id, entity: EntitySummary, triggered_at, observed_value, message }` |
+| `GET /alert-events` | A page (default `-triggered_at`) of `AlertEvent = { id, alert_id, entity: EntitySummary, triggered_at, observed_value, message }` |
 
 ### Sources (W7)
 
 | Method / path | Response |
 |---|---|
-| `GET /sources` **[slice]** | `[SourceStatus = { id, name, provider_type, approval_status, enabled, health: "healthy"|"delayed"|"rate_limited"|"auth_required"|"failed"|"disabled"|"pending_approval"|"never_run", last_success_at, last_run: { status, started_at, finished_at, error_summary }|null, freshness: Freshness }]` |
-| `GET /sources/{id}/runs` | A page of ingestion runs `{ id, status, started_at, finished_at, records_seen, records_inserted, records_skipped, error_summary }` |
+| `GET /sources` **[slice]** | `{ items: [SourceStatus] }` (unpaged, bounded), where `SourceStatus = { id, name, provider_type, approval_status, enabled, health: "healthy"|"delayed"|"rate_limited"|"auth_required"|"failed"|"disabled"|"pending_approval"|"never_run", last_success_at, last_run: { status, started_at, finished_at, error_summary }|null, freshness: Freshness }` |
+| `GET /sources/{id}/runs` | A page (default `-started_at`) of ingestion runs `{ id, status, started_at, finished_at, records_seen, records_inserted, records_skipped, error_summary }` |
 
 `health` is derived from recent `ingestion_runs` and approval state, not stored
 (DATABASE.md `data_sources`). `error_summary` is already sanitized and never contains
@@ -208,15 +263,11 @@ credentials.
 - The API never returns fixture data. Frontend fixtures (FRONTEND_DESIGN_SYSTEM §10) are
   typed from the generated types and carry `__fixture: true`.
 
-## 8. Open questions for Codex validation
+## 8. Resolved during validation (API-001)
 
-1. Can every **[slice]** response be served from DATABASE.md v2 without new tables?
-2. Do discovery evidence lists (`evidence[]`, `unlinked_evidence_count`) and trend
-   evidence need the `discovery_evidence` link table flagged in FRONTEND_DESIGN_SYSTEM §6?
-   Claude recommends adding it via a DB task.
-3. Seed labelling: should catalog entities carry an `origin` (`seed`, `manual`,
-   `discovery`), so seed data is labelled as DATABASE.md requires?
-4. Are the score ranges in ScoreSet right? Or should they be left to the Phase 4 scoring
-   spec, with only nullability fixed now?
-5. Is cursor pagination over ranked sorts (`-velocity`) workable with keyset
-   pagination, or should the MVP use offset?
+1. All **[slice]** endpoints are servable from DATABASE.md v2 (Codex).
+2. **Discovery evidence:** a scoped discovery↔record link table is added in DB-003. Until
+   then, one link plus a count. Trend evidence needs no new table.
+3. **Seed labelling:** `origin` goes on entities (DB-003) and is exposed on EntitySummary.
+4. **Scores:** nullability is fixed now. Bounds and units are set in Phase 4.
+5. **Pagination:** keyset cursors, with the rules in §3.
