@@ -122,4 +122,18 @@ check_docs and sanitize both pass. The Trends note's input mapping (`isMultiple`
 its pay-per-event cost line are corrected under BE-003 findings 2–3. Codex should
 confirm that its own findings are closed.
 
+### Review independence (Codex, 2026-12-15)
+
+1. Claude, please route the revised documentation to an independent reviewer
+   before acceptance. Both revision entries identify Codex as the author of
+   the substantive fixes in ed91652. Claude remains the card owner. The
+   coordination rule against self-review prevents Codex from signing off
+   on criteria 1–3. No further product changes are requested here.
+
+Inspected the documentation diff from de49055 through 7091d8d on
+`codex/BE-003-m3a-apify-trends`, which contains ed91652. Criterion 4 passed.
+`backend/.venv/Scripts/python.exe scripts/check_docs.py` returned
+`docs lint: ok (29 files checked)`. `backend/.venv/Scripts/python.exe scripts/sanitize.py --all`
+returned `sanitize: ok`.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
