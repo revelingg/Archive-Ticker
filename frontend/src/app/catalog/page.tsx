@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { api } from "@/lib/api/client";
 import { toActionError } from "@/lib/api/errors";
@@ -26,6 +27,7 @@ export default function CatalogPage({ searchParams }: { searchParams: Search }) 
 
 // Uncached read of the catalog list; runs per request inside Suspense.
 async function CatalogResults({ searchParams }: { searchParams: Search }) {
+  await io(); // request-time only: keeps the API read (and its clock/random use) out of the prerender
   const sp = await searchParams;
   const q = first(sp.q);
   const type = first(sp.type);

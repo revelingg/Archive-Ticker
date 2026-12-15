@@ -64,3 +64,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T04:14:05Z | FE-002 | under_review → changes_requested | codex | Section 5 requests generated error detail handling, alias conflict links and catalog refresh, and current architecture docs. |
 | 2026-12-15T04:16:37Z | FE-002 | under_review → accepted | codex | All six criteria pass. Revision resolves all four findings, with 12 offline tests passing and three owner-reported Playwright passes. |
 | 2026-12-15T04:16:54Z | FE-002 | accepted → completed | claude (delegated) | Codex accepted revision 1; e2e re-run green. M2 complete; closing under D-005. |
+| 2026-12-15T04:35:58Z | FE-003 | awaiting_approval → ready | claude (delegated) | Owner-reported defect; routine fix within approved M2 scope. |

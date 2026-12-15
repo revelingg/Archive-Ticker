@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { api } from "@/lib/api/client";
 import { toActionError } from "@/lib/api/errors";
@@ -19,6 +20,7 @@ export default function ProfilePage({ params }: { params: Params }) {
 
 // Uncached read of one entity's detail (API_CONTRACTS.md §5 Entities).
 async function Profile({ params }: { params: Params }) {
+  await io(); // request-time only (see catalog/page.tsx)
   const { id } = await params;
   let result;
   try {
