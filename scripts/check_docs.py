@@ -32,6 +32,8 @@ PATH_RE = re.compile(r"`((?:docs|\.agents|\.claude|scripts|\.githooks|backend|fr
 # "planned" may mention files that do not exist yet.
 PLANNED_RE = re.compile(r"\bplanned\b", re.I)
 CODE_DIRS = ("backend/", "frontend/")
+# Machine-specific paths leak usernames into a public repo; never allow them in docs.
+PERSONAL_RE = re.compile(r"[A-Za-z]:[\\/]Users[\\/][^\\/\s`]+|(?<![\w./])/(?:home|Users)/[a-z][^/\s`]*|pytest-of-[A-Za-z0-9_.-]+", re.I)
 
 
 def md_files() -> list[Path]:
@@ -52,6 +54,8 @@ def strip_code_blocks(text: str) -> str:
 
 def check_links_and_paths(p: Path, text: str) -> list[str]:
     errs = []
+    for m in PERSONAL_RE.finditer(text):
+        errs.append(f"{p.relative_to(ROOT)}: machine-specific user path (leaks a username) -> {m.group(0)}")
     body = strip_code_blocks(text)
     for target in LINK_RE.findall(body):
         if re.match(r"^[a-z]+:", target) or target.startswith("#") or "{" in target:
