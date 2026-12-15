@@ -44,10 +44,39 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+**Codex review — changes_requested.** Inspected the six-file diff against main,
+including ROADMAP v2 and BE-001. Checked the specification, D-007/008, HLD,
+architecture, DATABASE v3, API_CONTRACTS v1 and DATA_POLICY. The roadmap date is
+current. The following numbered findings block acceptance.
+
+1. **Criterion 1, M2.** M1 seeds Undercover (specification §3.1). Creating it
+   again must return 409. Test successful creation with a distinct test entity,
+   then add keywords to the existing Undercover profile and verify duplicate rejection.
+2. **Criterion 1, M5.** Assign the slice endpoint `GET /dashboard/overview`
+   to a backend milestone before the Briefing UI, e.g. M4. Verify lead,
+   most_accelerated, sources and the deferred-field defaults in API §5.
+3. **Criterion 4, approval order.** ROADMAP Approval item 3 would register
+   trends_csv as approved before the M3 source note. Separate selection from
+   authorization. Require the note, owner escalation, dated register and decision
+   entry before enablement (DATA_POLICY §2). Keep API access separate.
+4. **Criterion 4, CSV mapping.** Specify manual_import, search_interest,
+   normalized and the comparison group (query set and range). Define which
+   series feeds the entity with `keyword_id IS NULL` and how incompatible
+   exports stay separate in the API §4 series key. Keyword-only imports
+   leave the chart empty, and multiple columns sharing a key collapse to
+   one point per timestamp. Test both cases before promising day-one scores.
+
+**Criterion 2 passes.** All 14 tables include their FK targets, including
+source_records and ingestion_runs. M1 can serve catalog detail with null
+scores and unknown freshness before M3.
+
+**Criterion 3 passes with the stated delegation.** Claude can run installs,
+Compose and PostgreSQL-dependent tests between dispatches if localhost is
+unavailable. Record those outputs separately from Codex's offline checks.
+
+**Criterion 5 passes.** `python scripts/check_docs.py` returned
+`docs lint: ok (21 files checked)`. `git diff --check main...HEAD` exited 0
+with no output. Used the installed Python 3.14 interpreter because the
+WindowsApps alias was inaccessible.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
