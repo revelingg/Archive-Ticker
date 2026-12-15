@@ -79,10 +79,14 @@ class Trends:
         return self.client.health_check()
 
     def collect(self, terms: list[str], backfill: bool) -> Batch:
+        if any("," in term for term in terms):
+            raise ValueError("comma_in_term")
         run, data, cost = self.client.run(
             "apify~google-trends-scraper",
             {
-                "searchTerms": terms,
+                "searchTerms": [", ".join(terms)],
+                "isMultiple": True,
+                "maxItems": self.client.options.max_items,
                 "geo": "US",
                 "timeRange": "today 5-y" if backfill else "today 3-m",
             },

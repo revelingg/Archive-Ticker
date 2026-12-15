@@ -2,6 +2,7 @@
 
 import re
 import time
+from contextlib import suppress
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -75,7 +76,7 @@ class Client:
                 .json()["data"]
             )
             run = identifier(state["id"])
-            for _ in range(60):
+            for poll in range(61):
                 if state["status"] in ("SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"):
                     if state.get("usageTotalUsd") is not None:
                         cost = Decimal(str(state["usageTotalUsd"]))
@@ -92,6 +93,15 @@ class Client:
                     if len(items) != 1:
                         raise ValueError("Expected one comparison group")
                     return run, items[0], self.cost
+                if poll == 60:
+                    break
                 time.sleep(2)
-                state = http.get(f"actor-runs/{run}").raise_for_status().json()["data"]
+                try:
+                    state = (
+                        http.get(f"actor-runs/{run}").raise_for_status().json()["data"]
+                    )
+                except httpx.TimeoutException:
+                    break
+            with suppress(httpx.HTTPError):
+                http.post(f"actor-runs/{run}/abort")
             raise TimeoutError("Actor timeout")

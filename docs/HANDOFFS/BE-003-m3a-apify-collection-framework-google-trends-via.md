@@ -266,6 +266,41 @@ local and both live collection and scheduling off for this review.
    prepare the M3b social-source brief. Instagram metadata access is the
    stopping point for social sources. No social adapter has been implemented.
 
+### Round 1 changes (Codex, 2026-12-15)
+
+1. Collection persistence now checks `RETURNING id` with `scalar_one_or_none()`.
+   A conflict enters the existing replay and digest checks before dependent writes.
+2. Trends sends one comma-separated comparison with `isMultiple=true` and
+   `maxItems=1`. Admission and the adapter both reject embedded commas.
+   Synthetic tests check the exact ordered input and the skipped run.
+3. Updated the Apify Trends source note with the review's input and pricing
+   information and added a commented ceiling example to `.env.example`.
+   Pricing defaults remain disabled. Event billing in `usageTotalUsd` is unverified.
+4. The client checks the final poll and attempts an abort on polling timeout.
+   Fixture tests cover polling exhaustion, HTTP timeout and failed abort with
+   unknown cost. No network or live calls.
+5. M3b follow-up for Claude to include in the brief — reconcile stranded
+   running rows and reservations after worker crashes. Deferred as requested.
+
+Backend venv checks from `backend` (see `git diff` for all changes)
+
+- `python -m ruff format app/providers/apify.py tests/test_collection__fixture.py` — 2 files reformatted
+- `python -m ruff check` — All checks passed!
+- `python -m ruff format --check` — 38 files already formatted
+- `python -m mypy app tests` — Success: no issues found in 35 source files
+- `python -m pytest -q -m "not postgres" --basetemp $tmp --tb=short` —
+  36 passed, 31 deselected, 1 warning in 1.73s (Starlette TestClient httpx
+  deprecation). Includes fixture CLI dry-run and both offline replay cases.
+- `python -m alembic heads` — 0002 (head)
+- `python -m alembic upgrade 0001:head --sql` — CREATE TABLE keyword_discoveries,
+  CREATE TABLE discovery_evidence, COMMIT.
+- Root `git diff --check` — no whitespace errors, LF to CRLF warnings.
+  `python scripts/check_docs.py` — docs lint: ok (29 files checked).
+  `python scripts/sanitize.py --all` — sanitize: ok.
+
+Claude still needs to rerun PostgreSQL (especially `test_collection` and
+`test_conflicting_replay`), online Alembic check and Compose verification.
+
 ## 5. Review (written by reviewer: claude)
 
 **Round 1: Claude, 2026-12-15.**
@@ -346,4 +381,31 @@ local and both live collection and scheduling off for this review.
 - **Decision:** changes_requested. Fix findings 1 and 2, and preferably 3 and 4. Re-run the
   offline suite; Claude re-runs the postgres suite and Compose.
 
+**Round 2: Claude, 2026-12-15.**
+
+- **Inspected:** the round 1 fixes.
+  - `RETURNING id` replaces `rowcount`.
+  - A single comma-joined `searchTerms` entry, with `isMultiple` and an input
+    `maxItems`.
+  - `comma_in_term` is refused both at admission and in the adapter.
+  - An abort is attempted when polling times out.
+  - The pay-per-event cost line and a worked ceiling example are added.
+- **Re-run:**
+  - ruff, format and mypy: clean.
+  - **Full pytest, including PostgreSQL: 67 passed.**
+  - Compose rebuild: ok. `alembic check`: clean.
+  - Worker dry-run: `dry-run: 3 terms, backfill, live_disabled`, with 0 runs written.
+  - The worker logs `Schedule disabled`, and `/sources` returns 200.
+  - check_docs and sanitize `--all`: ok.
+- **Acceptance criteria 1–7:** all pass.
+- **Still open, outside this task:**
+  - Live verification (Actor output shape, and whether `usageTotalUsd` includes
+    event charges). This needs the owner's go-ahead.
+  - Worker reconciliation (M3b).
+- **Decision:** accepted.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed by Claude under delegated authority on 2026-12-15. The offline M3a
+implementation is verified on PostgreSQL and Compose. Live verification is a separate
+owner-approved step.

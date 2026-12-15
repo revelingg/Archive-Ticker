@@ -59,7 +59,9 @@ def delivery(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     runs = ["fixtureA"]
 
     def run(self: Client, actor: str, inputs: dict) -> tuple[str, dict, Decimal]:
-        assert inputs["geo"] == "US" and len(inputs["searchTerms"]) == 3
+        assert inputs["geo"] == "US" and inputs["maxItems"] == 1
+        assert inputs["isMultiple"] is True
+        assert inputs["searchTerms"] == ["Dior Jeans, Dior Denim, Dior Denim Jeans"]
         assert inputs["timeRange"] in ("today 5-y", "today 3-m")
         data = {
             "interestOverTime_timelineData": [
@@ -250,6 +252,48 @@ def test_csv(tmp_path: Path) -> None:
     assert adapter.collect(["Sample"], False).group == batch.group
     path.write_text("Time,Sample\n2024-01-01,0\n2024-02-01,7\n")
     assert adapter.normalize(adapter.collect(["Sample"], False))[0].end.day == 1
+
+
+def test_comma_rejected(db: Connection, options: Options, delivery: list[str]) -> None:
+    db.execute(
+        t.entities.update()
+        .where(t.entities.c.slug == TARGET)
+        .values(canonical_name="A, B")
+    )
+    assert (
+        collect(FixtureEngine(db).begin, options, SOURCE, TARGET)
+        == "skipped: comma_in_term"
+    )
+    with pytest.raises(ValueError, match="comma_in_term"):
+        Trends(Client(options)).collect(["A, B"], True)
+
+
+@pytest.mark.parametrize("poll_timeout", [True, False])
+def test_timeout_abort(
+    options: Options, monkeypatch: pytest.MonkeyPatch, poll_timeout: bool
+) -> None:
+    calls = []
+
+    def send(
+        self: httpx.Client, request: httpx.Request, **kwargs: object
+    ) -> httpx.Response:
+        calls.append((request.method, request.url.path))
+        if request.url.path.endswith("/abort"):
+            raise httpx.ConnectError("fixture abort failed")
+        if poll_timeout and request.method == "GET":
+            raise httpx.ReadTimeout("fixture poll timeout")
+        return httpx.Response(
+            200, json={"data": {"id": "fixture", "status": "RUNNING"}}, request=request
+        )
+
+    monkeypatch.setattr(httpx.Client, "send", send)
+    monkeypatch.setattr("app.providers.apify.time.sleep", lambda _: None)
+    client = Client(options)
+    with pytest.raises(TimeoutError, match="Actor timeout"):
+        client.run("fixture", {})
+    assert calls[-1] == ("POST", "/v2/actor-runs/fixture/abort")
+    assert len(calls) == (3 if poll_timeout else 62)
+    assert client.cost is None
 
 
 def test_transport(

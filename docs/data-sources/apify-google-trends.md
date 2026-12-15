@@ -35,11 +35,14 @@
 - **Comparability:** the same rules as the [CSV note](google-trends-csv.md). Each run's
   term set is one comparison group, and an entity's aliases are requested **together**
   (up to 5) so they share a scale.
-- **Inputs used:** `searchTerms`, `timeRange` (e.g. `today 5-y` for backfill, `today 3-m`
-  for refresh), `geo` (US), `maxItems`.
-- **Cost:** "from $3.00 / 1,000 results" on the Actor page; the pricing page says
-  "$1 / 1,000 + usage". **The two conflict**, so the real cost is measured on the first
-  run. One result is one search-term set.
+- **Inputs used** include `isMultiple=true` and one entry in `searchTerms`, such as
+  `["Dior Jeans, Dior Denim, Dior Denim Jeans"]`. A comma inside a term skips the run
+  with `comma_in_term`. Use `geo=US` and `timeRange` of `today 5-y` for backfill or
+  `today 3-m` for refresh. Set `maxItems=1` in both Actor input and run parameters.
+- **Cost** is pay-per-event. The review found free-tier estimates of $0.006 per
+  result plus $0.00005 per GB per Actor start. Verify whether `usageTotalUsd`
+  includes event charges during live verification. On polling timeout the client
+  attempts to abort the run and retains the reservation while cost is unknown.
 - **Retention, attribution:** the data is kept locally; the UI attributes "Google Trends".
 - **May it be sent to an AI provider?** **Unknown, pending verification** of Google's
   terms.

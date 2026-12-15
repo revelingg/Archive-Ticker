@@ -100,6 +100,8 @@ def reserve(
         reason = "not_monitored"
     elif len(terms) > 5:
         reason = "too_many_terms"
+    elif name == "apify_google_trends" and any("," in term for term in terms):
+        reason = "comma_in_term"
     elif statuses.intersection({"running", "queued"}):
         reason = "in_flight"
     elif gate != "ready":
@@ -214,8 +216,9 @@ def persist(db: Connection, job: Job, batch: Batch, points: list[Point]) -> int:
             processing_status="processed",
         )
         .on_conflict_do_nothing()
+        .returning(t.source_records.c.id)
     )
-    if not result.rowcount:
+    if result.scalar_one_or_none() is None:
         prior = t.source_records.c
         stored = db.execute(
             select(prior.content_hash, prior.raw_metadata_json).where(

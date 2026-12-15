@@ -79,3 +79,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T05:12:26Z | DOC-005 | under_review → changes_requested | codex | Resolve missing aggregate quality, excerpt expiry and handle leakage, conflicting budget defaults and backfill guidance per section 5. |
 | 2026-12-15T05:21:17Z | BE-003 | plan_proposed → in_progress | user (recorded by codex) | Owner approved the offline M3a plan: 'loooks good contuinue'. Keep live calls and scheduling off. |
 | 2026-12-15T07:59:51Z | BE-003 | under_review → changes_requested | claude | Postgres replay breaks idempotency (rowcount -1 -> FK violation); Actor input needs isMultiple for one comparison group. See section 5 round 1. |
+| 2026-12-15T08:02:49Z | BE-003 | under_review → accepted | claude | Round 1 findings fixed; 67 tests incl. PostgreSQL pass; Compose, alembic check, dry-run, docs lint and sanitize ok. Live verification separate, owner go-ahead. |
+| 2026-12-15T08:02:50Z | BE-003 | accepted → completed | claude (delegated) | Offline M3a verified. Live check and M3b reconciliation follow. |

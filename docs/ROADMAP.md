@@ -77,7 +77,7 @@ Every milestone shares one definition of done:
 Sources (D-011): **Google Trends, Instagram, TikTok, and Reddit**, collected through Apify
 Actors for local research only. It is split into two reviewable halves.
 
-**M3a: collection framework and search interest.** Offline implementation in BE-003, pending independent verification.
+**M3a: collection framework and search interest.** Offline implementation verified (BE-003); one live verification run pending.
 
 - **Deliverables:**
   - The provider adapter interface and registry.
