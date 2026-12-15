@@ -17,14 +17,12 @@ to later phases. Their shape is indicative and is finalized when the phase start
   with a `Z` suffix.
 - **Request vs response fields:** in request bodies, a `?` marks an optional field. In
   responses, **every listed field is always present**. When a field has no value it is
-  `null` (scalars) or `[]` (lists), never omitted and never `0`. A measured zero is `0`.
-  Fields belonging to later phases are present from the start, as `null` or `[]`, until
-  that phase fills them.
+  `null` (scalars) or `[]` (lists), never omitted and never `0`. A measured or computed
+  zero is `0`. Fields belonging to later phases are present from the start, as `null`
+  (scalars) or `[]` (lists), until that phase fills them.
 - **Keyword language:** BCP 47 tags. When it is omitted, every creation path (entity
   creation, keyword creation, and the discovery `approve` and `link` actions) defaults
   to `"en"`.
-- **Provisional (DB-003):** a few fields depend on schema additions in DB-003. They are
-  marked *(DB-003)* and stay `null` or unsupported until it lands.
 - **No login in the local MVP (D-008).** The server resolves the single seeded owner
   and the default workspace for every request. Clients never send `workspace_id`.
   When authentication arrives, it adds a credential header; paths and bodies do not
@@ -75,7 +73,7 @@ Every non-2xx response uses one envelope:
 
 ```
 { id, canonical_name, slug, entity_type, category: str|null,
-  origin: "seed"|"manual"|"discovery"|null (DB-003),
+  origin: "seed"|"manual"|"discovery",
   parent: { id, canonical_name, entity_type } | null }
 ```
 
@@ -96,12 +94,17 @@ Every non-2xx response uses one envelope:
   missing_signals: [signal_family] }
 ```
 
+**Subject selection.** Entity-level reads use only rows where `entity_id` is set **and
+`keyword_id IS NULL`**. This applies to both `trend_scores` and `observations`.
+Keyword-scoped rows are separate streams, not exposed in the MVP. They never displace an
+entity's score and never merge into its series.
+
 **Score selection** (server-side, used everywhere a ScoreSet appears):
 
 - **Comparable scores** share the configured active `score_version` and the configured
   default window duration.
 - **Current:** among the entity's comparable scores, take the row with the latest
-  `window_end`. Ties break by the latest `calculated_at`, then by `id`. A recalculation
+  `window_end`. Ties break by the latest `calculated_at`, then by the highest `id`. A recalculation
   of an older window never becomes current.
 - **History:** one row per window, chosen by the same rule, ordered by `window_end`
   ascending.
@@ -113,7 +116,7 @@ Every non-2xx response uses one envelope:
 **Freshness**
 
 ```
-{ last_collected_at: ts|null, expected_cadence_hours: number|null (DB-003), is_stale: bool|null }
+{ last_collected_at: ts|null, expected_cadence_hours: number|null, is_stale: bool|null }
 ```
 
 - **For a trend,** `last_collected_at` is the newest `collected_at` among the current
@@ -130,7 +133,7 @@ Every non-2xx response uses one envelope:
 ```
 
 - `quality_status` is one of `measured`, `partial`, `stale`, `unknown`, `unavailable`,
-  or `insufficient`. The values are pinned in DB-003.
+  or `insufficient` (DATABASE.md v3 check).
 - `value` is `null` exactly when `quality_status` is `unknown`, `unavailable`, or
   `insufficient`. `partial` and `stale` points keep their value and are flagged.
 - A gap is a `null` point, or no point at all. Clients render a break and never
@@ -144,7 +147,7 @@ point per `measured_at`**:
 
 - superseded revisions are excluded;
 - when fresh same-period collections both survive, the one with the latest
-  `collected_at` wins;
+  `collected_at` wins, with a tie broken by the highest `id`;
 - the other snapshots are kept in storage but not returned.
 
 **EvidenceItem**
@@ -168,7 +171,7 @@ point per `measured_at`**:
 
 | Method / path | Response |
 |---|---|
-| `GET /dashboard/overview` **[slice: lead + most_accelerated + sources]**. Every field is always present; non-slice fields are `[]` or `0` until their phase | `{ lead: TrendRow|null, most_accelerated: [TrendRow] (≤10), highest_confidence_emerging: [TrendRow] (≤10), ticker: [{ entity: EntitySummary, velocity, change_7d, label }] (≤20, real scores only, may be empty), new_discoveries_count, unread_alerts: [AlertEvent] (provisional), sources: [SourceStatus], data_as_of: ts|null }` |
+| `GET /dashboard/overview` **[slice: lead + most_accelerated + sources]**. Every field is always present. Until their phase, non-slice fields are `null` (scalars such as `new_discoveries_count`) or `[]` (lists). `data_as_of` is `null` before any successful collection | `{ lead: TrendRow|null, most_accelerated: [TrendRow] (≤10), highest_confidence_emerging: [TrendRow] (≤10), ticker: [{ entity: EntitySummary, velocity, change_7d, label }] (≤20, real scores only, may be empty), new_discoveries_count, unread_alerts: [AlertEvent] (provisional), sources: [SourceStatus], data_as_of: ts|null }` |
 
 ### Entities (Catalog, Profile, W3, W6)
 
@@ -200,8 +203,8 @@ but are not exposed until needed.
 
 | Method / path | Request | Response |
 |---|---|---|
-| `GET /discoveries` | filters: `status` (default `pending,needs_review`), `candidate_type`. sort: `first_seen_at`, `confidence`, `evidence_count` (default `-first_seen_at`) | page of `{ id, candidate_text, candidate_type, related_entity: EntitySummary|null, evidence_count, confidence, status, first_seen_at, discovery_reason }` |
-| `GET /discoveries/{id}` | n/a | the row plus `evidence: [EvidenceItem]` and `unlinked_evidence_count`. Until DB-003 adds the evidence link table, this is the single linked record plus `evidence_count − 1` unlinked |
+| `GET /discoveries` | filters: `status` (default `pending,needs_review`), `candidate_type`. sort: `first_seen_at`, `confidence`, `evidence_count` (default `-first_seen_at`) | page of `{ id, candidate_text, candidate_type, related_entity: EntitySummary|null, evidence_count, confidence, status, first_seen_at, discovery_reason, review_note: str|null }` |
+| `GET /discoveries/{id}` | n/a | the row plus `evidence: [EvidenceItem]`: every **visible** record linked through `discovery_evidence`. `evidence_count` is the visible count, equal to `len(evidence)`. Hidden links never surface in counts (DATABASE.md v3) |
 | `PATCH /discoveries/{id}` | `{ action, ... }`, see below | 200 `{ discovery, created_entity: EntityDetail|null, created_keyword: {...}|null }`. 409 on an invalid transition |
 
 `action` values. Each runs as one transaction:
@@ -209,10 +212,10 @@ but are not exposed until needed.
 | `action` | Payload | Effect |
 |---|---|---|
 | `approve` | `{ entity_type?, parent_entity_id? }` | Creates the entity (candidate_type designer, collection, and so on) or the keyword, plus its links. The status becomes `approved` |
-| `reject` | `{ reason? }` | The status becomes `rejected`. The reason is stored as the review note *(DB-003)* |
-| `needs_review` | `{ note? }` | The status becomes `needs_review`. The note is stored *(DB-003)* |
+| `reject` | `{ reason? }` | The status becomes `rejected`, and the reason is stored in `review_note` |
+| `needs_review` | `{ note? }` | The status becomes `needs_review`, and the note is stored in `review_note` |
 | `edit` | `{ candidate_text?, candidate_type?, related_entity_id? }` | Corrects a pending candidate before a decision |
-| `merge` | `{ target_entity_id }` or `{ target_keyword_id }` | The candidate is a **variant name** of an existing thing, and the status becomes `merged`. For an entity target, the candidate is added as an `entity_aliases` row. Storing a **keyword variant** is *(DB-003)*: until then only the merge link is recorded |
+| `merge` | `{ target_entity_id }` or `{ target_keyword_id }` | The candidate is a **variant name** of an existing thing, and the status becomes `merged`. For an entity target, the candidate becomes an `entity_aliases` row. For a keyword target, it becomes a `keyword_aliases` row, reusing an existing match |
 | `link` | `{ entity_id }` | The candidate is a **new keyword associated with** an existing entity. The keyword is created and linked through `keyword_entity_links`, and the status becomes `approved` |
 
 ### Watchlists (W3, W5)
@@ -266,8 +269,8 @@ credentials.
 ## 8. Resolved during validation (API-001)
 
 1. All **[slice]** endpoints are servable from DATABASE.md v2 (Codex).
-2. **Discovery evidence:** a scoped discovery↔record link table is added in DB-003. Until
-   then, one link plus a count. Trend evidence needs no new table.
-3. **Seed labelling:** `origin` goes on entities (DB-003) and is exposed on EntitySummary.
+2. **Discovery evidence:** the `discovery_evidence` link table was added (DB-003, accepted).
+   Trend evidence needs no new table.
+3. **Seed labelling:** `entities.origin` was added (DB-003) and is exposed on EntitySummary.
 4. **Scores:** nullability is fixed now. Bounds and units are set in Phase 4.
 5. **Pagination:** keyset cursors, with the rules in §3.

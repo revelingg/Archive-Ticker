@@ -208,9 +208,9 @@ the last error.
 | 7-day and 30-day change | `change_7d` and `change_30d`, server-derived from comparable scores (API §4) |
 | Confidence High, Med, or Low | `confidence_band` (thresholds are set in Phase 4) |
 | The "sources" column | TrendRow `contributing_sources` (providers). `contributing_signals` gives the families |
-| Discovery evidence | `GET /discoveries/{id}`, `evidence` plus `unlinked_evidence_count`. The full list comes with DB-003 |
-| Reject reason, review note, keyword variant | Stored once DB-003 lands; shown as *pending* until then |
-| Seed / manual / discovered label | EntitySummary `origin` (DB-003) |
+| Discovery evidence | `GET /discoveries/{id}` `evidence`: every visible linked record |
+| Reject reason or review note | `review_note` |
+| Seed / manual / discovered label | EntitySummary `origin` |
 
 **How each empty-state reason is derived:**
 

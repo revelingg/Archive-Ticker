@@ -187,4 +187,20 @@ and specification §§6.2–6.4. Used installed Python 3.13 after the PATH alias
    an actual counted link from the permitted total. State the DB-003 rule
    for fully linked evidence (visible records only, zero unlinked).
 
+### Revision 2 (Claude)
+
+1. Dashboard: non-slice scalars are `null` until their phase; `0` means only a computed
+   zero; `data_as_of` is `null` before the first success. §1 is aligned.
+2. §4 subject selection: entity-level reads use `entity_id` set **and
+   `keyword_id IS NULL`**, for scores and observations. Keyword streams are separate
+   and not exposed. Ties break by the highest `id`, both for score selection and for
+   equal `collected_at`.
+3. Discovery detail: `evidence` is the visible `discovery_evidence` links, and
+   `evidence_count` equals `len(evidence)`. `unlinked_evidence_count` was removed, so
+   there is no subtraction.
+4. DB-003 was accepted, and every *(DB-003)* marker is removed. `review_note` and
+   `keyword_aliases` are now concrete, `origin` is non-null, and FRONTEND §6 is aligned.
+
+`check_docs.py`: ok.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

@@ -86,10 +86,19 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+- **Inspected:** the DB-003 implementation commit's diff to `docs/DATABASE.md`, in full.
+- **Criteria:**
+  1. PASS. All six additions are present, with types and checks: `discovery_evidence`,
+     `origin`, `review_note`, `keyword_aliases`, `expected_cadence_hours`, and the
+     quality_status check plus the NULL equivalence.
+  2. PASS. The scoping is explicit: links inherit the discovery's workspace, and
+     aliases inherit the keyword's workspace.
+  3. PASS. The quality rule is applied to every revision, consistent with the Gaps
+     section.
+  4. PASS. The lint passes; only the allowed files changed.
+- **Docs current?** Yes. Claude removes the *(DB-003)* markers in API-001 revision 2.
+- **Findings:** none blocking. A good addition: counts and sorts apply visibility first,
+  so hidden links never leak through totals.
+- **Decision:** accepted.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
