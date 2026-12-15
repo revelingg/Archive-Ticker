@@ -24,6 +24,7 @@ A conflict you find is a bug: fix the lower-ranked document, or record a decisio
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Processes, backend modules, boundaries, environments | Claude, with Codex for backend detail | Before adding a module, process, or dependency |
 | [DATABASE.md](DATABASE.md) | Tables, scopes, constraints, history semantics, migrations | Codex | Before any schema or model change |
 | [API_CONTRACTS.md](API_CONTRACTS.md) | Endpoints, schemas, errors, pagination | Claude drafts, Codex validates | Before any endpoint or frontend data work |
+| [DISCOVERY.md](DISCOVERY.md) | How trends are discovered from seeds: seed graph, query generation, signal roles, extraction, tiers | Claude, with Codex for implementation | Before M4/M6 work or any change to what gets searched |
 | [DATA_POLICY.md](DATA_POLICY.md) | Provider approval, register, metric semantics, retention | Claude, with Codex for technical handling | Before touching a provider, metric, or stored source content |
 | [data-sources/](data-sources/README.md) | One note per provider (the approval evidence) | Whoever proposes the source | Before proposing or enabling a provider |
 | [FRONTEND_DESIGN_SYSTEM.md](FRONTEND_DESIGN_SYSTEM.md) | Visual direction, tokens, sitemap, wireframes, components | Claude | Before any frontend work |

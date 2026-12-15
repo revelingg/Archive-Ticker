@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-15 (BE-008). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-15 (DOC-010). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -198,7 +198,7 @@ charges (`reconcile`).
 
 | Milestone | Outcome | Gates |
 |---|---|---|
-| M6 Discovery | **Smart alias and keyword research** (D-010, raised priority), expanded by D-012 to item categories, learned named items, and **creative directors with dated, source-verified tenures** across all seeded designers. **Discovery-first (D-014):** collection starts from seeds only, and brand × item candidates are extracted from posts and rising searches, then promoted through review. Plus AI-assisted designer discovery with a review queue | Owner action O5 (an AI key, paid) |
+| M6 Discovery | **Smart alias and keyword research** (D-010, raised priority), expanded by D-012 to item categories, learned named items, and **creative directors with dated, source-verified tenures** across all seeded designers. **Discovery-first (D-014):** collection starts from seeds only, and brand × item candidates are extracted from posts and rising searches, then promoted through review. Design: [DISCOVERY.md](DISCOVERY.md) (radar, focus and deep-dive tiers). Plus AI-assisted designer discovery with a review queue | Owner action O5 (an AI key, paid) |
 | M7 Watchlists and alerts | Watch, in-app alerts | n/a |
 | M8 More sources | A second and third source, one at a time | Owner approval of each provider |
 | M9 Hardening and SaaS readiness | Authentication, deployment, backups, CI, rate limits | Escalated: release, security, cost |
