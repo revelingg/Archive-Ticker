@@ -1,6 +1,6 @@
 # Archive Ticker database
 
-> **Status:** v5, M4 · Last reviewed: 2026-12-15 (BE-009). Owner: Codex.
+> **Status:** v6, M4 and KB-1 · Last reviewed: 2026-12-15 (BE-010). Owner: Codex.
 
 [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
@@ -18,7 +18,8 @@ instagram_hashtag to lowercase ASCII alphanumerics after NFKD folding.
 Revision `0005` extends the score label constraint and adds nullable rising membership.
 Revision `0004` removes the brand profile column. Re-seeding replaces only
 matching legacy hashtag defaults and disables any existing Reddit source.
-Seed repeats preserve overrides. Other tables remain proposals.
+Seed repeats preserve overrides. Revision `0006` adds the knowledge store below.
+Recovery is forward-only. Other tables remain proposals.
 
 Each social Actor stores its kind, term and available provider run ID in
 request_json. A social-v1 snapshot uses the ingestion run UUID as collection_key,
@@ -131,6 +132,27 @@ Connects an account to its workspace role.
 **Proposed (Codex)** · `workspace_id->workspaces, user_id->users, role, created_at:timestamptz`
 
 U(workspace_id, user_id). C role in owner, member (§24.4).
+
+### Knowledge store (0006)
+
+All nine tables use (workspace_id, id) as primary key and scope every reference
+by workspace. Observations and trend_scores gain matching unique keys.
+
+| Table | Contents and constraints |
+|---|---|
+| kb_entities | Kind and canonical name. Designers use their catalog ID and read their name from entities. Other names are unique per kind. |
+| kb_sources | Public URL unique per workspace, publisher, title, language, publication and access dates, source type, licence, use rights and retention. Only limited retention has a positive day count. |
+| kb_claims | Member creator, note key, subject, predicate, entity or typed literal, inclusive date bounds with precision, confidence, verification and note. A claim can have one direct successor via supersedes_id. |
+| kb_claim_origins | Unique note entity and claim_id pair with content fingerprint and normalized claim UUID. |
+| kb_claim_citations | Unique claim and source pair. At most one excerpt per claim, 1–240 characters, requiring explicit source permission under a known licence. |
+| kb_terms | Term, type, optional script and language. One per backing claim, constrained to its subject. |
+| news_items | Source, URL, title, publication timestamp, language and summary. |
+| news_mentions | Unique news and entity pair with confidence. |
+| catalysts | News, hypothesis, status and optional observation and score links. A trigger requires a measured observation for confirmed or refuted status. Open and expired need no evidence. |
+
+Triggers maintain GIN-indexed `search_vector` columns for claim predicate,
+value and note, and for term text. Revision 0006 installs `unaccent` when
+available and otherwise uses the `simple` configuration alone.
 
 ### Catalog and knowledge graph
 

@@ -1,8 +1,8 @@
 # API contracts
 
-> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-15 (BE-009). Owner: Claude drafts, Codex validates (specification §16.3).
+> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-15 (BE-010). Owner: Claude drafts, Codex validates (specification §16.3).
 > It is based on the HLD's Core REST API ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md)),
-> the D-007 reconciliation, the field names in [DATABASE.md](DATABASE.md) v5, and the data
+> the D-007 reconciliation, the field names in [DATABASE.md](DATABASE.md) v6, and the data
 > needs and Phase 0D gaps in [FRONTEND_DESIGN_SYSTEM.md](FRONTEND_DESIGN_SYSTEM.md) §6.
 
 Endpoints marked **[slice]** make up the first vertical slice (one entity, one provider,
@@ -255,6 +255,30 @@ cycle_end is null and all arrays are empty.
 `health` is derived from recent `ingestion_runs` and approval state, not stored
 (DATABASE.md `data_sources`). `error_summary` is already sanitized and never contains
 credentials.
+
+### Knowledge reads (KB-1)
+
+`GET /kb/entities/{id}` returns 200 with
+`{entity:{id,kind,canonical_name},claims:[Claim],terms:[Term]}`.
+Includes unsuperseded subject claims across all dates and verification states.
+Terms sort by term then UUID and contain `term, language, script, term_type,
+claim_uuid`. Language and script can be null.
+
+`GET /kb/entities/{id}/relationships?as_of=YYYY-MM-DD` returns 200 with
+`{items:[Claim],page:{limit,next_cursor}}`. Includes incoming and outgoing
+entity claims in their original direction, excluding rejected and superseded
+claims. Bounds include the entire first and last periods. Null bounds are open.
+The optional cursor binds to the entity and required date. Limit defaults to
+50 and ranges from 1 to 200.
+
+Both sort claims by claim_id then UUID. Claim fields are `id, claim_id,
+subject_id, predicate, object_entity_id, value_type, value, valid_from,
+valid_to, confidence, verification, note, citations`. The UUID id identifies
+the stored claim and claim_id is the originating note key. Entity objects
+have null literal fields and literals have null object_entity_id. Dates retain
+year, month or day precision. Notes may be null. Citations contain
+`source_id, title, url`. Empty arrays are valid. Invisible or absent IDs
+return 404, malformed UUIDs, dates or limits 422, and invalid cursors 400.
 
 ## 6. Compatibility rules
 

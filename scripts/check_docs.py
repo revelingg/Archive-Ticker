@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 # Historical records keep their original references; they are not linted for staleness.
 HISTORICAL = {DOCS / "AGENT_QUEUE", DOCS / "HANDOFFS"}
-SKIP_DIRS = {".git", "node_modules", ".agent-runs", ".venv", "venv", "__pycache__", ".next"}
+# data/ and private/ hold gitignored research and owner material, not repo docs.
+SKIP_DIRS = {".git", "node_modules", ".agent-runs", ".venv", "venv", "__pycache__", ".next", "data", "private"}
 PRIVATE = {"PROJECT_OWNER_GUIDE.md"}
 # Docs exempt from the Status header: indexes, logs, and the long-form source documents.
 NO_HEADER = {"README.md", "SPECIFICATION.md", "DECISIONS.md", "DEVELOPMENT_LOG.md"}

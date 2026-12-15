@@ -134,3 +134,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T09:35:35Z | DOC-011 | accepted → completed | claude (delegated) | Codex accepted round 2; KB architecture recorded. |
 | 2026-12-15T09:35:35Z | BE-010 | plan_proposed → in_progress | claude | DOC-011 accepted; plan approved with notes in section 3; begin implementation. |
 | 2026-12-15T16:42:31Z | BE-010 | decision | claude | Prior dispatch stalled only because Codex hit its ChatGPT usage limit (external, reset time passed); no code fix needed. Retrying with --force. |
+| 2026-12-15T16:49:00Z | BE-010 | under_review → changes_requested | claude | Second import of unchanged vault adds 72 claim origins; must be idempotent. Otherwise sound: 134 tests incl. PostgreSQL, live import 1214 claims, as-of relationships correct. |
+| 2026-12-15T16:56:17Z | BE-010 | decision | claude | Withdrew round-1 idempotency finding: re-test shows 198/0/0 new origins; the 72 came from concurrent vault edits by another contributor. Fixed check_docs to skip gitignored data/ and private/. |

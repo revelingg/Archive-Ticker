@@ -1,11 +1,11 @@
 # Fashion knowledge base
 
-> **Status:** Proposed (DOC-011, D-015). The research layer is active. BE-010 covers the PostgreSQL store and the vault importer (KB-1). Discovery integration (KB-2) and semantic retrieval with MCP (KB-3) are planned later · Last reviewed: 2026-12-15 (DOC-011).
+> **Status:** KB-1 implemented (D-015). Discovery integration and semantic retrieval remain planned · Last reviewed: 2026-12-15 (BE-010).
 
 A persistent, structured research system shared by Claude, Codex and the Archive
 Ticker application. It holds what is *known* about each designer: its history, people,
 collections, garments, terminology and relationships. Discovery ([DISCOVERY.md](DISCOVERY.md))
-uses it to widen searches, and scoring uses it to attribute moves correctly. **It never
+will use it to widen searches and support historical attribution. **It never
 measures trends.** Observations and scores in the application database do that.
 
 ## 1. Layers
@@ -14,18 +14,29 @@ measures trends.** Observations and scores in the application database do that.
 |---|---|---|---|
 | **Raw research** | `data/knowledge_raw/` (gitignored, private) | Downloaded pages, API responses, harvest logs. Never committed. Deleted on request or when retention expires | Active |
 | **Curated vault** | `data/knowledge_vault/` (gitignored, private), an Obsidian vault | Human-readable notes with `[[wikilinks]]`. Each catalog note carries its `entity_id`. Facts are written in our own words, with claim tables and citations (§4) | Active |
-| **Authoritative store** | PostgreSQL (planned, BE-010) | Entities, claims, citations, sources with permissions, dated relationships, terms, news and catalysts | Planned |
+| **Authoritative store** | PostgreSQL revision 0006 | Entities, claims, citations, sources with permissions, dated relationships, terms, news and catalysts | Implemented |
 | **Retrieval** | PostgreSQL full-text search, then pgvector | Search across claims, terms and permitted text; semantic retrieval for RAG | Planned |
 | **Access** | A shared MCP server (planned) | One read and propose interface for Claude, Codex and the app | Planned |
 
-The vault is the editing surface now. Once BE-010 lands, an importer loads the vault's
-claims into PostgreSQL. PostgreSQL then becomes authoritative, and the vault can be
-regenerated from it.
+From `backend/` with a migrated, seeded database, preview reviewed notes with
+`python -m app.kb import --vault ../data/knowledge_vault --dry-run`.
+Omit `--dry-run` to persist valid rows. PostgreSQL serves the authoritative
+[reads](API_CONTRACTS.md). The importer never edits the vault or fetches URLs.
+Review people and free text for privacy before import. Only curated scalar
+frontmatter and Claims tables enter the store. Root guides and progress notes
+without entity metadata or claims are skipped.
+
+Sources require explicit public access. Unknown use rights stay unverified.
+Retention can be indefinite, limited by day count or unverified. The importer
+omits excerpts. Missing citations, ambiguous links and malformed rows produce
+relative diagnostics while valid rows proceed. The count measures new note
+origins, including those merged into existing relationships.
 
 ## 2. Entities and stable IDs
 
 - **Designers** keep their catalog IDs: `entities.id` and the vault's `entity_id`.
-- **New entity kinds** get stable UUIDv5 IDs derived the same way as the catalog's:
+- **New entity kinds** use the catalog UUIDv5 helper with `kind:canonical_name`.
+  Supply the original entity_id before renaming to preserve identity.
   - `person`: founders, creative directors, collaborators (public figures in a
     professional role only);
   - `organization`: parent groups such as LVMH or Kering;
@@ -67,7 +78,7 @@ The unit of knowledge is a **claim**: one fact, citable and dated.
 |---|---|
 | `claim_id` | Stable within the note, for example `dior-c0007` |
 | `subject` | The entity, as a wikilink in the vault and an ID in the database |
-| `predicate` | Controlled vocabulary: `founded_by`, `founded_in`, `creative_director_of`, `designed`, `part_of`, `signature_item`, `collaborated_with`, `owned_by`, `known_as` (with language and term type), `influenced_by`, `worn_by` (public figures only), `associated_aesthetic` |
+| `predicate` | `founded_by`, `founded_in`, `based_in`, `creative_director_of`, `designer_of`, `designed`, `part_of`, `signature_item`, `collaborated_with`, `owned_by`, `known_as`, `influenced_by`, `worn_by` (public figures only), `associated_aesthetic`, `succeeded`, `launched` |
 | `object` | An entity link or a typed value |
 | `valid_from` / `valid_to` | The dates the claim applies to, at the precision known (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`). `valid_to` is empty while ongoing |
 | `confidence` | `high`, `medium` or `low` |
@@ -79,8 +90,15 @@ In the vault, claims sit in a `## Claims` table on the subject's note (see
 [[Claim format]] in the vault), so the BE-010 importer can parse them. The narrative
 sections link entities for people to read.
 
-**Dated relationships** are the claims whose object is an entity. Discovery and
-scoring use them for **historical attribution**. For example, an AW12 Dior Homme
+Brand-side `has_creative_director` becomes person-side `creative_director_of`.
+Matching directed relationships with the same dates and precision share a claim
+and merge citations. Each note retains its own claim key. Replaying a key can
+add citations, but changed claim content produces a conflict. Plain objects
+remain text. For `known_as`, use a note such as `type=alias;lang=fr; free text`.
+Optional script and language stay null when omitted.
+
+**Dated relationships** are the claims whose object is an entity. They support
+**historical attribution**. For example, an AW12 Dior Homme
 piece is attributed to Kris Van Assche, not Hedi Slimane, because the
 `creative_director_of` claims are dated.
 
@@ -153,10 +171,11 @@ News is **catalyst intelligence, not measurement**.
 
 ## 9. Phasing
 
-1. **KB-0 (now).** Research into the vault: designer notes, people, collections,
+1. **KB-0.** Research into the vault: designer notes, people, collections,
    items, sources and events, with claim tables.
 2. **KB-1 (BE-010).** PostgreSQL schema for knowledge entities, claims, citations,
-   sources with permissions, terms, news and catalysts, plus a vault importer.
+   sources with permissions, terms, news and catalysts, plus a vault importer,
+   indexed full-text vectors for claims and terms, and two local read endpoints.
 3. **KB-2.** Full-text search and terms feeding the discovery query generator (M6).
 4. **KB-3.** pgvector, RAG and the MCP server, once the embedding model and news
    provider are approved.

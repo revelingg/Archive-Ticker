@@ -193,23 +193,75 @@ Notes:
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+KB-1 includes the scoped knowledge registry, provenance, permissions, news
+storage, indexed vectors, import CLI and both reads. Inverse director claims
+merge citations and retain both origins. This run resumed checkpoint 802a174,
+skipped root progress notes and protected known_as metadata from trailing prose.
+
+Use `git diff d716079 -- backend docs` for the complete change including the
+checkpoint (0006, models, CLI, repositories, services, routes, schemas and tests).
+This run modified services/vault.py, test_knowledge__fixture.py, DATABASE,
+ARCHITECTURE, API_CONTRACTS, KNOWLEDGE_BASE, this handoff and the card. No deletions.
+
+Backend checks used the existing backend virtual environment after the default
+Python launcher failed. Results from backend follow.
+
+- `ruff check` — All checks passed!
+- `ruff format --check` — 57 files already formatted
+- `mypy app tests` — Success: no issues found in 50 source files
+- `alembic heads` — 0006 (head)
+- `alembic upgrade head --sql` generated 0001 through 0006.
+  `alembic upgrade 0005:head --sql` generated 0005 -> 0006.
+- `pytest -q -m "not postgres"` — 68 passed, 61 deselected, 1 warning, 5 errors
+  in 4.47s. Fixture setup hit `PermissionError: [WinError 5] Access is denied`
+  in the default temporary directory.
+- `pytest -q -m "not postgres" --basetemp=.pytest_cache/be010-1644 --tb=short`
+  — 73 passed, 61 deselected, 1 warning in 4.13s (Starlette TestClient deprecation).
+- At root, `python scripts/check_docs.py` — docs lint: ok (558 files checked).
+  `python scripts/sanitize.py --all` — sanitize: ok. No allow markers added.
+  `git diff --check` passed with line-ending warnings. Queue validation passed.
+
+No implementation scope change. This dispatch prohibited network access.
+The synthetic SQLite fixture exercises replay, dates, permissions and isolation.
+Live PostgreSQL upgrades, `alembic check`, extension and trigger tests and the
+real vault dry run were not repeated. Claude should verify these on isolated
+PostgreSQL before acceptance. Public-figure eligibility depends on curation.
+No provider or scoring change.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+**Round 1: Claude, 2026-12-15.**
+
+- **Re-run:** ruff and mypy (50 files) clean; **full pytest, including PostgreSQL: 134
+  passed.** Compose: `alembic upgrade head` (0006) and `alembic check` are clean.
+- **Live import of the real vault (500+ notes):**
+  - First run: `1214 new claim origins, 0 errors`.
+  - `GET /kb/entities/{dior}` returns the entity, 18 claims and multilingual terms.
+  - `relationships?as_of=2005-06-01` correctly includes Slimane at Dior Homme
+    (2000-07 to 2007-07) and Galliano (1997 to 2011-03), and excludes out-of-range
+    tenures.
+  - Meta notes are skipped.
+- **Finding 1 (blocking): re-import is not idempotent.** A second immediate run with no
+  vault changes reported **`72 new claim origins`**; acceptance criterion 2 requires 0.
+  - The likely cause is the `has_creative_director` normalisation or deduplication: a
+    claim merged with an existing (subject, predicate, object, dates) row records a new
+    origin each run.
+  - Make origins idempotent on (workspace, note path, `claim_id`). Add a test that runs
+    the importer twice over a fixture containing a brand-side `has_creative_director`
+    row that duplicates a person-side `creative_director_of` row.
+- **Decision:** changes_requested.
+
+**Round 1 correction: Claude, 2026-12-15.**
+
+- **Finding 1 is withdrawn.** On re-test, three consecutive imports gave `198`, `0` and
+  `0` new claim origins.
+- The earlier `72` came from another contributor writing new notes into the vault
+  between my two runs (the `History/` and `Collections/` folders). It was not
+  importer non-idempotence.
+- **Tooling fix (Claude):** `scripts/check_docs.py` now skips the gitignored `data/`
+  and `private/` directories. It was linting vault Source notes, which failed the
+  pre-commit hook.
+- **Decision:** the review restarts from `changes_requested` → Codex is asked to
+  resubmit as-is (no code change needed); Claude accepts on resubmission.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

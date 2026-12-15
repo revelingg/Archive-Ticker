@@ -40,6 +40,8 @@ PERSON = stable_id("person:Fixture Artist")
 
 @pytest.fixture
 def vault(tmp_path: Path, db: sa.Connection) -> Path:
+    (tmp_path / "Research progress.md").write_text("# Research progress\n")
+    (tmp_path / "Index.md").write_text("---\ntitle: Index\n---\n")
     if db.dialect.name == "sqlite":
         for name, table in tables.items():
             if name.startswith(("kb_", "news_", "catalysts")):
@@ -83,7 +85,7 @@ entity_id: "{brand}"
 |brand-c0003|known_as|Private|||low|unverified|[[Sources/restricted]]|type=alias|
 |brand-c0004|owned_by|[[missing-node]]|||high|single_source|[[Sources/one]]||
 |malformed|
-|brand-c0005|known_as|Café|||high|single_source|[[Sources/one]]|type=alias;lang=fr;script=Latn|
+|brand-c0005|known_as|Café|||high|single_source|[[Sources/one]]|type=alias;lang=fr;script=Latn; compare lang=en|
 |brand-c0006|collaborated_with|[[artist|Alias]]|||high|single_source|[[Sources/one]]||
 |brand-c0007|owned_by|[[artist]]|||low|rejected|[[Sources/one]]||
 |brand-c0008|founded_in|Test|2019-02-29||low|unverified|[[Sources/one]]||
@@ -131,6 +133,8 @@ def test_import(db: sa.Connection, vault: Path, client: TestClient) -> None:
     result = client.get(brand).json()
     term = result["terms"][0]
     assert term["language"] == "fr" and term["term"] == "Café"
+    assert term["script"] == "Latn"
+    assert result["claims"][0]["note"].endswith("; compare lang=en")
     assert term["claim_uuid"] == result["claims"][0]["id"]
     for path in (brand, prefix + str(PERSON)):
         url = path + "/relationships"
@@ -201,7 +205,7 @@ def test_import(db: sa.Connection, vault: Path, client: TestClient) -> None:
         accent = db.scalar(
             sa.text("SELECT EXISTS(SELECT FROM pg_extension WHERE extname='unaccent')")
         )
-        assert ("'cafe'" if accent else "'caf?'") in str(vector_text)
+        assert ("'cafe'" if accent else "'café'") in str(vector_text)
         with pytest.raises(sa.exc.IntegrityError), db.begin_nested():
             db.execute(citations.update().values(excerpt="blocked", permission=True))
         with pytest.raises(sa.exc.IntegrityError), db.begin_nested():

@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** M4 backend + M2 frontend · Last reviewed: 2026-12-15 (BE-009). Compose runs
+> **Status:** M4 and KB-1 backend + M2 frontend · Last reviewed: 2026-12-15 (BE-010). Compose runs
 > PostgreSQL and the catalog API; the frontend runs as a local Node app. The worker runs separately with scheduling off by default. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
@@ -115,6 +115,13 @@ stored entity-level observations and derives source health without provider call
    breaker (specification §12.3).
 
 ## 5. Request path and jobs (D-007)
+
+The local `app.kb` CLI takes the catalog workspace lock. `services.vault`
+indexes curated notes before resolving claims and uses savepoints to isolate
+invalid rows. `repositories.knowledge` scopes imports and reads. Catalog routes
+call `services.knowledge` for entity detail and dated relationships using
+`schemas.knowledge`. Requests read PostgreSQL only. The separate KB registry
+does not enroll entities in monitoring. News and catalysts have storage only.
 
 - Browser → Next.js → FastAPI → PostgreSQL → JSON. Ordinary requests read
   **precomputed** scores. There is no live collection, no LLM call, and no heavy

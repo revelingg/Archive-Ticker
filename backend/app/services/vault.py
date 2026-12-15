@@ -167,7 +167,12 @@ def parse_claim(
     if predicate not in PREDICATES.split():
         raise ValueError
     if predicate == "known_as":
-        meta = dict(re.findall(r"(?:^|[;\s])(\w+)=([^;\s]+)", note))
+        meta = {}
+        for part in note.split(";"):
+            field = re.fullmatch(r"(type|lang|script)=([^;\s]+)", part.strip())
+            if not field:
+                break
+            meta[field[1]] = field[2]
         if target or meta.get("type") not in TERMS.split():
             raise ValueError
         term = {
@@ -221,13 +226,21 @@ def import_vault(
                 continue
             path = relative.with_suffix("").as_posix()
             links = sources if relative.parts[0] == "Sources" else entities
-            links.index(path)
+            if len(relative.parts) > 1:
+                links.index(path)
             location = re.sub(r"[^\w/-]", "_", path)
             try:
                 if not file.resolve().is_relative_to(root.resolve()):
                     raise ValueError
                 lines = file.read_text(encoding="utf-8-sig").splitlines()
+                meta = len(relative.parts) == 1 and "## Claims" not in lines
+                if meta and lines[:1] != ["---"]:
+                    continue
                 fields = frontmatter(lines)
+                if meta and not fields.get("kind") and not fields.get("entity_id"):
+                    continue
+                if len(relative.parts) == 1:
+                    links.index(path)
                 kind = fields.get("kind") or (
                     "designer" if relative.parts[0] == "Catalog" else ""
                 )
