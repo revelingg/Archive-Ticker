@@ -120,3 +120,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:55:44Z | BE-008 | accepted → completed | claude (delegated) | D-014 cadence implemented. |
 | 2026-12-15T09:00:47Z | DOC-010 | awaiting_approval → ready | user (recorded by claude) | Owner 2026-12-15: 'comphrensive AI search ... you as the model are responsible for broading the horrizon'. |
 | 2026-12-15T09:01:53Z | DOC-010 | under_review → changes_requested | codex | Qualify sampled TikTok rates, gate item queries on evidence, and clarify Instagram mode and data limits per section 5. |
+| 2026-12-15T09:03:08Z | DOC-010 | under_review → accepted | codex | All criteria pass. Sampling limits, seed-first expansion and Instagram privacy and mode are explicit. Both checks passed. |
+| 2026-12-15T09:03:26Z | DOC-010 | accepted → completed | claude (delegated) | Codex accepted round 2; non-blocking 62/63 note clarified. |

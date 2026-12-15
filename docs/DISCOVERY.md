@@ -73,7 +73,7 @@ The pilots on 2026-12-15 showed that sources differ in what they can prove:
 | **Momentum** (is it moving now?) | TikTok search sorted newest-first, giving the posting rate (videos per day) | **A sample estimate.** The time span of the newest N returned videos estimates the rate. Growth is claimed only when both windows have comparable coverage, meaning the result cap did not cut off the older window |
 | Momentum | Google Trends `today 1-m`, comparing 14 days with 14 days | A daily, consistent index |
 | Momentum | Instagram hashtag posts (recent feed) | Recent posts ordered by time |
-| **Discovery** (what is it?) | Instagram keyword search for reels: `apify/instagram-hashtag-scraper` with `keywordSearch=true` and `resultsType=reels` (an approved Actor, not the reel scraper excluded by D-012) | Relevance-ranked and often old (33 of 62 reels were over 90 days old), but rich in named pieces and seasons |
+| **Discovery** (what is it?) | Instagram keyword search for reels: `apify/instagram-hashtag-scraper` with `keywordSearch=true` and `resultsType=reels` (an approved Actor, not the reel scraper excluded by D-012) | Relevance-ranked and often old (33 of the 62 dated reels were over 90 days old; 1 of 63 had no timestamp), but rich in named pieces and seasons |
 | Discovery | TikTok most-relevant search | High-engagement examples and the vocabulary around them |
 | Discovery | Trends related and rising queries | Names the specific items people search for |
 | *Not usable* | Instagram hashtag totals (`apify/instagram-scraper` details) | Returned 0 for every hashtag tested. **Follow-up:** the Instagram source note still calls hashtag `postsCount` growth a strong signal. It needs revising when M6 is briefed |
