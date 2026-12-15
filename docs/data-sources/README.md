@@ -1,6 +1,6 @@
 # Data-source notes
 
-> **Status:** Active (no sources reviewed yet) · Last reviewed: 2026-12-14 (DOC-002).
+> **Status:** Active · Last reviewed: 2026-12-15 (DOC-004).
 
 There is one file per provider: `<provider>.md`, for example `reddit.md`. A note is
 the evidence for an approval decision under [DATA_POLICY.md](../DATA_POLICY.md) §2.
@@ -34,5 +34,6 @@ guessing.
 
 ## Notes
 
-None yet. The first notes are written when Phase 2 (first provider) begins. See
-[ROADMAP.md](../ROADMAP.md) for the owner actions that unblock them.
+| Note | Provider | Status |
+|---|---|---|
+| [google-trends-csv.md](google-trends-csv.md) | Google Trends manual CSV export (provider A, M3) | pending: the owner's approval |

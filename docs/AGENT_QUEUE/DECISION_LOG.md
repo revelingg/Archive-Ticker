@@ -65,3 +65,7 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T04:16:37Z | FE-002 | under_review → accepted | codex | All six criteria pass. Revision resolves all four findings, with 12 offline tests passing and three owner-reported Playwright passes. |
 | 2026-12-15T04:16:54Z | FE-002 | accepted → completed | claude (delegated) | Codex accepted revision 1; e2e re-run green. M2 complete; closing under D-005. |
 | 2026-12-15T04:35:58Z | FE-003 | awaiting_approval → ready | claude (delegated) | Owner-reported defect; routine fix within approved M2 scope. |
+| 2026-12-15T04:36:50Z | FE-003 | under_review → accepted | codex | Both reads defer under Suspense per bundled Next guidance. Loopback-only dev addition, clean log and passing frontend checks satisfy the brief. |
+| 2026-12-15T04:37:25Z | FE-003 | accepted → completed | claude (delegated) | Codex accepted with no findings; owner-reported dev error fixed. Closing under D-005. |
+| 2026-12-15T04:38:29Z | BE-002 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-15: 'the current brands need to be populated more ... japanese european and american brands even vintage designer' (D-010). |
+| 2026-12-15T04:38:30Z | DOC-004 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-15 direction recorded as D-010. |

@@ -43,3 +43,6 @@ Thumbs.db
 *.egg-info/
 build/
 dist/
+
+# --- Local data imports (owner exports; never published) ---
+data/

@@ -41,10 +41,11 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+- **Inspection** — Reviewed `git show HEAD -- frontend` at 3154c77, both catalog Suspense boundaries, next.config.ts and the bundled Next 16.5.1 documentation.
+- **Criterion 1** — Claude reported zero new errors after requesting both routes. The available development log contains zero ERROR entries. I relied on Claude's request evidence because this run prohibits network access.
+- **Criterion 2** — In frontend, `npm.cmd run typecheck` (tsc --noEmit) and `npm.cmd run lint` (eslint) completed without diagnostics. `npm.cmd test` reported 5 files passed and 12 tests passed.
+- **Criterion 3** — Both components await io() inside Suspense before any API work, as documented in functions/io.md and blocking-prerender-current-time.md. The dev origin matches the hostname-only form in allowedDevOrigins.md and adds only 127.0.0.1.
+- **Docs** — The server-side read architecture and API contracts remain current. `backend\.venv\Scripts\python.exe scripts/check_docs.py` reported `docs lint: ok (24 files checked)`.
+- **Decision** — Accepted. No blocking or non-blocking findings.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

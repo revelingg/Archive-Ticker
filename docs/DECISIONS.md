@@ -167,3 +167,39 @@ supersedes the old one rather than editing it.
   3. Provider A (a manual Google Trends CSV import) is **selected** for the slice. It is
      authorized at M3 through the DATA_POLICY §2 process.
   4. M1 starts through BE-001.
+
+## D-010: First-slice entities, smart aliases, catalog breadth, seasonal scoring (2026-12-15)
+
+- **Decided by:** user. Their words: "I want to start with dior jeans and saint laurent
+  paris"; "aliases to be generated as the web is scraped ... a smart system that goes out
+  and does the research"; "the current brands need to be populated more ... japanese
+  european and american brands even vintage designer"; "grown 170% preceeding month but
+  still -10% same period last year factor that kinda stuff into the math ... that still
+  shows a clear trend".
+- **Decisions:**
+  1. **First slice:** **Saint Laurent** (the term "saint laurent paris") and **Dior** (the
+     garment term "dior jeans") replace Undercover. This supersedes D-009 item 2.
+     Provider A (a Trends CSV) is unchanged.
+  2. **Smart aliases are a core capability.** Aliases and keywords are *proposed
+     automatically from collected evidence*, with their sources, and reviewed in the
+     discovery queue. High-confidence auto-approval is configurable later (specification
+     §3.3). It is delivered in stages:
+     - **M3:** import Google Trends "Related queries" exports as alias and keyword
+       candidates. No AI, no key.
+     - **M6:** AI-assisted alias and keyword research over all *authorized* sources.
+       Its priority is raised.
+     "Scraped" means collected through authorized access (DATA_POLICY).
+  3. **Catalog breadth:** the seed catalog expands to Japanese, European, American, and
+     vintage designers, with known alternative names and common misspellings (for
+     example "Raf Simmons") as aliases (BE-002).
+  4. **Seasonal scoring:** M4 scoring must separate:
+     - **momentum** (this period vs the previous period);
+     - **year-over-year level** (this period vs the same period last year);
+     - **seasonally adjusted momentum** (this year's change vs last year's change over
+       the same weeks).
+
+     Rising momentum below last year's level is still reported as a trend, labelled
+     with the year-over-year context. It needs 13 months or more of history, which a
+     5-year weekly export provides.
+- **Open (escalated):** the owner's wish to use Apify to scrape social media, raised
+  for approval in the same session (see DATA_POLICY §3 and the session report).

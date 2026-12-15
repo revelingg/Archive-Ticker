@@ -101,6 +101,11 @@ Every milestone shares one definition of done:
     stored as the **entity-level** series (`keyword_id IS NULL`).
   - Values: `signal_family = search_interest`, `value_nature = normalized`, origin
     `manual_import`.
+  - **Trends `0` means "not enough data"**: store it as `quality_status = insufficient`
+    with a null value, never a measured 0. Intraday exports are aggregated to daily
+    before scoring (see the source note).
+  - **"Related queries" exports become alias and keyword discovery candidates** (D-010),
+    pending review. This is the first step of smart aliases.
 - **Acceptance:**
   - A run stores dated observations with full provenance.
   - Re-running creates no duplicates.
@@ -119,9 +124,11 @@ Every milestone shares one definition of done:
 - **Outcome:** explainable popularity, velocity, acceleration, and confidence scores
   from real observations.
 - **Deliverables:**
-  - `docs/SCORING.md` (planned), the methodology: windows, normalization, minimum observations,
-    the `insufficient_data` rule, confidence and its bands, label thresholds, and the
-    score version.
+  - `docs/SCORING.md` (planned), the methodology: windows, normalization, minimum
+    observations, the `insufficient_data` rule, confidence and its bands, label
+    thresholds, the score version, and **seasonality (D-010)**: momentum vs
+    year-over-year level vs seasonally adjusted momentum. Rising momentum below last
+    year's level is still a trend, labelled with that context.
   - A scoring job that writes `trend_scores`.
   - `GET /trends` and `GET /trends/{entity_id}`, with the API §4 selection rules.
   - `GET /dashboard/overview`, with the slice fields (lead, most_accelerated, sources)
@@ -155,15 +162,17 @@ Every milestone shares one definition of done:
 
 | Milestone | Outcome | Gates |
 |---|---|---|
-| M6 Discovery | AI-assisted keyword and designer discovery with a review queue | Owner action O5 (an AI key, paid) |
+| M6 Discovery | **Smart alias and keyword research** (D-010, raised priority) plus AI-assisted designer discovery with a review queue | Owner action O5 (an AI key, paid) |
 | M7 Watchlists and alerts | Watch, in-app alerts | n/a |
 | M8 More sources | A second and third source, one at a time | Owner approval of each provider |
 | M9 Hardening and SaaS readiness | Authentication, deployment, backups, CI, rate limits | Escalated: release, security, cost |
 
 ## First slice: proposal for owner approval
 
-- **Entity:** **Undercover** (designer), with the seed aliases and a few seed keywords
-  (for example "undercover jun takahashi", "undercover scab").
+- **Entities (D-010):** **Saint Laurent**, tracked through "saint laurent paris" and its
+  aliases, and **Dior**, tracked through the garment term "dior jeans". The owner has
+  supplied a first 30-day and a 7-day export. A 5-year export is still needed for the
+  year-over-year comparison (O0).
 - **First provider: two options.**
 
 | | **A. Google Trends manual CSV import** (recommended) | B. Editorial RSS feeds |
@@ -183,7 +192,7 @@ scoring, on day one. Add B in M8.
 **Approved 2026-12-14 (D-009).** The owner approved:
 
 1. the milestone order M1 → M5;
-2. Undercover as the slice entity;
+2. ~~Undercover as the slice entity~~: superseded by **D-010** (Saint Laurent and Dior jeans);
 3. **selecting provider A** for the slice. This is a choice, not an authorization: it is
    authorized at M3 through the DATA_POLICY §2 process (source note, your approval, a
    dated register entry);
@@ -198,7 +207,7 @@ your local `.env` using the variable names shown.
 
 | # | Action | Needed by | Cost | Env var(s) |
 |---|---|---|---|---|
-| O0 | **Export the Google Trends CSV** for the slice keywords (Claude gives exact steps at M3) | M3, if provider A is approved | Free | n/a (a file in the import folder) |
+| O0 | **Export Google Trends CSVs.** Done for 30 days and 7 days. **Still needed:** a *5-year* export, plus the *related queries*, for "saint laurent paris" and "dior jeans" (steps in the session report) | M3/M4 | Free | n/a (files in `data/imports/trends_csv/`, gitignored) |
 | O1 | *Start early:* apply for Google Trends API alpha access (developers.google.com/search/apis/trends) | Later, to automate provider A | Free | `GOOGLE_TRENDS_API_CREDENTIALS` |
 | O2 | *Start early:* create a Reddit developer app and check its Data API terms for your use | M8, if Reddit is chosen | Free for limited non-commercial use | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` |
 | O3 | Name the fashion publications for RSS | M8, or M3 if provider B is chosen | n/a | n/a |
