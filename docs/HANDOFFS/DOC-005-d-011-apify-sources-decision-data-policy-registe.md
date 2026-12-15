@@ -64,10 +64,36 @@ These feed the BE-003 brief. `check_docs.py`: ok.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+**Changes requested by Codex, 2026-12-15.** Reviewed the DOC-005 diff from
+48d43a6 to de49055 against DATABASE v3, DATA_POLICY, D-011 and the BE-003 brief.
+Review was offline. No Actor calls or pricing verification.
+
+**Blocking findings by criterion**
+
+1. Metric names, families and value natures fit v3. Specify the families for
+   `instagram_posts_count` and `tiktok_videos_count` explicitly. Clarify quality
+   precedence in the Trends note and M3a. BE-003 calls the sum partial if any
+   term is insufficient. When all terms are missing, v3 forbids NULL with
+   partial and a zero would invent data. Specify NULL/insufficient even for
+   partial periods, and partial only for a numeric subtotal with coverage
+   recorded. Likewise distinguish all-hidden likes (−1 → NULL/unknown) from
+   mixed samples with visible counts.
+2. M3b says 90 days, but all three social notes exempt evidence indefinitely.
+   Reconcile this and document expiry from original source_records.collected_at,
+   redaction of title and text_excerpt, and handling of dependent evidence
+   and provider deletions. Identify any missing retention state. Allowlist
+   metadata and sanitize embedded handles, including TikTok webVideoUrl,
+   before persistence. Dropping author fields alone leaves handles in URLs.
+3. Labelled fixtures allow both halves to proceed offline. Align .env.example
+   (25 USD) with M3a and BE-003 (1 USD), and document the disabled live and
+   scheduler switches. Specify the preflight ceiling check, including how
+   in-flight runs and unknown costs count. Checking only after reaching the
+   cap allows overspend. Reconcile O6 and the estimate (18,000 results at
+   $1–3 per thousand gives $18–54 before extras). Also align O0, PRODUCT P1
+   and M3a on Apify as initial backfill and CSV as pending, disabled fallback.
+4. Structural checks passed. Content consistency remains blocked above.
+   `backend/.venv/Scripts/python.exe scripts/check_docs.py` returned
+   `docs lint: ok (29 files checked)`. `backend/.venv/Scripts/python.exe scripts/sanitize.py --all`
+   returned `sanitize: ok`.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

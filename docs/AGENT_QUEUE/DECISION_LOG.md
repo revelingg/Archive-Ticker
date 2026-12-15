@@ -76,3 +76,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T04:42:49Z | DOC-004 | accepted → completed | claude (delegated) | Codex accepted revision 1; Trends note stays pending owner approval. Closing under D-005. |
 | 2026-12-15T04:57:33Z | DOC-005 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-15: 'the real focus is instagram tiktok and reddit ... apify has market place for ... scrapers' (D-011). |
 | 2026-12-15T05:11:28Z | BE-003 | awaiting_approval → ready | claude (delegated) | M3 is in the owner-approved milestone order (D-009) with sources decided in D-011; owner said 'pass to codex and lets continue'. Live spend limited to one Claude verification run. |
+| 2026-12-15T05:12:26Z | DOC-005 | under_review → changes_requested | codex | Resolve missing aggregate quality, excerpt expiry and handle leakage, conflicting budget defaults and backfill guidance per section 5. |
