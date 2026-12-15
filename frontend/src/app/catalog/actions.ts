@@ -39,6 +39,7 @@ export async function addAlias(entityId: string, _prev: ActionResult | null, for
     });
     if (error) return toActionError(error);
     revalidatePath(`/catalog/${entityId}`);
+    revalidatePath("/catalog"); // a new alias changes catalog search results
     return { ok: true };
   } catch (e) {
     return toActionError(e);

@@ -123,4 +123,24 @@ in backend schema work to align generation with the always-present v1 fields.
 
 **Decision** changes_requested.
 
+### Revision 1 (Claude)
+
+1. `errors.ts` now derives details from the generated `ErrorBody`. Each `details[]`
+   entry is narrowed at runtime: `field` and `issue` must be strings, `matches` must be
+   a list of strings, and anything else is dropped. Tests cover malformed and missing
+   details.
+2. Alias 409s link every match ("View match"). The wording is neutral: "on this or
+   another entity". Keyword 409s never link, because their matches are keyword IDs.
+   Tests cover a match on a different entity, a self-match, and a keyword with no
+   links.
+3. `addAlias` revalidates `/catalog/{id}` **and** `/catalog`. A unit test asserts
+   both calls on success and none on a conflict.
+4. ARCHITECTURE's Status line and §8 Local row now describe the frontend as a running
+   local Node app, separate from the Compose services.
+5. Non-blocking: `vitest.config.ts` is renamed to `.mts` (silencing the ESM warning),
+   and a React Testing Library cleanup setup file is added.
+
+Results: `tsc` ok, `eslint` ok, `npm test` **5 files, 12 tests passed**,
+`check_docs.py` ok.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

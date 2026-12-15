@@ -58,7 +58,7 @@ export function AddEntityForm({ action = createEntity }: { action?: typeof creat
                 </Link>
               ))}
               {state.code === "validation_error"
-                ? state.details.map((d) => `${d.field}: ${d.issue}`).join("; ")
+                ? state.details.map((d) => [d.field, d.issue].filter(Boolean).join(": ")).join("; ")
                 : null}
             </span>
           ) : null}

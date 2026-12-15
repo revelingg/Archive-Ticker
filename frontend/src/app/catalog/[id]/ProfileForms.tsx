@@ -1,15 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useTransition, useState } from "react";
-import type { ActionResult } from "@/lib/api/errors";
+import { conflictMatches, type ActionResult } from "@/lib/api/errors";
 import { addAlias, addKeyword, setMonitoring } from "../actions";
 
-function Feedback({ state, conflict }: { state: ActionResult | null; conflict: string }) {
+type Action = (prev: ActionResult | null, form: FormData) => Promise<ActionResult>;
+
+// linkMatches: conflict IDs are entity IDs (aliases) and can be linked; keyword IDs are not.
+function Feedback({ state, conflict, linkMatches }: { state: ActionResult | null; conflict: string; linkMatches: boolean }) {
   if (!state) return null;
   if (state.ok) return <span className="text-sm">Added.</span>;
+  const matches = linkMatches ? conflictMatches(state) : [];
   return (
     <span role="alert" className="text-sm text-error">
       {state.code === "conflict" ? conflict : state.message}
+      {matches.map((id) => (
+        <Link key={id} href={`/catalog/${id}`} className="ml-2 underline">
+          View match
+        </Link>
+      ))}
     </span>
   );
 }
@@ -19,12 +29,14 @@ function AddOne({
   label,
   name,
   conflict,
+  linkMatches,
   action,
 }: {
   label: string;
   name: string;
   conflict: string;
-  action: (prev: ActionResult | null, form: FormData) => Promise<ActionResult>;
+  linkMatches: boolean;
+  action: Action;
 }) {
   const [state, formAction, pending] = useActionState<ActionResult | null, FormData>(action, null);
   return (
@@ -37,30 +49,32 @@ function AddOne({
         {pending ? "Adding…" : "Add"}
       </button>
       <span aria-live="polite">
-        <Feedback state={state} conflict={conflict} />
+        <Feedback state={state} conflict={conflict} linkMatches={linkMatches} />
       </span>
     </form>
   );
 }
 
-export function AddAliasForm({ entityId }: { entityId: string }) {
+export function AddAliasForm({ entityId, action }: { entityId: string; action?: Action }) {
   return (
     <AddOne
       label="New alias"
       name="alias"
-      conflict="That name already belongs to another entity."
-      action={addAlias.bind(null, entityId)}
+      conflict="That name is already used in the catalog (on this or another entity)."
+      linkMatches
+      action={action ?? addAlias.bind(null, entityId)}
     />
   );
 }
 
-export function AddKeywordForm({ entityId }: { entityId: string }) {
+export function AddKeywordForm({ entityId, action }: { entityId: string; action?: Action }) {
   return (
     <AddOne
       label="New keyword"
       name="keyword"
-      conflict="That keyword is already linked."
-      action={addKeyword.bind(null, entityId)}
+      conflict="That keyword is already linked to this entity."
+      linkMatches={false}
+      action={action ?? addKeyword.bind(null, entityId)}
     />
   );
 }
