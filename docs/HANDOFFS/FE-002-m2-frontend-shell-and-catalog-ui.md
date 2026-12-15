@@ -78,10 +78,49 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+**Codex review of d9e1980** against M1 services, schemas, API v1 and M2.
+Reviewed the frontend diff, generated types, forms, actions, tests and doc changes.
+Offline in frontend, `npm.cmd run typecheck` and `npm.cmd run lint` exited 0
+without diagnostics. `npm.cmd test` reported 3 files passed, 5 tests passed.
+Vite warned about ESM syntax in CommonJS vitest.config.ts for its future native loader.
+Python 3.13 via the installed executable ran `scripts/check_docs.py` with
+`docs lint: ok (24 files checked)`. Build and live Playwright evidence comes from
+section 4 because this review is offline.
+
+**Criteria**
+
+1. Partial. Generated v1 paths and server-only client are correct. See change 1.
+2. Partial. Create conflicts link correctly. Validation, bad query, missing profile
+   and unreachable backend have UI paths. Profile alias conflicts lose matches.
+3. Pass. Next preserves q, type, opaque cursor and limit 25.
+4. Partial. Server actions refresh profile and creation/monitoring refresh catalog.
+   Alias writes also affect catalog search.
+5. Pass on the three reported Playwright results and inspected assertions for
+   creation, Undercover keyword addition and duplicate navigation.
+6. Pass on lint. Documentation accuracy still blocks acceptance.
+
+**Blocking changes**
+
+1. In lib/api/errors.ts derive details from the generated ErrorBody instead of
+   casting unknown records to handwritten ErrorDetail. Narrow field, issue and
+   matches before rendering. Test missing or malformed detail values.
+2. In ProfileForms.tsx link alias 409 matches to their profiles. Adding an existing
+   alias on its own profile can match that same entity (services/catalog.py
+   add_alias), so avoid claiming it always belongs to another entity. Test this
+   and a different entity. Keyword matches are keyword IDs, so keep those out
+   of entity links.
+3. In actions.ts addAlias revalidate /catalog on success as well as the profile.
+   A previously empty q search can now match the new alias (repositories/catalog.py
+   list query). Verify both invalidations.
+4. Update docs/ARCHITECTURE.md status and §8 local row. Both still describe
+   the frontend as planned. Distinguish the local Node app from Compose services.
+
+**Non-blocking schema follow-up.** Backend inputs default language to en and
+monitoring to true. The installed openapi-typescript defaults defaultNonNullable
+to true, so required TypeScript properties alone do not establish a backend bug.
+Track response requiredness for latest_scores and Detail.freshness separately
+in backend schema work to align generation with the always-present v1 fields.
+
+**Decision** changes_requested.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
