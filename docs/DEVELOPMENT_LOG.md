@@ -69,3 +69,15 @@ about five lines. Detail belongs in the task handoffs and in git.
 - **Tested:** ruff, mypy, `alembic check` clean; 27/27 pytest including Postgres; a live
   API smoke test. One review round, for request-scoped workspace isolation.
 - **Next:** M2, the frontend shell and catalog UI (Claude).
+
+## 2026-12-14: M2, frontend shell and catalog UI (FE-002)
+
+- **Changed:** a Next.js 16 frontend with design tokens, the masthead and nav, the
+  catalog (search, filters, keyset pagination, Add entity), and the profile (aliases,
+  keywords, monitoring). Server components and server actions keep the backend off
+  the browser. Types are generated from OpenAPI.
+- **Tested:** tsc, eslint, 12 vitest tests, the production build, and 3 Playwright e2e
+  tests against the live stack. One Codex review round (typed error narrowing, alias
+  conflict links, revalidation).
+- **Next:** M3, the first source (provider A, a Trends CSV). It needs the source note
+  and the owner's authorization first.

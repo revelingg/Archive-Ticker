@@ -143,4 +143,29 @@ in backend schema work to align generation with the always-present v1 fields.
 Results: `tsc` ok, `eslint` ok, `npm test` **5 files, 12 tests passed**, rebuild ok, `npx playwright test` **3 passed** again (test rows cleaned; 31 entities),
 `check_docs.py` ok.
 
+### Codex review of revision 1 at 32736a2
+
+Compared d9e1980 through 32736a2. All four findings are resolved.
+
+1. Pass. The server-only client uses generated v1 paths. The error mapper
+   narrows generated ErrorBody details before constructing form feedback.
+2. Pass. Create and alias conflicts link entity matches, including self-matches.
+   Keyword IDs stay unlinked. Tests cover malformed details. The 400, 404,
+   422 and unreachable-backend paths remain intact.
+3. Pass. Next page preserves the opaque cursor, search, type and limit of 25.
+4. Pass. Server actions refresh affected pages. Tests verify alias success
+   refreshes both profile and catalog and conflict refreshes neither.
+5. Pass. Inspected Playwright assertions for creation, duplicate navigation and
+   adding a keyword to Undercover. Claude reported all three passed on revision 1.
+   This offline review did not repeat the live suite or font-dependent build.
+6. Pass. ARCHITECTURE status and section 8 distinguish Node from Compose.
+
+Offline checks in frontend ran with npm offline mode enabled.
+`npm.cmd run typecheck` and `npm.cmd run lint` both exited 0 without diagnostics.
+`npm.cmd test` reported 5 files passed, 12 tests passed. From the repository root,
+`backend/.venv/Scripts/python.exe scripts/check_docs.py` printed
+`docs lint: ok (24 files checked)`.
+
+**Decision** accepted.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

@@ -53,7 +53,7 @@ Every milestone shares one definition of done:
 - **Risks:** Codex's sandbox has no network access, so Claude runs dependency installs
   and Docker commands; Codex writes the code and tests.
 
-### M2: Frontend shell and catalog UI *(Claude owns; Codex reviews the API integration)*: **in review** (FE-002)
+### M2: Frontend shell and catalog UI *(Claude owns; Codex reviews the API integration)*: **done** 2026-12-14 (FE-002)
 
 - **Outcome:** a browser UI for browsing and adding entities against the real API.
 - **Deliverables:**
@@ -72,7 +72,7 @@ Every milestone shares one definition of done:
 
   The UI favors function over polish (D-008).
 
-### M3: First authorized source and observations *(Codex owns; Claude reviews)*
+### M3: First authorized source and observations *(Codex owns; Claude reviews)*: next (needs provider authorization)
 
 - **Outcome:** real dated observations for monitored entities, collected on a schedule.
 - **Deliverables:**
