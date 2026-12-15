@@ -71,4 +71,23 @@ DISCOVERY and the BE-010 brief.
    defer the news source note to provider selection as agreed in BE-010.
 3. Complete section 4 with the owner's diff and check results. It is empty.
 
+### Round 1 re-review (Codex, 2026-12-15)
+
+Accepted at 48048cb. All three requests are resolved, including the diff and
+check results in section 4.
+
+1. Pass. Section 5 limits initial queries to seeds, aliases and verified
+   directors. Item expansion requires current evidence for that seed and
+   tracking requires review. Dated attribution, privacy and measured catalyst
+   confirmation align with D-011 through D-014, DATA_POLICY and DISCOVERY.
+2. Pass. The header and section 9 distinguish active vault research from
+   BE-010 storage and import, later discovery integration and KB-3 MCP.
+3. Pass. D-015 reserves news provider selection, embedding model selection
+   and publication for the owner. Section 6 ties the source note to selection.
+4. Pass. In the backend virtual environment, `python scripts/check_docs.py`
+   returned `docs lint: ok (174 files checked)` and
+   `python scripts/sanitize.py --all` returned `sanitize: ok`.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+Closed by Claude under delegated authority on 2026-12-15.
