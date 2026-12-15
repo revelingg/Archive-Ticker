@@ -1,15 +1,18 @@
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import RowMapping
 
 from app.core.errors import Problem, duplicate
 from app.core.names import normalized, slug
+from app.repositories import scores
 from app.repositories.catalog import Catalog
 from app.schemas.catalog import (
     Alias,
     Create,
     Detail,
     Filters,
+    Freshness,
     Item,
     Keyword,
     KeywordInput,
@@ -20,7 +23,7 @@ from app.schemas.catalog import (
     Results,
     Summary,
 )
-from app.services import cursors
+from app.services import cursors, score_reads
 
 
 def summary(row: RowMapping) -> Summary:
@@ -41,21 +44,32 @@ def item(row: RowMapping) -> Item:
 
 
 def page(repo: Catalog, f: Filters) -> Results:
-    rows = repo.page(f, cursors.decode(f))
+    after, cutoff = cursors.decode(f)
+    rows = repo.page(f, after)
     cursor = None
     if len(rows) > f.limit:
         rows.pop()
         last = rows[-1]
-        cursor = cursors.encode(f, last[f.sort.lstrip("-")], last["id"])
-    return Results(
-        items=[item(row) for row in rows], page=Page(limit=f.limit, next_cursor=cursor)
-    )
+        cursor = cursors.encode(f, last[f.sort.lstrip("-")], last["id"], cutoff)
+    items = [item(row) for row in rows]
+    history = score_reads.histories(repo, cutoff, [i.id for i in items])
+    for entry in items:
+        if entry.id in history:
+            entry.latest_scores = score_reads.score_set(history[entry.id][0])
+    return Results(items=items, page=Page(limit=f.limit, next_cursor=cursor))
 
 
 def detail(repo: Catalog, id: UUID) -> Detail:
     row = repo.get(id)
+    result = item(row)
+    history = score_reads.histories(repo, datetime.now(UTC), [id]).get(id, [])
+    if history:
+        result.latest_scores = score_reads.score_set(history[0])
     return Detail(
-        **item(row).model_dump(),
+        **result.model_dump(),
+        freshness=score_reads.freshness(history[0], scores.source_info(repo))
+        if history
+        else Freshness(),
         description=row["description"],
         aliases=[Alias.model_validate(a) for a in repo.aliases(id)],
         keywords=[Keyword.model_validate(k) for k in repo.keywords(id)],

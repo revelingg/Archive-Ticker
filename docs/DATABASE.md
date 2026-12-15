@@ -1,6 +1,6 @@
 # Archive Ticker database
 
-> **Status:** v4, M3b · Last reviewed: 2026-12-15 (BE-005). Owner: Codex.
+> **Status:** v5, M4 · Last reviewed: 2026-12-15 (BE-009). Owner: Codex.
 
 [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
@@ -15,6 +15,7 @@ Revision `0003` adds `entity_social_settings` and social retention fields.
 The settings primary key (workspace_id, entity_id) references the same pair
 on entities. Search_query defaults at seed to the canonical name and
 instagram_hashtag to lowercase ASCII alphanumerics after NFKD folding.
+Revision `0005` extends the score label constraint and adds nullable rising membership.
 Revision `0004` removes the brand profile column. Re-seeding replaces only
 matching legacy hashtag defaults and disables any existing Reddit source.
 Seed repeats preserve overrides. Other tables remain proposals.
@@ -262,13 +263,17 @@ C time_window_start < time_window_end. The window covers the scored period
 Dashboard requests read stored scores without recalculation (D-007.8).
 
 C trend_label in emerging, rising, accelerating, stable, cooling, declining,
-insufficient_data. Document the thresholds and keep them in configuration (§6.3).
+peaking, fading, insufficient_data. Document the thresholds and keep them in configuration (§6.3).
 C at least one subject. I(workspace_id, entity_id, calculated_at) and the
 equivalent for keyword_id. Append recalculations with input observation IDs,
 baselines and actual weights in component metadata. Record unavailable
 components and reweight available ones (§§6.2–6.4). Keep confidence separate
 from popularity (level), velocity (rate of change) and acceleration (change
 in velocity). Store NULL for each unsupported score, never a substitute zero.
+[Scoring v0](SCORING.md) stores a 14-day window, change_14d, seasonal context,
+confidence band and ranked post or query link IDs in the component metadata.
+Missing signals map family names to reasons. The worker locks the workspace
+and skips identical recalculations. Downgrade requires legacy-compatible labels.
 Use `trend_label = insufficient_data` when evidence cannot support a trend.
 
 ### Discovery
@@ -294,7 +299,10 @@ Record when the candidate first appeared in the discovery source in
 #### discovery_evidence — Workspace
 Each link inherits the discovery's workspace.
 
-**Proposed (Codex)** · `discovery_id->keyword_discoveries, source_record_id->source_records`
+**Proposed (Codex)** · `discovery_id->keyword_discoveries, source_record_id->source_records, is_rising?:boolean`
+
+True for rising queries including overlaps with top results, false for top only,
+NULL for unknown historical membership.
 
 U(discovery_id, source_record_id). Allow only records from the same workspace
 or explicitly permitted shared records. If keyword_discoveries.source_record_id

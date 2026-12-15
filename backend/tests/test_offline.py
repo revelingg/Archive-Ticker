@@ -19,6 +19,10 @@ def test_baseline_sql() -> None:
     for table in metadata.sorted_tables:
         # Alembic may emit the same named constraints in a different order.
         ddl = " ".join(str(CreateTable(table).compile(dialect=dialect())).split())
+        if table.name == "discovery_evidence":
+            definition = str(CreateColumn(table.c.is_rising).compile(dialect=dialect()))
+            assert f"ALTER TABLE discovery_evidence ADD COLUMN {definition};" in sql
+            ddl = ddl.replace(definition + ", ", "")
         if table.name == "source_records":
             for column in ("excerpt_redacted_at", "source_status"):
                 definition = str(

@@ -1110,11 +1110,13 @@ def test_collection_cycle(
     monkeypatch.setattr(
         worker, "collect", lambda *args: steps.append((args[2], args[3]))
     )
+    monkeypatch.setattr(worker, "score", lambda db: steps.append(("score", "")))
     worker.collection_cycle(options)
     assert steps == [
         ("reconcile", ""),
         *((SOURCE, target) for target in targets),
         *((source, target) for target in targets for source in worker.SOURCES),
+        ("score", ""),
     ]
 
 

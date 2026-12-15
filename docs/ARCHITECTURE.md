@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** M3b backend + M2 frontend · Last reviewed: 2026-12-15 (BE-008). Compose runs
+> **Status:** M4 backend + M2 frontend · Last reviewed: 2026-12-15 (BE-009). Compose runs
 > PostgreSQL and the catalog API; the frontend runs as a local Node app. The worker runs separately with scheduling off by default. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
@@ -59,9 +59,12 @@ email, workspace name and owner membership in the request transaction. It requir
 exactly one match and passes both IDs to the catalog repository. Catalog writes lock the workspace row until commit so concurrent
 name, alias and keyword checks see the preceding write. The seed runs separately
 with `python -m app.seed`. M3a adds `app.providers`, the collection service,
-and `app.worker`. Intelligence and scoring remain planned. The CLI and opt-in scheduler share
+and `app.worker`. Scoring uses the score job, scoring functions and score read services with the scores repository. Intelligence remains planned. The CLI and opt-in scheduler share
 one collection path. With `WORKER_SCHEDULE_ENABLED=true`, one job reconciles charges,
-refreshes all monitored Trends targets, then collects social snapshots. The UTC
+refreshes all monitored Trends targets, then collects social snapshots and scores committed observations.
+The offline `python -m app.worker score` command uses the same workspace lock and
+[scoring rules](SCORING.md). Catalog, trends, dashboard and report routes read
+stored scores. Evidence reads resolve live references to honor deletions. The UTC
 interval starts Monday 1970-01-05 at 04:00. `SOCIAL_SCHEDULE` selects 14 days
 (`biweekly`, default), 7 days (`weekly`) or 1 day (`daily`).
 Instagram hashtag posts and details each get independent admission and settlement. Admission

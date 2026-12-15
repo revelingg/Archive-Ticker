@@ -626,7 +626,7 @@ trend_scores = sa.Table(
         name="ck_trend_scores_subject",
     ),
     sa.CheckConstraint(
-        "trend_label IN ('emerging','rising','accelerating','stable','cooling','declining','insufficient_data')",
+        "trend_label IN ('emerging','rising','accelerating','stable','cooling','declining','insufficient_data','peaking','fading')",
         name="ck_trend_scores_label",
     ),
     sa.Index(
@@ -691,6 +691,7 @@ keyword_discoveries = sa.Table(
 discovery_evidence = sa.Table(
     "discovery_evidence",
     metadata,
+    sa.Column("is_rising", sa.Boolean),
     reference("discovery_id", "keyword_discoveries"),
     reference("source_record_id", "source_records"),
     sa.Column("id", sa.UUID, primary_key=True),

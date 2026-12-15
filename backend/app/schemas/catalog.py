@@ -116,6 +116,8 @@ class Summary(Parent):
 
 
 class ScoreSet(BaseModel):
+    change_14d: float | None
+    seasonal_context: Literal["seasonal", "unusual"] | None
     popularity: float | None
     velocity: float | None
     acceleration: float | None
@@ -128,6 +130,8 @@ class ScoreSet(BaseModel):
         "stable",
         "cooling",
         "declining",
+        "peaking",
+        "fading",
         "insufficient_data",
     ]
     window_start: datetime

@@ -1,6 +1,6 @@
 from collections.abc import Iterator
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -8,6 +8,7 @@ from sqlalchemy import Connection
 
 from app.core.database import engine
 from app.repositories.catalog import Catalog, RequestContext, ping, resolve_context
+from app.schemas import trends as schemas
 from app.schemas.catalog import (
     Alias,
     AliasInput,
@@ -22,7 +23,7 @@ from app.schemas.catalog import (
     Results,
 )
 from app.schemas.metrics import Observations, Sources
-from app.services import catalog, metrics
+from app.services import catalog, metrics, trends
 
 router = APIRouter(
     prefix="/api/v1",
@@ -119,3 +120,34 @@ def observations(
         geography=geography,
         language=language,
     )
+
+
+@router.get("/trends")
+def trends_list(
+    repo: Repo, filters: Annotated[schemas.TrendFilters, Query()]
+) -> schemas.Trends:
+    return trends.index(repo, filters)
+
+
+@router.get("/trends/{entity_id}")
+def trend(
+    repo: Repo, entity_id: UUID, period: Literal["7d", "30d", "90d"] = "30d"
+) -> schemas.TrendDetail:
+    return trends.detail(repo, entity_id, period)
+
+
+@router.get("/trends/{entity_id}/evidence")
+def evidence(
+    repo: Repo, entity_id: UUID, filters: Annotated[schemas.EvidenceFilters, Query()]
+) -> schemas.Evidence:
+    return trends.evidence(repo, entity_id, filters)
+
+
+@router.get("/dashboard/overview")
+def overview(repo: Repo) -> schemas.Overview:
+    return trends.overview(repo)
+
+
+@router.get("/reports/moving-now")
+def report(repo: Repo) -> schemas.Report:
+    return trends.report(repo)

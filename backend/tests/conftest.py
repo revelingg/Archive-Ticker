@@ -65,6 +65,7 @@ def empty_db(request: pytest.FixtureRequest) -> Iterator[Connection]:
                 t.keyword_entity_links,
                 t.data_sources,
                 t.ingestion_runs,
+                t.trend_scores,
                 t.observations,
                 t.keyword_discoveries,
                 t.discovery_evidence,

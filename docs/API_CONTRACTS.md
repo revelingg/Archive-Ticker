@@ -1,8 +1,8 @@
 # API contracts
 
-> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-14 (API-001). Owner: Claude drafts, Codex validates (specification §16.3).
+> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-15 (BE-009). Owner: Claude drafts, Codex validates (specification §16.3).
 > It is based on the HLD's Core REST API ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md)),
-> the D-007 reconciliation, the field names in [DATABASE.md](DATABASE.md) v3, and the data
+> the D-007 reconciliation, the field names in [DATABASE.md](DATABASE.md) v5, and the data
 > needs and Phase 0D gaps in [FRONTEND_DESIGN_SYSTEM.md](FRONTEND_DESIGN_SYSTEM.md) §6.
 
 Endpoints marked **[slice]** make up the first vertical slice (one entity, one provider,
@@ -85,9 +85,9 @@ Every non-2xx response uses one envelope:
   acceleration: number|null,    // change in velocity (signed)
   confidence: number|null,      // strength of evidence
   confidence_band: "low"|"medium"|"high"|null,   // from configured thresholds
-  // Nullability is fixed now. Bounds, units, and band thresholds come in the Phase 4
-  // scoring spec (specification §6.2 normalizes velocity components to 0–100).
-  label: "emerging"|"rising"|"accelerating"|"stable"|"cooling"|"declining"|"insufficient_data",
+  change_14d: number|null,      // signed symmetric percent
+  seasonal_context: "seasonal"|"unusual"|null,
+  label: "emerging"|"rising"|"accelerating"|"stable"|"cooling"|"declining"|"peaking"|"fading"|"insufficient_data",
   window_start, window_end,     // the scored period [start, end)
   calculated_at,                // the trend's "updated" time
   score_version: str,
@@ -189,15 +189,24 @@ point per `measured_at`**:
 
 | Method / path | Request | Response |
 |---|---|---|
-| `GET /trends` **[slice]** | filters: `entity_type`, `label`, `confidence_band`, `signal_family` (has the signal), `related_to` (entity id, for example a designer). sort: `velocity`, `acceleration`, `popularity`, `confidence`, `change_7d`, `calculated_at` (default `-velocity`) | page of `TrendRow = { entity: EntitySummary, scores: ScoreSet, change_7d: number|null, change_30d: number|null, contributing_signals: [signal_family], contributing_sources: [{ id, name }], freshness: Freshness }`. The sources are derived from the current score's input observations |
-| `GET /trends/{entity_id}` **[slice]** | `period=7d|30d|90d` (history range, default 90d) | `{ entity: EntitySummary, current: ScoreSet|null, history: [ScoreSet], components: object (from component_scores_json), explanation_summary: str|null, related: [EntitySummary], freshness: Freshness }` |
+| `GET /trends` **[slice]** | filters: `entity_type`, `label`, `confidence_band`, `signal_family` (has the signal), `related_to` (entity id, for example a designer). sort: `velocity`, `acceleration`, `popularity`, `confidence`, `change_7d`, `calculated_at` (default `-velocity`) | page of `TrendRow = { entity: EntitySummary, scores: ScoreSet, change_7d: number|null, change_14d: number|null, change_30d: number|null, contributing_signals: [signal_family], contributing_sources: [{ id, name }], freshness: Freshness }`. The sources are derived from the current score's input observations |
+| `GET /trends/{entity_id}` **[slice]** | `period=7d|30d|90d` (history range, default 30d) | `{ entity: EntitySummary, current: ScoreSet|null, history: [ScoreSet], components: object (from component_scores_json), explanation_summary: str|null, related: [EntitySummary], freshness: Freshness }` |
 | `GET /trends/{entity_id}/evidence` | paginated. sort: `-published_at` (default), `-collected_at` | page of `EvidenceItem` |
 
+See [Scoring v0](SCORING.md) for units, thresholds and report ranking.
+`change_14d` repeats the ScoreSet comparison on each TrendRow.
 `change_7d` and `change_30d` follow the score selection rules in §4. Trends are keyed by
-entity in the MVP. Trend evidence follows the current score's input observation IDs to
-their permitted source records, deduplicated. An aggregate with no item records adds
-no evidence items. Keyword-level scores exist in storage
+entity in the MVP. Trend evidence resolves the current score's ranked post and verified
+rising query references. Queries use title for the candidate text and null publication
+time. Deleted records are excluded and expired excerpts withheld. Keyword-level scores exist in storage
 but are not exposed until needed.
+
+### Moving now
+
+`GET /reports/moving-now` returns `{ cycle_end: ts|null, buy_or_source: [ReportRow], watch: [ReportRow], peaking_or_fading: [ReportRow] }`.
+Each ReportRow extends TrendRow with `drivers: [EvidenceItem]` in rank order
+(up to three). Only the latest scored entity cycle appears. Before scoring,
+cycle_end is null and all arrays are empty.
 
 ### Discoveries (Research inbox, W4)
 
@@ -272,5 +281,5 @@ credentials.
 2. **Discovery evidence:** the `discovery_evidence` link table was added (DB-003, accepted).
    Trend evidence needs no new table.
 3. **Seed labelling:** `entities.origin` was added (DB-003) and is exposed on EntitySummary.
-4. **Scores:** nullability is fixed now. Bounds and units are set in Phase 4.
+4. **Scores:** nullability is fixed now. Bounds and units follow [Scoring v0](SCORING.md).
 5. **Pagination:** keyset cursors, with the rules in §3.

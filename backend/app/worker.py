@@ -10,6 +10,12 @@ from app.providers.apify import Options
 from app.providers.social import SOURCES
 from app.repositories.collection import collection_cadence, monitored, redact
 from app.services.collection import collect, reconcile
+from app.services.score_job import score
+
+
+def run_score() -> None:
+    with engine().begin() as db:
+        print(score(db))
 
 
 def collection_cycle(options: Options) -> None:
@@ -24,6 +30,8 @@ def collection_cycle(options: Options) -> None:
     for target in targets:
         for source in SOURCES:
             print(collect(engine().begin, options, source, target), flush=True)
+
+    run_score()
 
 
 def expire() -> None:
@@ -43,12 +51,16 @@ def main() -> int:
     one.add_argument("--entity", required=True)
     one.add_argument("--file", type=Path)
     one.add_argument("--dry-run", action="store_true")
+    commands.add_parser("score")
     commands.add_parser("schedule")
     commands.add_parser("redact")
     commands.add_parser("reconcile")
     args = parser.parse_args()
     if args.command == "redact":
         expire()
+        return 0
+    if args.command == "score":
+        run_score()
         return 0
     options = Options()
     if args.command == "reconcile":

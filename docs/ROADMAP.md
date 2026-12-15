@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-15 (DOC-010). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-15 (BE-009). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -160,12 +160,14 @@ charges (`reconcile`).
   carries its **drivers**: the recent posts, videos and rising searches behind it,
   shown like related news on a stock page.
 - **Deliverables:**
-  - `docs/SCORING.md` (planned), the methodology: windows, normalization, minimum
+  - [SCORING.md](SCORING.md), the methodology: windows, normalization, minimum
     observations, the `insufficient_data` rule, confidence and its bands, label
     thresholds, the score version, and **seasonality (D-010)**: momentum vs
     year-over-year level vs seasonally adjusted momentum. Rising momentum below last
     year's level is still a trend, labelled with that context.
-  - A scoring job that writes `trend_scores`.
+  - The cycle and offline scoring job write `trend_scores`. BE-009 is under review.
+    Live validation and PostgreSQL checks remain with Claude.
+  - `GET /reports/moving-now` and `GET /trends/{entity_id}/evidence`.
   - `GET /trends` and `GET /trends/{entity_id}`, with the API §4 selection rules.
   - `GET /dashboard/overview`, with the slice fields (lead, most_accelerated, sources)
     and the API §5 defaults for deferred fields (`null` scalars, `[]` lists).
@@ -216,12 +218,12 @@ charges (`reconcile`).
 | What you do | Export a CSV from trends.google.com for the seed keywords (5-year, worldwide) and drop it in a local import folder. Re-export to refresh | Name 2–4 fashion publications. Claude checks each feed's terms in source notes |
 | Keys needed | **None** | None |
 | Signal | Search interest (a relative index, labelled `manual_import`) | Editorial attention (mention counts) |
-| History on day one | **Yes, when the export includes the entity's primary term:** years of weekly data, so scoring works immediately | No: it builds up from the first run, so scores read "insufficient data" for weeks |
+| History on day one | **Yes, when the export includes the entity's primary term:** weekly history for context and daily refreshes for momentum | No: it builds up from the first run, so scores read "insufficient data" for weeks |
 | Automation | Manual refresh (this is the trade-off) | Fully scheduled |
 | Later | The Trends API (owner action O1) replaces the CSV with the same signal family | It stays as a second source in M8 |
 
-**Recommendation:** A for the slice, because it proves the whole pipeline, including
-scoring, on day one. Add B in M8.
+**Current slice:** approved Apify Trends daily refreshes provide momentum.
+Manual CSV remains disabled pending approval.
 
 ## Approval
 

@@ -211,16 +211,43 @@ Notes:
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Summary** - Implemented v0 entity and monitored keyword scores, seasonal
+  comparisons, ranked references, the cycle hook and offline score command.
+  Catalog reads now include current scores. The five approved GET routes use
+  stored scores and resolve active evidence on demand.
+- **Files** - Added migration 0005, the scores repository, trends schemas,
+  scoring, score_job, score_reads and trends services, the scoring fixture
+  suite and SCORING.md. Updated tables, collection persistence, catalog
+  schemas/service/routes, cursors, worker, test fixtures, route count,
+  cycle order and offline DDL checks. No deletions.
+- **Diff** - `git diff` for tracked edits and `git status --short` for new
+  files, including those listed above.
+- **Commands and results** - Used the backend virtual environment because
+  the default Python launcher was inaccessible. From backend:
+  - `python -m ruff check` gave `All checks passed!`
+  - `python -m ruff format --check` gave `49 files already formatted`
+  - `python -m mypy app tests` gave `Success: no issues found in 43 source files`
+  - `python -m pytest -m "not postgres" -q --basetemp=".pytest_cache/be009-$([guid]::NewGuid())" --tb=short --disable-warnings`
+    gave `70 passed, 60 deselected, 1 warning in 3.57s`. The warning concerns
+    Starlette TestClient with httpx. A fresh local base avoids the default
+    temp directory permission failure. The fixtures caught numeric precision
+    differences on retry and delta reads. Both regressions now pass.
+  - `python -m alembic heads` gave `0005 (head)`.
+    `python -m alembic upgrade head --sql` and
+    `python -m alembic downgrade 0005:0004 --sql` both generated SQL through
+    `COMMIT;`. Downgrade requires compatible stored labels.
+- **Tests not run and follow-up** - Claude owns PostgreSQL checks, daily
+  refreshes and live scoring. This run used synthetic fixtures only. No
+  provider calls, package installs or Git writes.
+- **Limits** - Existing sample aggregates have no comparable coverage proof.
+  Both social scores remain null with the approved reason. Historical query
+  links with unknown rising membership are excluded. Search percentiles
+  reflect relative index strength, with 100 for a single eligible peer.
+  Thresholds are provisional. No scope deviations.
+- **Docs updated** - README index, SCORING, ARCHITECTURE, DATABASE,
+  API_CONTRACTS and ROADMAP. From the root, `python scripts/check_docs.py`
+  gave `docs lint: ok (31 files checked)`. `python scripts/sanitize.py --all`
+  gave `sanitize: ok`. No allow markers added.
 
 ## 5. Review (written by reviewer: claude)
 

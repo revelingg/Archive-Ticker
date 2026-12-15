@@ -342,6 +342,7 @@ def persist(db: Connection, job: Job, batch: Batch, points: list[Point]) -> int:
     db.execute(o.insert(), rows)
     seen = set(map(normalized, job.terms))
     compact = {"".join(c for c in term if c.isalnum()) for term in seen}
+    rising = {normalized(q.query) for q in batch.data.relatedQueries_rising}
     for query in batch.data.relatedQueries_top + batch.data.relatedQueries_rising:
         candidate = normalized(query.query)
         if not candidate or candidate in seen:
@@ -390,7 +391,10 @@ def persist(db: Connection, job: Job, batch: Batch, points: list[Point]) -> int:
             )
         db.execute(
             t.discovery_evidence.insert().values(
-                id=uuid4(), discovery_id=discovery, source_record_id=record
+                id=uuid4(),
+                discovery_id=discovery,
+                source_record_id=record,
+                is_rising=candidate in rising,
             )
         )
     return len(rows)
