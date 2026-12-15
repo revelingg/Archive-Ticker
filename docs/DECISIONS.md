@@ -357,3 +357,32 @@ supersedes the old one rather than editing it.
   worker schedule (`SOCIAL_SCHEDULE` gains `biweekly` as the default, BE-008), and
   PRODUCT question 5.
 
+## D-015: A fashion knowledge base: private research vault now, PostgreSQL store later, separate news-catalyst layer (2026-12-15)
+
+- **Decided by:** the user.
+  - "Design the fashion knowledge base as a persistent, structured, SaaS-ready
+    research system shared between Claude, Codex and the future Archive Ticker
+    application".
+  - "Obsidian-compatible Markdown vault as the human-readable research layer ...
+    PostgreSQL as the eventual authoritative structured knowledge store ...
+    PostgreSQL full-text search, pgvector semantic retrieval, RAG and a shared MCP
+    server".
+  - "News should generate potential trend catalysts and research priorities, with
+    actual measured observations determining confirmed trends".
+- **Decisions:**
+  1. **Layers.** Raw research lives in `data/knowledge_raw/` and the curated Obsidian
+     vault in `data/knowledge_vault/`. Both are gitignored and private. PostgreSQL
+     becomes authoritative after BE-011.
+  2. **Claims.** Knowledge is stored as cited, dated claims, each with confidence and
+     verification status.
+  3. **Sources** record licence and permission fields: commercial use,
+     redistribution, retention and AI processing. Restricted sources are not
+     collected.
+  4. **Dated relationships** support historical attribution.
+  5. **News is a separate catalyst layer.** Catalysts are confirmed or refuted only by
+     measured observations.
+  6. **Design:** [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md). Material database and
+     infrastructure changes go through BE-011.
+- **Still owner decisions:** the news provider, the embedding model (P4 and O5), and
+  any publication of vault content.
+

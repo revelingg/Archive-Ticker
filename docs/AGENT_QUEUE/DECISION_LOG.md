@@ -127,3 +127,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T09:25:26Z | BE-009 | under_review → changes_requested | claude | Seasonal context without headline comparison; popularity percentile from 1 peer. Otherwise sound: 130 tests incl. PostgreSQL, live scoring works. |
 | 2026-12-15T09:28:10Z | BE-009 | under_review → accepted | claude | Seasonal gating and minimum peers fixed; 132 tests incl. PostgreSQL; live rescore correct. |
 | 2026-12-15T09:28:13Z | BE-009 | accepted → completed | claude (delegated) | M4 scoring v0 verified live on the slice; closing. |
+| 2026-12-15T09:29:47Z | DOC-011 | awaiting_approval → ready | user (recorded by claude) | Owner 2026-12-15: 'Design the fashion knowledge base as a persistent, structured, SaaS-ready research system'. |
