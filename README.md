@@ -7,7 +7,7 @@ confident that reading is, so emerging demand is visible before it becomes
 mainstream.
 
 > **Status: pre-alpha.** M1 implements the local catalog API and PostgreSQL
-> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-14 (BE-001).
+> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-15 (BE-002).
 
 ## Principles
 
@@ -39,8 +39,10 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
 Invoke-RestMethod http://127.0.0.1:8000/api/v1/entities
 ```
 
-The seed can run repeatedly. Its 31 designer profiles come from specification
-§3.1. They carry no measurements or scores. The OpenAPI schema is at
+The repeatable seed reads 104 designers and 55 aliases from
+`backend/app/seed_data/catalog.json` (specification ?3.1 and D-010).
+Rebuild the API image and rerun the seed after adding entries.
+They carry no measurements or scores. The OpenAPI schema is at
 `/api/v1/openapi.json`. Use `docker compose stop` to stop services. Keep the
 named volume. For migration failures inspect `alembic current` and the error,
 correct configuration and retry unapplied work. Repair any applied schema

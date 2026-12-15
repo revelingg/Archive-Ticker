@@ -1,8 +1,11 @@
 """Seed the specification §3.1 catalog in one transaction."""
 
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
+from pydantic import BaseModel, ConfigDict, TypeAdapter
 from sqlalchemy import Connection
 from sqlalchemy.dialects.postgresql import insert
 
@@ -25,42 +28,43 @@ OWNER = stable_id("owner")
 WORKSPACE = stable_id("default")
 
 
-DESIGNERS = [
-    "Undercover",
-    "Number (N)ine",
-    "Comme des Garçons",
-    "Junya Watanabe",
-    "Issey Miyake",
-    "Yohji Yamamoto",
-    "Kapital",
-    "Hysteric Glamour",
-    "Neighborhood",
-    "WTAPS",
-    "Sacai",
-    "Visvim",
-    "Mastermind Japan",
-    "Final Home",
-    "Saint Laurent",
-    "Balenciaga",
-    "Rick Owens",
-    "Raf Simons",
-    "Maison Margiela",
-    "Helmut Lang",
-    "Ann Demeulemeester",
-    "Dolce & Gabbana",
-    "Dsquared2",
-    "Prada",
-    "Gucci",
-    "Dior",
-    "Jean Paul Gaultier",
-    "Celine",
-    "Chrome Hearts",
-    "Julius",
-    "Boris Bidjan Saberi",
-]
+CATALOG_PATH = Path(__file__).parents[1] / "seed_data" / "catalog.json"
 
 
-def seed(db: Connection) -> None:
+class SeedAlias(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    alias: str
+    verification_status: Literal["verified", "unverified"]
+
+
+class Designer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    canonical_name: str
+    entity_type: Literal["designer"]
+    origin_country: str | None = None
+    aliases: list[SeedAlias]
+
+
+def load_catalog(path: Path) -> list[Designer]:
+    """Validate all names in a single namespace before any database writes."""
+    designers = TypeAdapter(list[Designer]).validate_json(path.read_bytes())
+    if not designers:
+        raise ValueError("Empty seed catalog")
+    seen: dict[str, str] = {}
+    for designer in designers:
+        name = designer.canonical_name
+        for term in [name, *(item.alias for item in designer.aliases)]:
+            key = normalized(term)
+            if not key:
+                raise ValueError(f"Empty name or alias for {name!r}")
+            if key in seen:
+                raise ValueError(f"Duplicate {term!r} for {seen[key]!r} and {name!r}")
+            seen[key] = name
+    return designers
+
+
+def seed(db: Connection, path: Path = CATALOG_PATH) -> None:
+    designers = load_catalog(path)
     now = datetime.now(UTC)
     db.execute(
         insert(users)
@@ -97,7 +101,8 @@ def seed(db: Connection) -> None:
     )
     context = resolve_context(db)
     catalog = Catalog(db, context.workspace_id, context.user_id, write=True)
-    for name in DESIGNERS:
+    for designer in designers:
+        name = designer.canonical_name
         db.execute(
             insert(entities)
             .values(
@@ -105,7 +110,8 @@ def seed(db: Connection) -> None:
                 workspace_id=WORKSPACE,
                 canonical_name=name,
                 slug=slug(name),
-                entity_type="designer",
+                entity_type=designer.entity_type,
+                origin_country=designer.origin_country,
                 monitoring=True,
                 status="active",
                 origin="seed",
@@ -114,16 +120,17 @@ def seed(db: Connection) -> None:
             )
             .on_conflict_do_nothing(index_elements=["id"])
         )
-    target = catalog.get(stable_id("Number (N)ine"))
-    for alias in ("Number Nine", "N(N)"):
-        db.execute(
-            insert(entity_aliases)
-            .values(
-                id=stable_id("alias:" + alias),
-                entity_id=target["id"],
-                alias=alias,
-                normalized_alias=normalized(alias),
-                verification_status="verified",
-            )
-            .on_conflict_do_nothing(index_elements=["id"])
-        )
+        if designer.aliases:
+            target = catalog.get(stable_id(name))
+            for item in designer.aliases:
+                db.execute(
+                    insert(entity_aliases)
+                    .values(
+                        id=stable_id("alias:" + item.alias),
+                        entity_id=target["id"],
+                        alias=item.alias,
+                        normalized_alias=normalized(item.alias),
+                        verification_status=item.verification_status,
+                    )
+                    .on_conflict_do_nothing(index_elements=["id"])
+                )

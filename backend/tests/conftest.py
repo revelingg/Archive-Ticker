@@ -34,10 +34,9 @@ def postgres() -> Iterator[Connection]:
 
 
 @pytest.fixture(params=["memory", pytest.param("postgres", marks=pytest.mark.postgres)])
-def db(request: pytest.FixtureRequest) -> Iterator[Connection]:
+def empty_db(request: pytest.FixtureRequest) -> Iterator[Connection]:
     if request.param == "postgres":
         pg = request.getfixturevalue("postgres")
-        seed(pg)
         yield pg
         return
     # Offline catalog fixture only. PostgreSQL exercises the actual migration.
@@ -56,8 +55,13 @@ def db(request: pytest.FixtureRequest) -> Iterator[Connection]:
                 t.keyword_entity_links,
             ],
         )
-        seed(conn)
         yield conn
+
+
+@pytest.fixture
+def db(empty_db: Connection) -> Connection:
+    seed(empty_db)
+    return empty_db
 
 
 @pytest.fixture

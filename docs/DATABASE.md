@@ -1,6 +1,6 @@
 # Archive Ticker database
 
-> **Status:** v3, M1 baseline · Last reviewed: 2026-12-14 (BE-001). Owner: Codex.
+> **Status:** v3, M1 baseline · Last reviewed: 2026-12-15 (BE-002). Owner: Codex.
 
 [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
@@ -14,8 +14,12 @@ PostgreSQL 16. Other tables remain proposals. The baseline is forward-only.
 Use a reviewed corrective migration for changes after application.
 
 The separate seed uses stable UUIDs for the local owner, default workspace,
-membership and 31 designers from specification §3.1. Only Number (N)ine has
-verified seed aliases, Number Nine and N(N). Catalog reads select only this
+membership and the 104 designers in `backend/app/seed_data/catalog.json`
+(specification ?3.1 and D-010). Each entry has a canonical name, designer
+type, optional origin country and an alias list. The 55 aliases include
+verified alternatives and unverified search terms such as SLP and Raf Simmons.
+The seed rejects duplicate normalized names or aliases before writing any rows.
+Reruns add missing IDs and preserve existing rows. Catalog reads select only this
 workspace. M1 matches names and aliases by collapsed whitespace, case folding
 and NFC, retaining accents and punctuation. Slugs remain stable on rename.
 Manual aliases start unverified. A keyword uses its normalized spelling and

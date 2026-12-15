@@ -59,7 +59,7 @@ def test_repeat_seed(client: TestClient, db: Connection) -> None:
         ]
 
     before = ids()
-    assert list(map(len, before)) == [1, 1, 1, 31, 2, 0]
+    assert list(map(len, before)) == [1, 1, 1, 104, 55, 0]
     assert client.patch(PROFILE, json={"monitoring": False}).status_code == 200
     seed(db)
     assert ids() == before
@@ -68,6 +68,15 @@ def test_repeat_seed(client: TestClient, db: Connection) -> None:
     assert {
         a["alias"] for a in item["aliases"] if a["verification_status"] == "verified"
     } == {"N(N)", "Number Nine"}
+
+
+@pytest.mark.parametrize(
+    "query,name",
+    [("slp", "Saint Laurent"), ("raf simmons", "Raf Simons"), ("ysl", "Saint Laurent")],
+)
+def test_seed_search(client: TestClient, query: str, name: str) -> None:
+    rows = client.get(BASE, params={"q": query}).json()["items"]
+    assert [row["id"] for row in rows] == [str(stable_id(name))]
 
 
 def test_lifecycle(client: TestClient) -> None:
@@ -151,18 +160,21 @@ def test_lifecycle(client: TestClient) -> None:
 def test_keysets(client: TestClient, sort: str) -> None:
     params = {"sort": sort, "limit": "7"}
     rows = []
-    for _ in range(5):
+    for _ in range(15):
         result = client.get(BASE, params=params).json()
         rows.extend(result["items"])
         cursor = result["page"]["next_cursor"]
         if not cursor:
             break
         params["cursor"] = cursor
-    assert cursor is None and len(rows) == len({row["id"] for row in rows}) == 31
+    assert cursor is None and len(rows) == len({row["id"] for row in rows}) == 104
     if sort.endswith("created_at"):
         assert [row["id"] for row in rows] == sorted(row["id"] for row in rows)
     else:
-        assert rows == client.get(BASE, params={"sort": sort}).json()["items"]
+        assert (
+            rows
+            == client.get(BASE, params={"sort": sort, "limit": 200}).json()["items"]
+        )
     assert client.get(BASE, params={**params, "q": "different"}).status_code == 400
     assert (
         client.get(
@@ -331,12 +343,12 @@ def test_workspace_isolation(client: TestClient, db: Connection) -> None:
     detail = client.get(PROFILE).json()
     assert detail["children"] == detail["relationships"] == detail["keywords"] == []
     assert detail["parent"] is None
-    assert len(client.get(BASE).json()["items"]) == 31
+    assert len(client.get(BASE + "?limit=200").json()["items"]) == 104
     assert len(client.get(BASE + "?q=Undercover").json()["items"]) == 1
     assert client.get(BASE + "?q=Hidden").json()["items"] == []
     assert db.scalar(select(t.entities.c.monitoring).where(t.entities.c.id == hidden))
     assert db.scalar(select(func.count()).select_from(t.keywords)) == 1
-    assert db.scalar(select(func.count()).select_from(t.entity_aliases)) == 3
+    assert db.scalar(select(func.count()).select_from(t.entity_aliases)) == 56
     assert (
         client.post(PROFILE + "/aliases", json={"alias": "Hidden"}).status_code == 201
     )
@@ -368,7 +380,7 @@ def test_workspace_isolation(client: TestClient, db: Connection) -> None:
     )
     del app.dependency_overrides[current_context]
     assert client.get(PROFILE).json() == default_before
-    assert len(client.get(BASE).json()["items"]) == 31
+    assert len(client.get(BASE + "?limit=200").json()["items"]) == 104
 
 
 def test_inactive_owner(client: TestClient, db: Connection) -> None:

@@ -1,0 +1,783 @@
+[
+  {
+    "canonical_name": "Undercover",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Number (N)ine",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Number Nine",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "N(N)",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Comme des Garçons",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Comme des Garcons",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "CDG",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Junya Watanabe",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Junya",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Issey Miyake",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Issey",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Yohji Yamamoto",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Yohji",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Kapital",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Hysteric Glamour",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Hysteric",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Neighborhood",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "WTAPS",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Sacai",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Visvim",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Mastermind Japan",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Mastermind",
+        "verification_status": "unverified"
+      },
+      {
+        "alias": "MMJ",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Final Home",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Saint Laurent",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Saint Laurent Paris",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "Yves Saint Laurent",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "YSL",
+        "verification_status": "unverified"
+      },
+      {
+        "alias": "SLP",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Balenciaga",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Rick Owens",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Raf Simons",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Raf Simmons",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Maison Margiela",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Martin Margiela",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "Margiela",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "Maison Martin Margiela",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Helmut Lang",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Ann Demeulemeester",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Dolce & Gabbana",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Dolce and Gabbana",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "D&G",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Dsquared2",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Prada",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Gucci",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Dior",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Christian Dior",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "Dior Homme",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "Dior Men",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Jean Paul Gaultier",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Gaultier",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "JPG",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Celine",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Chrome Hearts",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Julius",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Boris Bidjan Saberi",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "A Bathing Ape",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "BAPE",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Human Made",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Needles",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Kolor",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Auralee",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Wacko Maria",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Fragment Design",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "fragment",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "The Soloist",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "TAKAHIROMIYASHITA The Soloist",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Maison Mihara Yasuhiro",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Mihara Yasuhiro",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Noir Kei Ninomiya",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Kenzo",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Kansai Yamamoto",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Sasquatchfabrix",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Doublet",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Lad Musician",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Porter",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Porter Yoshida & Co.",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "45R",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Martine Rose",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Craig Green",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Walter Van Beirendonck",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Dries Van Noten",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Vivienne Westwood",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Alexander McQueen",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "McQueen",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Jil Sander",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Miu Miu",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Bottega Veneta",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Givenchy",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Versace",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Gianni Versace",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Moschino",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Carol Christian Poell",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "CCP",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Guidi",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Vetements",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Acne Studios",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Our Legacy",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Stone Island",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "C.P. Company",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "CP Company",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Lemaire",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Loewe",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Louis Vuitton",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "LV",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Hermès",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Hermes",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Chanel",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Burberry",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Balmain",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Kiko Kostadinov",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Haider Ackermann",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Paul Harnden",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "A.F. Vandevorst",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Dirk Bikkembergs",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Bikkembergs",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Ralph Lauren",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Polo Ralph Lauren",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Marc Jacobs",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Calvin Klein",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "CK",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Tom Ford",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Supreme",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Stüssy",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Stussy",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Fear of God",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "FOG",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Gallery Dept.",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Gallery Department",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "ERL",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Enfants Riches Déprimés",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Enfants Riches Deprimes",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "ERD",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Bode",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Thom Browne",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Engineered Garments",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Levi's",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Levis",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Carhartt",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Carhartt WIP",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Hood By Air",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "HBA",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Off-White",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Off White",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "1017 ALYX 9SM",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "ALYX",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Mugler",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Thierry Mugler",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Azzedine Alaïa",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Alaïa",
+        "verification_status": "verified"
+      },
+      {
+        "alias": "Alaia",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Claude Montana",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Montana",
+        "verification_status": "unverified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Romeo Gigli",
+    "entity_type": "designer",
+    "aliases": []
+  },
+  {
+    "canonical_name": "Gianfranco Ferré",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "Gianfranco Ferre",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Maurizio Amadei",
+    "entity_type": "designer",
+    "aliases": [
+      {
+        "alias": "m.a+",
+        "verification_status": "verified"
+      }
+    ]
+  },
+  {
+    "canonical_name": "Takeo Kikuchi",
+    "entity_type": "designer",
+    "aliases": []
+  }
+]

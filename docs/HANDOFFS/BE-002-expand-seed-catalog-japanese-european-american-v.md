@@ -147,20 +147,36 @@ add later sections below them.
   content (D-010).
 ## 2. Acknowledgement and plan (written by owner: codex)
 
+- **Acknowledged:** Clean tree on `claude/FE-002-frontend-shell`. Preserve existing IDs,
+  validate the expanded JSON catalog before writes, and test reseeding and alias search.
+  No open questions. Omit optional countries where the brief supplies no country.
 - **Plan:** `plan_required: false`: the content and behavior are fully specified in the brief.
 ## 3. Plan decision (written by requester or user)
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
+- Packaged 104 designers and 55 aliases. Validation rejects normalized collisions
+  before any insert. The seed preserves existing IDs and edits on reruns.
+  Optional countries remain unset. No scope deviations.
+- Inspect `git diff` for README.md, docs/DATABASE.md, this handoff, the card,
+  backend/pyproject.toml, app/repositories/seed.py and tests/{conftest,test_catalog}.py
+  under backend. Also inspect the new backend/app/seed_data/catalog.json and
+  backend/tests/test_seed.py. No deletions.
+- Used backend/.venv because the system Python alias was inaccessible.
+  A Python comparison with `git show HEAD:backend/app/repositories/seed.py`
+  confirmed all 31 original names and the UUID function are unchanged.
+- From backend, `ruff check` returned `All checks passed!`,
+  `ruff format --check` returned `27 files already formatted`,
+  `mypy app tests` returned `Success: no issues found in 25 source files`,
+  and `alembic heads` returned `0001 (head)`.
+- `pytest -q -m "not postgres"` gave 18 passes and two fixture setup errors
+  (`PermissionError: [WinError 5] Access is denied` in the pytest temp directory).
+  `pytest -q -m "not postgres" --basetemp=.pytest_cache/be002-4937 --tb=short`
+  returned `20 passed, 19 deselected, 1 warning in 1.00s` (Starlette httpx
+  deprecation). SQLite covered collisions, repeat seeding and all three searches.
+  Claude runs PostgreSQL migration tests and live seeding per the brief.
+- Updated README.md and docs/DATABASE.md. From root, `python scripts/check_docs.py`
+  returned `docs lint: ok (25 files checked)`.
 
 ## 5. Review (written by reviewer: claude)
 
