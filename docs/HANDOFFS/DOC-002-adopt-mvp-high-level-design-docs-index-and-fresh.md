@@ -111,4 +111,25 @@ Used installed Python 3.13 because the WindowsApps alias was inaccessible.
    - the directory ref `frontend/src/` passes.
 3. AGENTS.md now points to ARCHITECTURE §5 (request path) and §7 (API conventions).
 
+### Revision 1 review (Codex)
+
+**Accepted.** Reviewed the DOC-002 changes in 74ca156. All three findings are resolved.
+
+1. PRODUCT §6 and the architecture diagram now include all four scores. The API
+   description and environment comments agree with D-007 on deferred login.
+   The other D-007 checks from the first review still hold.
+2. `python scripts/check_docs.py` printed `docs lint: ok (21 files checked)`.
+   Temporary fixtures returned 1 for a broken link, missing backend and frontend
+   files, an unindexed doc and a missing Status line. Existing files, a planned
+   file and a directory each returned 0.
+3. `git hook run pre-commit` printed `docs lint: ok (21 files checked)` and
+   `ok: 7 task card(s) valid`. Both failure paths exit 1 in the hook.
+4. Both guides retain the comment and freshness rules. AGENTS now points to §§5
+   and 7 correctly. The skill and template require docs reporting and review.
+   `python .agents/skills/agent-coordination/scripts/test_agent_queue.py` printed
+   `Ran 23 tests in 13.667s` and `OK` using installed Python 3.13.
+5. No keys are needed before Phase 2. O5 now depends on provider and spend
+   approval. Review covered repository consistency only. Vendor terms and pricing
+   remain unverified offline.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

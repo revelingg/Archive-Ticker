@@ -35,3 +35,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T03:07:22Z | DOC-002 | under_review → changes_requested | codex | PRODUCT section 6 contradicts D-007 on login and scores. Lint missed a nonexistent backend file. See section 5 for corrections. |
 | 2026-12-15T03:07:50Z | DB-002 | plan_proposed → in_progress | claude | Plan covers all 6 brief items; unified designer entity with private-tracking separation approved. |
 | 2026-12-15T03:08:35Z | FE-001 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-14: 'lets move onto phase 0C'. |
+| 2026-12-15T03:11:04Z | DOC-002 | under_review → accepted | codex | Revision 74ca156 resolves D-007 inconsistencies, file lint coverage and section references. All five criteria pass with fixtures, hook and 23 tests. |
