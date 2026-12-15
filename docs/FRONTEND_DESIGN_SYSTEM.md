@@ -202,6 +202,14 @@ the last error.
 
 ### Data gaps for Phase 0D
 
+These are resolved in [API_CONTRACTS.md](API_CONTRACTS.md):
+
+- `change_7d` and `change_30d`, and `confidence_band`: in ScoreSet and TrendRow.
+- `calculated_at` as the updated time.
+- The discovery actions edit, merge, and link: in `PATCH /discoveries/{id}`.
+
+One item is still open: the discovery evidence link table (API-001, open question 2).
+
 | Need | Current schema (DATABASE.md v2) | Interim rule, and what 0D must decide |
 |---|---|---|
 | All evidence behind a discovery | `keyword_discoveries` has one optional `source_record_id` and an `evidence_count` | Show the linked record plus "*n* more supporting records, not individually linked". **0D:** a discovery↔source-record link table |

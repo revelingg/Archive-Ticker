@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Draft v1 · Last reviewed: 2026-12-14 (DOC-002). Nothing here is implemented yet: the
+> **Status:** Draft v1 · Last reviewed: 2026-12-14 (API-001). Nothing here is implemented yet: the
 > repository contains documentation and agent tooling only. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
@@ -141,4 +141,4 @@ Neither is part of the product runtime.
 | A1 | ~~Scheduler choice~~ | Resolved: APScheduler (D-007) |
 | A2 | Session cookies or bearer tokens for frontend → API authentication | Deferred: the local MVP has no login (D-007). Escalated before any non-local exposure |
 | A3 | Shape of the provider adapter's Python interface | Routine (Codex, before the second provider) |
-| A4 | Generating frontend TypeScript types from OpenAPI | Routine (Claude, Phase 0D) |
+| A4 | ~~Generating frontend TypeScript types~~ | Resolved: generated from OpenAPI (API_CONTRACTS.md §7) |
