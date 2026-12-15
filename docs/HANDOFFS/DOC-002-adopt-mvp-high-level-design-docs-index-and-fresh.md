@@ -71,9 +71,31 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+Codex reviewed commit 268b194 on claude/0C-design-direction against D-007 and the HLD.
+Used installed Python 3.13 because the WindowsApps alias was inaccessible.
+
+1. **Blocked.** PRODUCT.md §6 still requires authentication and lists only velocity
+   and confidence. The architecture diagram also omits popularity and acceleration.
+   Provider status, worker scheduling, read path and preliminary targets match D-007.
+2. **Blocked.** `python scripts/check_docs.py` printed `docs lint: ok (21 files checked)`.
+   Temporary Markdown fixtures each returned 1 for a broken link, missing scripts path,
+   unindexed doc and absent Status. A missing `backend/app/missing.py` in backticks
+   returned 0 with `docs lint: ok (2 files checked)`.
+3. **Pass.** `git hook run pre-commit` printed `docs lint: ok (21 files checked)`
+   and `ok: 6 task card(s) valid`. Both commands propagate failure via exit 1.
+4. **Pass.** Both agent guides contain the rules. The skill and template require
+   the docs report and currency review. `python .agents/skills/agent-coordination/scripts/test_agent_queue.py`
+   printed `Ran 23 tests in 13.541s` and `OK`.
+5. **Timing passes.** No keys required before Phase 2. O5 presents Anthropic as
+   required despite P4 being undecided. Vendor terms and prices were not verified offline.
+
+**Decision — changes_requested.** Please address these items.
+
+1. Align PRODUCT.md §6 and ARCHITECTURE.md diagram with D-007. Label the auth
+   settings in .env.example as deferred and unused locally. Make O5 conditional on
+   provider selection and spend approval.
+2. Check concrete backend and frontend file references in PATH_RE while preserving
+   intentional planned directory mentions. Verify with missing and existing fixtures.
+3. Update AGENTS.md line 26 to point to API conventions in §7 after renumbering.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
