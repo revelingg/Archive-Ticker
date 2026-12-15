@@ -93,4 +93,25 @@ add later sections below them.
      On white surface it gives 4.90:1.
 - **Decision** changes_requested. F1 and F2 remain open for owner review.
 
+### Revision 1 (Claude)
+
+1. **W6:** Catalog → Add entity, mapped to `POST /entities` and
+   `POST /entities/{id}/keywords`. **W3:** Watch and Pause monitoring are on the
+   Profile page. **W4:** edit, merge, and link are flagged for Phase 0D, since the HLD
+   PATCH covers only approve and reject.
+2. A new "Data gaps for Phase 0D" table covers:
+   - discovery evidence: the single record plus an "n more" fallback, with a link
+     table to be decided in 0D;
+   - `updated_at`, which comes from `calculated_at`;
+   - the 7d and 30d deltas, which the API derives from score history;
+   - the confidence bands, which come from configured thresholds.
+3. A new §7 sets numeric display rules for all views: measured zero, NULL with
+   `quality_status`, stale, no history, provider failure, load failure, and fixtures.
+   Charts now carry `quality_status`, and a gap renders as a break.
+4. `--state-stale` changed to `#735A14`, which is 5.8:1 on paper (I re-computed this;
+   Codex's 4.34:1 was confirmed). All text tokens are at least 4.5:1, and the input
+   boundaries use `--ink` for 3:1.
+
+`check_docs.py`: ok.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

@@ -68,7 +68,7 @@ straightforward (specification §10).
 | `--rule` | `#D8D4CC` | `#2E2D2A` | Hairline dividers |
 | `--accent` | `#6E1A1A` (oxblood) | `#C46A5E` | The **single** accent: the lead trend, the active nav item, focus. Used sparingly |
 | `--signal-up` / `--signal-down` | `--ink` / `--ink-muted` | same | Direction is carried by the **glyph and sign** (▲ +12.4 / ▼ −3.1). Color is never the only cue |
-| `--state-stale` | `#8A6D1F` | `#C9A54A` | Stale-data markers, always shown with the word "Stale" |
+| `--state-stale` | `#735A14` | `#C9A54A` | Stale-data markers, always shown with the word "Stale". Contrast is 5.8:1 on paper |
 | `--state-error` | `#9B2C2C` | `#E07B7B` | Errors, always with text |
 | `--fixture` | `#3B3BB3` | `#8C8CF0` | The FIXTURE DATA stamp only |
 
@@ -116,9 +116,9 @@ Primary nav:  BRIEFING   INDEX   CATALOG   DISCOVERIES   WATCHLISTS   SOURCES
 | `/` | **Briefing:** the overview | Editorial + terminal | Trends (top accelerating / confident), discoveries count, alerts, source freshness |
 | `/index` | **Index:** all trends | Terminal | `GET /trends` (ranked, filtered, paginated) |
 | `/index/[entityId]` | **Dossier:** trend detail | Editorial + terminal | `GET /trends/{entity_id}`, `GET /entities/{id}/observations` |
-| `/catalog` | **Catalog:** monitored entities, filterable by type | Terminal | `GET /entities` |
-| `/catalog/[id]` | **Profile:** an entity or designer page | Editorial | `GET /entities/{id}`, its trends, keywords, relations, candidates |
-| `/discoveries` | **Research inbox** | Terminal | `GET /discoveries`, `PATCH /discoveries/{id}` |
+| `/catalog` | **Catalog:** monitored entities, filterable by type. **Add entity** (W6) opens a form for name, type, aliases, and seed keywords | Terminal | `GET /entities`, `POST /entities` (with its initial keywords), `POST /entities/{id}/keywords` |
+| `/catalog/[id]` | **Profile:** an entity or designer page. **Watch** (W3) adds it to a watchlist; **Pause monitoring** sets `monitoring = false` | Editorial | `GET /entities/{id}`, `PATCH /entities/{id}`, its trends, keywords, relations, candidates. The watch endpoint is agreed in Phase 0D |
+| `/discoveries` | **Research inbox** (W4) | Terminal | `GET /discoveries`, `PATCH /discoveries/{id}` (approve and reject). **Edit, merge, and link to an existing entity need contracts agreed in Phase 0D**, because the HLD's PATCH covers only approve and reject |
 | `/watchlists`, `/watchlists/[id]` | **Watchlists** | Terminal | Watchlists, items, and alerts (API in Phase 0D) |
 | `/sources` | **Sources:** data health | Terminal | `GET /sources` |
 
@@ -186,19 +186,45 @@ the last error.
 | Masthead + folio | normal, data-stale | `last_successful_collection_at` |
 | Ticker band | populated, empty (hidden), reduced-motion (static) | top-N movers: name, velocity delta, label |
 | Nav | active, focus | n/a |
-| Score cluster (POP/VEL/ACC/CONF/label) | value, insufficient (`—` + tooltip), stale | 4 scores (nullable), label, `score_version`, `calculated_at` |
+| Score cluster (POP/VEL/ACC/CONF/label) | value, insufficient (`—` + reason), stale | 4 scores (nullable), confidence band, label, `score_version`, `calculated_at`, the score window |
 | Trend table | loading (skeleton rows), empty (no data yet / no match), error, populated, stale rows | paginated trends with scores, deltas, sources, `updated_at` |
 | Filter bar | default, active filters, invalid | facets: types, designers, signals, labels |
-| Signal chart (one per family) | loading, populated, gaps, no-source, error | series: `measured_at`, value, unit, family, source, value_nature |
+| Signal chart (one per family) | loading, populated, gaps, no-source, no-history, error | series: `measured_at`, value, unit, family, source, value_nature, quality_status |
 | Evidence item | normal, excerpt-withheld (policy), link-unavailable | source, title, permitted excerpt, `published_at`, `collected_at`, URL, match confidence |
 | Method note | complete, missing components | components included and missing, weights, version |
-| Discovery row + panel | pending, needs_review, approved, rejected, merged; action in progress / failed | candidate fields (DATABASE.md `keyword_discoveries`) + evidence list |
+| Discovery row + panel | pending, needs_review, approved, rejected, merged; action in progress / failed | candidate fields (DATABASE.md `keyword_discoveries`), evidence (see data gaps) |
+| Add-entity form (W6) | empty, validating, duplicate or alias match found, saved, error | name, type, aliases, seed keywords; a duplicate check against aliases |
 | Source status | healthy, delayed, rate-limited, auth-required, failed, disabled, pending approval | approval_status, enabled, derived health, last run |
 | Empty state | no data yet · no match · provider not configured · source failed | reason code |
 | Freshness tag | fresh, stale (word + marker) | timestamp, expected cadence |
 | FIXTURE DATA stamp | always visible on fixture-backed views | `__fixture` flag |
 
-## 7. Responsive behavior
+### Data gaps for Phase 0D
+
+| Need | Current schema (DATABASE.md v2) | Interim rule, and what 0D must decide |
+|---|---|---|
+| All evidence behind a discovery | `keyword_discoveries` has one optional `source_record_id` and an `evidence_count` | Show the linked record plus "*n* more supporting records, not individually linked". **0D:** a discovery↔source-record link table |
+| Trend `updated_at` | `trend_scores.calculated_at` | Use `calculated_at`. Freshness also shows the newest contributing `observations.collected_at` |
+| 7-day and 30-day change | Score history (`trend_scores` rows over time) | The API derives them from stored history, never the browser. **0D:** defines the field names and NULL behavior |
+| Confidence as Low, Med, or High | `confidence_score` is numeric | Bands come from configured thresholds and are returned by the API alongside the number. **0D:** the thresholds' home and the field shape |
+
+## 7. Numeric display rules (all views: tables, charts, ticker, watchlists, dossier)
+
+| Case | Source signal | Display |
+|---|---|---|
+| Measured zero | value 0 with a measured `quality_status` | `0`, like any number |
+| Unknown, unavailable, or insufficient | NULL plus `quality_status` (or a NULL score with `insufficient_data`) | `—`, with the reason on hover or focus and in screen-reader text ("Insufficient data"). **Never 0.** |
+| Stale | timestamp older than the source's expected cadence | The value, plus a **Stale** tag in `--state-stale` and the age ("30h") |
+| No history yet | no observations for that series | Chart area shows "No observations collected yet", and no axis is drawn |
+| Provider not configured or failed | source status | An empty state naming the reason (§6) |
+| Load failed | API error | An inline error with a retry action. Values from earlier loads are not shown as current |
+| Fixture | `__fixture` | The FIXTURE DATA stamp, whatever the value |
+
+Chart series inputs carry `measured_at`, the value, the unit, the family, the source,
+`value_nature`, and **`quality_status`**. A gap renders as a break in the line,
+never as an interpolated or zero point.
+
+## 8. Responsive behavior
 
 - **Breakpoints:** 640 · 768 · 1024 · 1280.
 - **Below 1024px:**
@@ -212,16 +238,19 @@ the last error.
   reduce tick density.
 - **Touch:** targets are at least 44px.
 
-## 8. Accessibility
+## 9. Accessibility
 
-- WCAG 2.2 AA contrast. `--ink-muted` on `--paper` is about 6:1.
+- WCAG 2.2 AA contrast. Every text token is at least 4.5:1 on both `--paper` and
+  `--surface`; the lowest is `--state-stale` at 5.8:1.
+- `--rule` hairlines are decorative (1.3:1). Input and control boundaries use `--ink`,
+  for at least 3:1 (WCAG 1.4.11).
 - Focus is visible: a 2px `--accent` outline.
 - Tables are fully keyboard-navigable.
 - Charts have text summaries and data-table fallbacks.
 - Direction is never shown by color alone.
 - The layout holds at 200% text zoom.
 
-## 9. Fixture-data strategy (prototype before the API exists)
+## 10. Fixture-data strategy (prototype before the API exists)
 
 - Fixtures live only in `frontend/src/fixtures/` and are typed against the API
   contracts. Every fixture object carries `__fixture: true`.
@@ -231,7 +260,7 @@ the last error.
 - Fixture values are obviously synthetic: round numbers, plus "Fixture" in the source
   names. They are never realistic-looking fake metrics.
 
-## 10. Open design questions (owner)
+## 11. Open design questions (owner)
 
 | # | Question | Default if no answer |
 |---|---|---|
