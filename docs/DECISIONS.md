@@ -241,9 +241,11 @@ supersedes the old one rather than editing it.
   scraping by specifc item ie dior lusters etc but it should also include the creator
   ... that should apply for all desiger brands in the seeds as well ie jun takahashi
   for undercover".
-- **Evidence:** live checks on 2026-12-15, recorded in DOC-006 and BE-005.
+- **Evidence:** live checks on 2026-12-15. The Reddit runs are recorded in DOC-007
+  section 4, and the reel scraper check in DOC-006.
   - Reddit through `trudax/reddit-scraper-lite`, without a session token, has a
-    10-result minimum. It returned 4 posts in 5 minutes for $0.063, about 4× the cost
+    10-result minimum. It returned 4 posts in 5 minutes for $0.0627, the final `usageTotalUsd`, before
+    stopping at its $0.05 charge cap, about 4× the cost
     per result of Instagram or TikTok.
   - The reel scraper cannot search; it only takes profiles or reel URLs.
 - **Decisions:**

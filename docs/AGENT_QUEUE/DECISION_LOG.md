@@ -100,3 +100,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-15T08:35:52Z | BE-006 | awaiting_approval → ready | claude (delegated) | Budget accuracy defect found in BE-005 live verification; within approved M3 scope. |
 | 2026-12-15T08:39:41Z | BE-006 | under_review → accepted | claude | 120 tests incl. PostgreSQL; live reconcile settled the 3 BE-005 runs to actual charges and is idempotent. |
 | 2026-12-15T08:39:41Z | BE-006 | accepted → completed | claude (delegated) | Budget guard reflects real spend. |
+| 2026-12-15T08:40:37Z | DOC-007 | under_review → changes_requested | codex | Correct Reddit evidence attribution and stale M3b status per section 5. |

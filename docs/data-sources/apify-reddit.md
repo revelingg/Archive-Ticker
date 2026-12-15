@@ -2,7 +2,7 @@
 
 > **Status:** not used (D-012) · Last reviewed: 2026-12-15 (DOC-007).
 
-The live check on 2026-12-15 found a 10-result minimum and a cost of $0.063 for 4 posts
+The live check on 2026-12-15 found a 10-result minimum and a cost of $0.0627 (final, at the $0.05 cap) for 4 posts
 in 5 minutes without a session token. Reddit stays out until a cheaper access path is
 found. The details below are kept for that review.
 

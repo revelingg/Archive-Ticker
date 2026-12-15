@@ -39,23 +39,55 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Reddit live check** (2026-12-15, owner-requested: "test reddit as well"):
+  - Actor: `trudax/reddit-scraper-lite`.
+  - Input: `searches=["dior jeans"]`, posts only, comments skipped, no session token.
+  - Claude read the final figures from `GET /v2/actor-runs/{id}`.
+
+  | Run | Input | Outcome | Final `usageTotalUsd` |
+  |---|---|---|---|
+  | R7gWICm4tYMvgbWKo | `maxItems=5`, $0.05 cap | FAILED: "will charge a minimum of 10 items" (invalid input) | 0.00054 |
+  | J3PwJH1eqbhKFoYP0 | `maxItems=10`, $0.05 cap | ABORTED at the charge cap after 313 s, with 4 results | 0.0627 |
+
+  - The run's billing model is `USER`: platform compute is charged on top of results.
+  - Nothing was stored. The script printed only field names, counts and metric fields.
+- **Docs changed:** DECISIONS (D-012), DATA_POLICY, PRODUCT P2, ROADMAP (M3
+  sources, M3b, M6, the cost estimate), the Reddit note's status, and the
+  data-sources index.
+- **Checks:** check_docs ok; sanitize `--all` ok.
+
+### Round 1 changes (Claude, 2026-12-15)
+
+1. D-012 cites these run records, and the Reddit figure is now the final $0.0627,
+   which is distinct from BE-005's Instagram ceiling.
+2. The ROADMAP M3b line now reflects completion and live verification.
+3. Section 4 is completed above.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+### Codex review, 2026-12-15
+
+Inspected `git show -U0 bb790a6`, searched current Markdown for Reddit and reel
+references, and checked DOC-006, BE-005 and BE-006 against D-012.
+
+1. Partial. D-012 quotes the owner and identifies both D-011 supersessions.
+   The cited records do not support the Reddit measurement.
+2. Pass. The active register, P2, M3 deliverables and current Actor notes exclude
+   Reddit and the dedicated reel scraper.
+3. Pass. M6 covers categories, learned items and directors across all seeds.
+   D-012 requires cited verification of roles and dates before seeding.
+4. Pass. Using the backend virtual environment, `python scripts/check_docs.py`
+   returned `docs lint: ok (29 files checked)` and `python scripts/sanitize.py --all`
+   returned `sanitize: ok`.
+
+**Changes requested** for two blocking documentation issues.
+
+1. Cite the actual Reddit check or qualify the figures as unverified in D-012
+   and the retained note. DOC-006 explicitly excludes Reddit. BE-005 reports
+   $0.063 as a ceiling that BE-006 identifies as Instagram posts.
+2. Update ROADMAP.md lines 124–125 to reflect completed removal and live
+   verification per the BE-005 closure. Refresh the review stamp.
+
+Please also complete the blank section 4 when reporting the revision.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

@@ -121,10 +121,11 @@ Actors for local research only. It is split into two reviewable halves.
 - **Slice entities:** Saint Laurent (its seeded aliases) and **Dior Jeans**, a new
   `garment` entity under Dior with the aliases "Dior Denim" and "Dior Denim Jeans".
 
-**M3b: social sources.** Offline implementation in review (BE-005). Reddit and reels
-are being removed per D-012. Social snapshots default to weekly, with one search per
-entity, and Instagram posts and details are collected separately.
-Reconciliation checks stale runs without collecting again.
+**M3b: social sources.** Done (BE-005, BE-006). Google Trends, Instagram (hashtag
+posts and details) and TikTok are verified offline, on PostgreSQL and Compose, and live
+through the app on 2026-12-15. Reddit and the reel scraper are removed (D-012).
+Snapshots default to weekly, with one search per entity. Costs settle to final Apify
+charges (`reconcile`).
 
 - **Deliverables:** Instagram (hashtag `postsCount` snapshots, plus sampled hashtag
   posts) and TikTok (sampled videos per query), with the metrics from their source
