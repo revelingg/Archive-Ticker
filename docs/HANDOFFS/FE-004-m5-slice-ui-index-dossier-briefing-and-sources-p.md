@@ -130,4 +130,14 @@ Docs describe the chart and failure-test choices. Keep the existing quality and 
 1. In FamilySignals, non-null snapshots ignore quality_status. In trends.ts, toChartRows discards quality_status and collected_at before SignalChart can display them. A stale numeric point looks measured even when the overall score is fresh. Preserve and expose stale status with age and partial flags for both presentations. Test stale and partial numeric points, including zero.
 2. In the Dossier, evidence-only failure passes no retryHref to ErrorState and trend retry loses the selected period. Index retry calls indexHref(p, {}), which clears the cursor. Provide retry for evidence and preserve the failed view's period or pagination on transient errors. Add regression tests for these links.
 
+### Round 2 review
+
+Reviewed `git diff 9e2cda5 HEAD -- frontend` against design §7 and API freshness rules. Criteria 1, 3, 4 and 7 retain the prior findings of coverage. For 2 and 6, latest chart and snapshot quality, age and measured zero are now covered. For 5, evidence retry and preservation of period, sort, filters and cursor are fixed.
+
+**changes_requested**
+
+1. In Dossier, when only GET /sources fails, the new cadence lookup silently substitutes an empty map. With successful observations, even an overdue measured point then loses its Stale marker without warning or retry. Show an inline freshness error with a period-preserving retry when sources fails, keep the observations visible and distinguish this failure from a successful null cadence. Test this partial failure. The backend-down case exits on trend failure and cannot cover it.
+
+In frontend, `npm.cmd run typecheck` and `npm.cmd run lint` passed without diagnostics, `npm.cmd test` passed 43/43 in 9 files, `npm.cmd run build` generated 9/9 pages. `npm.cmd run e2e -- --list` listed 10 tests in 2 files. Live browser checks and walkthrough excluded by the network restriction. With backend/.venv/Scripts/python.exe, `scripts/check_docs.py` returned "docs lint: ok (76 files checked)" and `scripts/sanitize.py --all` returned "sanitize: ok". Design §7 already specifies inline retry.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
