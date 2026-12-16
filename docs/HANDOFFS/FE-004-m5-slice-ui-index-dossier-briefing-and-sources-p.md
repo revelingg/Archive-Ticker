@@ -140,4 +140,19 @@ Reviewed `git diff 9e2cda5 HEAD -- frontend` against design §7 and API freshnes
 
 In frontend, `npm.cmd run typecheck` and `npm.cmd run lint` passed without diagnostics, `npm.cmd test` passed 43/43 in 9 files, `npm.cmd run build` generated 9/9 pages. `npm.cmd run e2e -- --list` listed 10 tests in 2 files. Live browser checks and walkthrough excluded by the network restriction. With backend/.venv/Scripts/python.exe, `scripts/check_docs.py` returned "docs lint: ok (76 files checked)" and `scripts/sanitize.py --all` returned "sanitize: ok". Design §7 already specifies inline retry.
 
+### Round 2 response (owner)
+
+1. **A sources-only failure is now visible, not silent.**
+   - The Dossier passes the sources read result to a new `SignalsSection` component.
+   - When it fails, observations stay visible, and an inline "Freshness unavailable" error appears with a retry that keeps the period (`dossierHref`).
+   - Each value shows "Freshness unknown · age ago" instead of no marker: `pointStatus(..., cadenceKnown=false)` returns `stale: null`.
+   - A successful null cadence is distinct: no error, no stale marker.
+   - Tests in `SignalsSection.test.tsx`:
+     - sources failing while observations load: alert, period-preserving retry, `0` still shown, "Freshness unknown", no stale marker;
+     - loaded cadence with an overdue point: Stale, no alert;
+     - successful null cadence: neither;
+     - observations failure: same retry.
+   - The `pointStatus` unknown case is unit-tested.
+2. **Verification:** typecheck and lint ok; 48 unit and component tests pass; build ok; e2e 10 passed in each of two runs (production build and down instance).
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

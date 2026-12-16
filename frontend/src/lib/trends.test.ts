@@ -122,6 +122,9 @@ describe("pointStatus", () => {
     expect(s.partial).toBe(true);
     expect(s.stale).toBe(false);
   });
+  it("reports staleness as unknown when cadences failed to load", () => {
+    expect(pointStatus(point("measured", "2026-12-15T08:00:00Z"), undefined, now, false).stale).toBeNull();
+  });
   it("does not guess staleness without a cadence", () => {
     expect(pointStatus(point("measured", "2026-01-01T00:00:00Z"), null, now).stale).toBe(false);
   });

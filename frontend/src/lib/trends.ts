@@ -151,18 +151,27 @@ export function latestPoint(s: Series) {
   return [...s.points].sort((a, b) => Date.parse(b.measured_at) - Date.parse(a.measured_at))[0] ?? null;
 }
 
-export type PointStatus = { quality: string; partial: boolean; stale: boolean; age: string };
+/** `stale` is null when freshness is unknown because source cadences could not be loaded. */
+export type PointStatus = { quality: string; partial: boolean; stale: boolean | null; age: string };
+
+/** Expected cadence (hours) per source id; null when the sources read failed, so staleness is unknown. */
+export type Cadence = Record<string, number | null> | null;
 
 /**
  * Quality and staleness of one observation (FRONTEND_DESIGN_SYSTEM.md §7): anything not `measured` is
  * flagged, and a point collected longer ago than its source's expected cadence is stale, whatever its value.
  */
-export function pointStatus(p: ObservationPoint, cadenceHours: number | null | undefined, now: Date = new Date()): PointStatus {
+export function pointStatus(
+  p: ObservationPoint,
+  cadenceHours: number | null | undefined,
+  now: Date = new Date(),
+  cadenceKnown = true,
+): PointStatus {
   const hours = (now.getTime() - Date.parse(p.collected_at)) / 3_600_000;
   return {
     quality: p.quality_status,
     partial: p.quality_status !== "measured",
-    stale: typeof cadenceHours === "number" && hours > cadenceHours,
+    stale: !cadenceKnown ? null : typeof cadenceHours === "number" && hours > cadenceHours,
     age: age(p.collected_at, now),
   };
 }

@@ -1,5 +1,5 @@
 import { compact, humanize, shortDate } from "@/lib/format";
-import { latestPoint, pointStatus, splitSeries, toChartRows, type PointStatus, type Series } from "@/lib/trends";
+import { latestPoint, pointStatus, splitSeries, toChartRows, type Cadence, type PointStatus, type Series } from "@/lib/trends";
 import { SignalChart } from "./SignalChart";
 
 /** Quality word for anything not measured, and the stale marker with its age (§7); colour is never alone. */
@@ -7,7 +7,9 @@ export function PointQuality({ status }: { status: PointStatus }) {
   return (
     <span className="label">
       <span className={status.partial ? "text-stale" : "text-ink-muted"}>{humanize(status.quality)}</span>
-      {status.stale ? (
+      {status.stale === null ? (
+        <span className="text-stale"> · Freshness unknown · {status.age} ago</span>
+      ) : status.stale ? (
         <span className="text-stale">
           {" · "}
           <span aria-hidden="true">◐ </span>Stale · {status.age}
@@ -19,13 +21,13 @@ export function PointQuality({ status }: { status: PointStatus }) {
   );
 }
 
-type Props = { family: string; series: Series[]; cadence: Record<string, number | null>; now?: Date };
+type Props = { family: string; series: Series[]; cadence: Cadence; now?: Date };
 
 /** A signal family: one chart per series with history, and single observations as a latest-value list. */
 export function FamilySignals({ family, series, cadence, now }: Props) {
   const status = (s: Series) => {
     const p = latestPoint(s);
-    return p ? pointStatus(p, cadence[s.source.id], now) : null;
+    return p ? pointStatus(p, cadence?.[s.source.id], now, cadence !== null) : null;
   };
   const { charted, snapshots } = splitSeries(series);
   return (

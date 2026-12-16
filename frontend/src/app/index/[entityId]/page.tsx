@@ -6,9 +6,9 @@ import { api } from "@/lib/api/client";
 import { read } from "@/lib/api/reads";
 import { dateTime, daysAgo } from "@/lib/format";
 import { typeLabel } from "@/lib/taxonomy";
-import { byFamily, dossierHref } from "@/lib/trends";
+import { dossierHref } from "@/lib/trends";
 import { EvidenceList, MethodNote } from "@/components/Evidence";
-import { FamilySignals } from "@/components/FamilySignals";
+import { SignalsSection } from "@/components/SignalsSection";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/States";
 import { FreshnessTag, ScoreCluster } from "@/components/TrendBits";
 
@@ -52,9 +52,12 @@ async function Dossier({ params, searchParams }: Props) {
     read(api.GET("/api/v1/sources")),
   ]);
   // Expected cadence per source, so stale observations are flagged even when the score itself is fresh.
-  const cadence = Object.fromEntries(
-    (sources.ok ? sources.data.items : []).map((s) => [s.id, s.freshness.expected_cadence_hours ?? null]),
-  );
+  const cadence = sources.ok
+    ? {
+        ok: true as const,
+        data: Object.fromEntries(sources.data.items.map((s) => [s.id, s.freshness.expected_cadence_hours ?? null])),
+      }
+    : { ok: false as const, message: sources.message };
   const here = dossierHref(entityId, period);
   if (!trend.ok && (trend.status === 404 || trend.status === 422)) notFound(); // unknown or malformed id
   if (!trend.ok) return <ErrorState message={trend.message} retryHref={here} />;
@@ -130,17 +133,11 @@ async function Dossier({ params, searchParams }: Props) {
             ))}
           </nav>
         </div>
-        {!obs.ok ? (
-          <ErrorState message={obs.message} retryHref={here} />
-        ) : obs.data.series.every((s) => s.points.length === 0) ? (
-          <EmptyState reason="no_data" hint="No observations collected yet for this period." />
-        ) : (
-          <div className="space-y-8">
-            {byFamily(obs.data.series.filter((s) => s.points.length)).map(([family, series]) => (
-              <FamilySignals key={family} family={family} series={series} cadence={cadence} />
-            ))}
-          </div>
-        )}
+        <SignalsSection
+          series={obs.ok ? { ok: true, data: obs.data.series } : { ok: false, message: obs.message }}
+          cadence={cadence}
+          retryHref={here}
+        />
       </section>
 
       <div className="grid gap-10 md:grid-cols-[2fr_1fr]">
