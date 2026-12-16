@@ -49,6 +49,8 @@ add later sections below them.
 
 ## 3. Plan decision (written by requester or user)
 
+- **User, 2026-12-16 (recorded by claude):** approved. Asked "Do you approve the M5 plan, and do you want the merge to main after M5 or now?", the owner answered "yes". The plan is approved as written; the merge into `main` is batched after M5 and needs the owner's confirmation at release time.
+
 ## 4. Completion report (written by owner)
 
 - **Summary:**
