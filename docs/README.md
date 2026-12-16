@@ -20,6 +20,7 @@ A conflict you find is a bug: fix the lower-ranked document, or record a decisio
 | Document | Holds | Owner | Read when |
 |---|---|---|---|
 | [PRODUCT.md](PRODUCT.md) | Vision, users, workflows, MVP scope, open product decisions | Claude, with the user's approval | Any product-behavior question |
+| [FUTURE_SOURCING.md](FUTURE_SOURCING.md) | Future marketplace intelligence, Witch Hunt and Auto Sourcer | Product owner | When planning sourcing after the MVP |
 | [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) | The owner's MVP system design: components, workflows, NFR targets | User | Any architecture or scope work |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Processes, backend modules, boundaries, environments | Claude, with Codex for backend detail | Before adding a module, process, or dependency |
 | [DATABASE.md](DATABASE.md) | Tables, scopes, constraints, history semantics, migrations | Codex | Before any schema or model change |
