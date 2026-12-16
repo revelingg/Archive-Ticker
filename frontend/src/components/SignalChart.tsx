@@ -32,7 +32,11 @@ export function SignalChart({ rows, line }: { rows: ChartRow[]; line: ChartLine 
             />
             <Tooltip
               labelFormatter={(t) => day.format(Number(t)).toUpperCase()}
-              formatter={(v) => [v === null || v === undefined ? "—" : fmt.format(Number(v)), line.unit]}
+              formatter={(v, _n, item) => {
+                const q = line.quality[Number(item?.payload?.t)];
+                const shown = v === null || v === undefined ? "—" : fmt.format(Number(v));
+                return [q && q !== "measured" ? `${shown} (${q})` : shown, line.unit];
+              }}
               contentStyle={{ fontSize: 12, border: "1px solid #121212", borderRadius: 0 }}
             />
             <Line

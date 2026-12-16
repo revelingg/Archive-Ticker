@@ -5,7 +5,7 @@ import { api } from "@/lib/api/client";
 import { read } from "@/lib/api/reads";
 import { humanize } from "@/lib/format";
 import { ENTITY_TYPES, typeLabel } from "@/lib/taxonomy";
-import { BANDS, LABELS, SIGNALS, indexHref, isFiltered, readIndexParams, trendsQuery, type IndexParams } from "@/lib/trends";
+import { BANDS, LABELS, SIGNALS, indexHref, indexRetryHref, isFiltered, readIndexParams, trendsQuery, type IndexParams } from "@/lib/trends";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/States";
 import { TrendTable } from "@/components/TrendTable";
 
@@ -39,7 +39,7 @@ async function IndexResults({ searchParams }: { searchParams: Search }) {
     <section aria-label="Trend index" className="space-y-4">
       <FilterBar p={p} />
       {!res.ok ? (
-        <ErrorState message={res.message} retryHref={indexHref(p, {})} />
+        <ErrorState message={res.message} retryHref={indexRetryHref(p)} />
       ) : res.data.items.length === 0 ? (
         <EmptyState
           reason={isFiltered(p) ? "no_match" : "no_data"}

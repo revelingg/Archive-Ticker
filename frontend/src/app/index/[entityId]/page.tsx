@@ -6,7 +6,7 @@ import { api } from "@/lib/api/client";
 import { read } from "@/lib/api/reads";
 import { dateTime, daysAgo } from "@/lib/format";
 import { typeLabel } from "@/lib/taxonomy";
-import { byFamily } from "@/lib/trends";
+import { byFamily, dossierHref } from "@/lib/trends";
 import { EvidenceList, MethodNote } from "@/components/Evidence";
 import { FamilySignals } from "@/components/FamilySignals";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/States";
@@ -45,13 +45,19 @@ async function Dossier({ params, searchParams }: Props) {
   const from = daysAgo(DAYS[period]);
   const path = { entity_id: entityId };
 
-  const [trend, obs, evidence] = await Promise.all([
+  const [trend, obs, evidence, sources] = await Promise.all([
     read(api.GET("/api/v1/trends/{entity_id}", { params: { path, query: { period } } })),
     read(api.GET("/api/v1/entities/{id}/observations", { params: { path: { id: entityId }, query: { from } } })),
     read(api.GET("/api/v1/trends/{entity_id}/evidence", { params: { path, query: { limit: 20 } } })),
+    read(api.GET("/api/v1/sources")),
   ]);
+  // Expected cadence per source, so stale observations are flagged even when the score itself is fresh.
+  const cadence = Object.fromEntries(
+    (sources.ok ? sources.data.items : []).map((s) => [s.id, s.freshness.expected_cadence_hours ?? null]),
+  );
+  const here = dossierHref(entityId, period);
   if (!trend.ok && (trend.status === 404 || trend.status === 422)) notFound(); // unknown or malformed id
-  if (!trend.ok) return <ErrorState message={trend.message} retryHref={`/index/${entityId}`} />;
+  if (!trend.ok) return <ErrorState message={trend.message} retryHref={here} />;
 
   const t = trend.data;
   const popularityReason = typeof t.components.popularity_reason === "string" ? t.components.popularity_reason : undefined;
@@ -115,7 +121,7 @@ async function Dossier({ params, searchParams }: Props) {
             {PERIODS.map((p) => (
               <Link
                 key={p}
-                href={`/index/${entityId}?period=${p}`}
+                href={dossierHref(entityId, p)}
                 aria-current={p === period ? "page" : undefined}
                 className={`label ${p === period ? "underline" : "text-ink-muted hover:text-ink"}`}
               >
@@ -125,13 +131,13 @@ async function Dossier({ params, searchParams }: Props) {
           </nav>
         </div>
         {!obs.ok ? (
-          <ErrorState message={obs.message} retryHref={`/index/${entityId}?period=${period}`} />
+          <ErrorState message={obs.message} retryHref={here} />
         ) : obs.data.series.every((s) => s.points.length === 0) ? (
           <EmptyState reason="no_data" hint="No observations collected yet for this period." />
         ) : (
           <div className="space-y-8">
             {byFamily(obs.data.series.filter((s) => s.points.length)).map(([family, series]) => (
-              <FamilySignals key={family} family={family} series={series} />
+              <FamilySignals key={family} family={family} series={series} cadence={cadence} />
             ))}
           </div>
         )}
@@ -143,7 +149,7 @@ async function Dossier({ params, searchParams }: Props) {
             Evidence
           </h2>
           {!evidence.ok ? (
-            <ErrorState message={evidence.message} />
+            <ErrorState message={evidence.message} retryHref={here} />
           ) : evidence.data.items.length === 0 ? (
             <EmptyState reason="no_data" hint="No posts or rising searches are linked to the current score." />
           ) : (

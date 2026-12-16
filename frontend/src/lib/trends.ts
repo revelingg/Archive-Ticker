@@ -1,5 +1,5 @@
 import type { components } from "./api/schema";
-import { humanize } from "./format";
+import { age, humanize } from "./format";
 
 export type TrendRow = components["schemas"]["TrendRow"];
 export type ScoreSet = components["schemas"]["ScoreSet"];
@@ -7,6 +7,7 @@ export type Series = components["schemas"]["Series"];
 export type EvidenceItem = components["schemas"]["EvidenceItem"];
 export type SourceStatus = components["schemas"]["SourceStatus"];
 export type Freshness = components["schemas"]["Freshness"];
+export type ObservationPoint = components["schemas"]["ObservationPoint"];
 
 export const SORT_KEYS = ["velocity", "acceleration", "popularity", "confidence", "change_7d", "calculated_at"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
@@ -73,13 +74,19 @@ export function indexHref(p: IndexParams, change: Partial<IndexParams>): string 
   return s ? `/index?${s}` : "/index";
 }
 
+/** Retry keeps the failed view: same filters, sort and page. */
+export const indexRetryHref = (p: IndexParams) => indexHref(p, { cursor: p.cursor });
+
+/** Dossier URL for an entity and chart period (also its retry target). */
+export const dossierHref = (entityId: string, period: string) => `/index/${entityId}?period=${period}`;
+
 /** Clicking a column header sorts descending first, then toggles. */
 export function nextSort(current: Sort, key: SortKey): Sort {
   return current === `-${key}` ? key : `-${key}`;
 }
 
 export type ChartRow = { t: number } & Record<string, number | null>;
-export type ChartLine = { key: string; label: string; unit: string };
+export type ChartLine = { key: string; label: string; unit: string; quality: Record<number, string> };
 
 /**
  * Merge a family's series into rows on a shared time axis. A null value stays null, and a time
@@ -91,7 +98,8 @@ export function toChartRows(series: Series[]): { rows: ChartRow[]; lines: ChartL
   series.forEach((s, i) => {
     const key = `s${i}`;
     const geo = s.geography ? ` · ${s.geography}` : "";
-    lines.push({ key, label: `${humanize(s.metric_name)} (${s.source.name}${geo})`, unit: s.unit });
+    const quality: Record<number, string> = {};
+    lines.push({ key, label: `${humanize(s.metric_name)} (${s.source.name}${geo})`, unit: s.unit, quality });
     const pts = [...s.points].sort((a, b) => Date.parse(a.measured_at) - Date.parse(b.measured_at));
     const steps = pts.slice(1).map((p, j) => Date.parse(p.measured_at) - Date.parse(pts[j].measured_at));
     const usual = median(steps);
@@ -102,6 +110,7 @@ export function toChartRows(series: Series[]): { rows: ChartRow[]; lines: ChartL
         row(byTime, gapAt)[key] = null;
       }
       row(byTime, t)[key] = p.value;
+      quality[t] = p.quality_status;
     });
   });
   const rows = [...byTime.values()].sort((a, b) => a.t - b.t);
@@ -140,4 +149,20 @@ export function splitSeries(series: Series[]): { charted: Series[]; snapshots: S
 /** The latest point of a series (by measured time), or null when it has none. */
 export function latestPoint(s: Series) {
   return [...s.points].sort((a, b) => Date.parse(b.measured_at) - Date.parse(a.measured_at))[0] ?? null;
+}
+
+export type PointStatus = { quality: string; partial: boolean; stale: boolean; age: string };
+
+/**
+ * Quality and staleness of one observation (FRONTEND_DESIGN_SYSTEM.md §7): anything not `measured` is
+ * flagged, and a point collected longer ago than its source's expected cadence is stale, whatever its value.
+ */
+export function pointStatus(p: ObservationPoint, cadenceHours: number | null | undefined, now: Date = new Date()): PointStatus {
+  const hours = (now.getTime() - Date.parse(p.collected_at)) / 3_600_000;
+  return {
+    quality: p.quality_status,
+    partial: p.quality_status !== "measured",
+    stale: typeof cadenceHours === "number" && hours > cadenceHours,
+    age: age(p.collected_at, now),
+  };
 }

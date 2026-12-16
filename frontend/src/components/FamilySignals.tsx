@@ -1,9 +1,32 @@
 import { compact, humanize, shortDate } from "@/lib/format";
-import { latestPoint, splitSeries, toChartRows, type Series } from "@/lib/trends";
+import { latestPoint, pointStatus, splitSeries, toChartRows, type PointStatus, type Series } from "@/lib/trends";
 import { SignalChart } from "./SignalChart";
 
+/** Quality word for anything not measured, and the stale marker with its age (§7); colour is never alone. */
+export function PointQuality({ status }: { status: PointStatus }) {
+  return (
+    <span className="label">
+      <span className={status.partial ? "text-stale" : "text-ink-muted"}>{humanize(status.quality)}</span>
+      {status.stale ? (
+        <span className="text-stale">
+          {" · "}
+          <span aria-hidden="true">◐ </span>Stale · {status.age}
+        </span>
+      ) : (
+        <span className="text-ink-muted"> · {status.age} ago</span>
+      )}
+    </span>
+  );
+}
+
+type Props = { family: string; series: Series[]; cadence: Record<string, number | null>; now?: Date };
+
 /** A signal family: one chart per series with history, and single observations as a latest-value list. */
-export function FamilySignals({ family, series }: { family: string; series: Series[] }) {
+export function FamilySignals({ family, series, cadence, now }: Props) {
+  const status = (s: Series) => {
+    const p = latestPoint(s);
+    return p ? pointStatus(p, cadence[s.source.id], now) : null;
+  };
   const { charted, snapshots } = splitSeries(series);
   return (
     <section aria-label={humanize(family)} className="space-y-4 border-t border-rule pt-3">
@@ -12,7 +35,17 @@ export function FamilySignals({ family, series }: { family: string; series: Seri
         <div className="grid gap-6 lg:grid-cols-2">
           {charted.map((s, i) => {
             const { rows, lines } = toChartRows([s]);
-            return <SignalChart key={`${s.metric_name}-${i}`} rows={rows} line={lines[0]} />;
+            const st = status(s);
+            return (
+              <div key={`${s.metric_name}-${i}`}>
+                <SignalChart rows={rows} line={lines[0]} />
+                {st ? (
+                  <p className="text-xs text-ink-muted">
+                    Latest point: <PointQuality status={st} />
+                  </p>
+                ) : null}
+              </div>
+            );
           })}
         </div>
       ) : null}
@@ -25,7 +58,7 @@ export function FamilySignals({ family, series }: { family: string; series: Seri
             <caption className="sr-only">{humanize(family)}: latest single observations</caption>
             <thead>
               <tr className="border-b border-ink">
-                {["Metric", "Source", "Value", "Measured"].map((h) => (
+                {["Metric", "Source", "Value", "Measured at", "Quality"].map((h) => (
                   <th key={h} scope="col" className="label py-1 pr-4 text-ink-muted">
                     {h}
                   </th>
@@ -35,6 +68,7 @@ export function FamilySignals({ family, series }: { family: string; series: Seri
             <tbody>
               {snapshots.map((s, i) => {
                 const p = latestPoint(s);
+                const st = status(s);
                 return (
                   <tr key={`${s.metric_name}-${i}`} className="border-b border-rule">
                     <th scope="row" className="py-1 pr-4 font-normal">
@@ -50,7 +84,8 @@ export function FamilySignals({ family, series }: { family: string; series: Seri
                         </span>
                       )}
                     </td>
-                    <td className="num py-1 text-xs">{p ? shortDate(p.measured_at) : "—"}</td>
+                    <td className="num py-1 pr-4 text-xs">{p ? shortDate(p.measured_at) : "—"}</td>
+                    <td className="py-1">{st ? <PointQuality status={st} /> : null}</td>
                   </tr>
                 );
               })}

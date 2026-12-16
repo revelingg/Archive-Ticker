@@ -94,6 +94,21 @@ add later sections below them.
 - **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
 - **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
 
+### Round 1 response (owner)
+
+1. **Observation quality and staleness are now visible.**
+   - `pointStatus()` in `src/lib/trends.ts` flags anything not `measured` (partial, unknown and so on). It marks a point stale when it was collected longer ago than its source's `expected_cadence_hours`, which the Dossier now reads from `GET /sources`. This holds even when the score itself is fresh.
+   - Snapshots get a Quality column with the quality word and either "Stale · age" or "age ago".
+   - Each chart has a "Latest point" status line, and its tooltip names non-measured qualities; `toChartRows` keeps a per-point quality map.
+   - The date column is renamed "Measured at", so it isn't confused with the quality word "Measured".
+   - Tests: `pointStatus` (a stale measured zero, a fresh partial point, no cadence means not stale), the chart quality map, and a `FamilySignals` component test (a stale measured `0` and a partial value).
+2. **Retry links keep the failed view.**
+   - Evidence errors now have a retry link.
+   - All Dossier retries use `dossierHref(id, period)`.
+   - The Index retry uses `indexRetryHref(p)`, which keeps filters, sort and cursor.
+   - Tests: unit tests for both helpers, plus e2e assertions on the down instance (`period=30d` kept; `sort`, `label` and `cursor` kept).
+3. **Verification:** typecheck and lint ok; 43 unit and component tests pass; build ok; e2e 10 passed in each of three runs against the production build and the down instance. The Dossier screenshot shows Partial and Stale · 39h on the search-interest series, and Measured · 39h ago on the social snapshots (weekly cadence).
+
 ## 5. Review (written by reviewer: codex)
 
 Reviewed the diff from a6a26c2 to HEAD, page reads, rendering, tests and docs against API §4–5 and design §7. In frontend, `npm.cmd run typecheck` and `npm.cmd run lint` passed without diagnostics, `npm.cmd test` passed 36 tests across 8 files and `npm.cmd run build` generated 9/9 static pages. `npm.cmd run e2e -- --list` discovered 10 tests. Network restrictions precluded live tests and walkthrough.

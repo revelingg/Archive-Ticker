@@ -84,4 +84,12 @@ test("with the backend unreachable, every page shows a named error instead of cr
     await expect(page.getByRole("alert").first()).toContainText("backend is unreachable");
     await expect(page.getByText("Backend unreachable")).toBeVisible();
   }
+  // Retry keeps the failed view: the Dossier period and the Index filters, sort and page.
+  await page.goto(`${down}/index/00000000-0000-0000-0000-000000000000?period=30d`);
+  await expect(page.getByRole("link", { name: "Retry" }).first()).toHaveAttribute("href", /period=30d/);
+  await page.goto(`${down}/index?sort=-confidence&label=rising&cursor=c2`);
+  await expect(page.getByRole("link", { name: "Retry" })).toHaveAttribute(
+    "href",
+    "/index?sort=-confidence&label=rising&cursor=c2",
+  );
 });
