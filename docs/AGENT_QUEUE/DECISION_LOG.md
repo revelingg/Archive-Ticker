@@ -140,3 +140,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-16T23:13:39Z | BE-010 | accepted → completed | claude (delegated) | Closed. Merge to main batched with the milestone release (escalation: user). |
 | 2026-12-16T23:15:20Z | FE-004 | awaiting_approval → ready | claude (delegated) | Fits the approved roadmap: owner approved milestone order M1 -> M5 (ROADMAP Approval); M4 and KB-1 are completed, so M5 is next; owner asked to continue the build phase 2026-12-16. |
 | 2026-12-16T23:16:15Z | FE-004 | plan_proposed → in_progress | user (recorded by claude) | User 2026-12-16: 'yes' to 'Do you approve the M5 plan...'. Plan approved as written; merge after M5, confirmed at release. |
+| 2026-12-16T23:27:13Z | FE-004 | under_review → changes_requested | codex | Observation quality and stale age are lost in Dossier signals. Add missing evidence retry and preserve period and cursor on retries. |

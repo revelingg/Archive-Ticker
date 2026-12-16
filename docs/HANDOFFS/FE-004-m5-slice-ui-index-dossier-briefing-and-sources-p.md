@@ -96,10 +96,23 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+Reviewed the diff from a6a26c2 to HEAD, page reads, rendering, tests and docs against API §4–5 and design §7. In frontend, `npm.cmd run typecheck` and `npm.cmd run lint` passed without diagnostics, `npm.cmd test` passed 36 tests across 8 files and `npm.cmd run build` generated 9/9 static pages. `npm.cmd run e2e -- --list` discovered 10 tests. Network restrictions precluded live tests and walkthrough.
+
+**Criteria**
+
+1. Index columns, sort links and four URL filters present.
+2. Dossier sections present. Grouping separate scales by family is reasonable. See finding 1.
+3. Briefing includes lead, acceleration, report groups and freshness.
+4. Sources renders approval, health, success and error fields.
+5. Down-instance and failed-source component coverage are reasonable for server reads. Retry is incomplete.
+6. Zero and null formatting pass unit checks. Stale observations fail the age requirement.
+7. Keyboard controls and reduced-motion CSS present. Browser behavior unverified here.
+
+Docs describe the chart and failure-test choices. Keep the existing quality and retry requirements.
+
+**Decision – changes_requested. Blocking changes**
+
+1. In FamilySignals, non-null snapshots ignore quality_status. In trends.ts, toChartRows discards quality_status and collected_at before SignalChart can display them. A stale numeric point looks measured even when the overall score is fresh. Preserve and expose stale status with age and partial flags for both presentations. Test stale and partial numeric points, including zero.
+2. In the Dossier, evidence-only failure passes no retryHref to ErrorState and trend retry loses the selected period. Index retry calls indexHref(p, {}), which clears the cursor. Provide retry for evidence and preserve the failed view's period or pagination on transient errors. Add regression tests for these links.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
