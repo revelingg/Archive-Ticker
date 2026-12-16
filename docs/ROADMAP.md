@@ -176,7 +176,7 @@ charges (`reconcile`).
   data, and insufficient observations. Results are deterministic and re-runnable.
   Explanations name the missing components.
 
-### M5: Slice UI. **The first vertical slice is complete here.** *(Claude owns; Codex reviews the integration)*: implemented, in review (FE-004)
+### M5: Slice UI. **The first vertical slice is complete here.** *(Claude owns; Codex reviews the integration)*: implemented and accepted (FE-004, 2026-12-16); owner walkthrough pending
 
 - **Outcome:** the owner opens the app and sees a real, explained trend for one designer.
 - **Deliverables:**

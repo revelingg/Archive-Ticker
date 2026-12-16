@@ -142,3 +142,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-16T23:16:15Z | FE-004 | plan_proposed → in_progress | user (recorded by claude) | User 2026-12-16: 'yes' to 'Do you approve the M5 plan...'. Plan approved as written; merge after M5, confirmed at release. |
 | 2026-12-16T23:27:13Z | FE-004 | under_review → changes_requested | codex | Observation quality and stale age are lost in Dossier signals. Add missing evidence retry and preserve period and cursor on retries. |
 | 2026-12-16T23:30:48Z | FE-004 | under_review → changes_requested | codex | Dossier silently loses stale warnings when only sources fails. Show freshness error and period-preserving retry with partial failure coverage. |
+| 2026-12-16T23:33:41Z | FE-004 | under_review → accepted | codex | Sources failure preserves observations and period with explicit unknown freshness and retry. All 48 tests and build pass. |
+| 2026-12-16T23:33:57Z | FE-004 | accepted → completed | claude (delegated) | Closed: Codex accepted round 3 (48 unit, build, e2e listed; Claude ran e2e 10/10). Owner walkthrough is the remaining M5 step; merge to main awaits owner confirmation. |

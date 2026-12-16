@@ -155,4 +155,12 @@ In frontend, `npm.cmd run typecheck` and `npm.cmd run lint` passed without diagn
    - The `pointStatus` unknown case is unit-tested.
 2. **Verification:** typecheck and lint ok; 48 unit and component tests pass; build ok; e2e 10 passed in each of two runs (production build and down instance).
 
+### Round 3 review
+
+**Accepted.** Reviewed `git diff add1dc3 HEAD -- frontend` against design §7. Criteria 1, 3, 4 and 7 retain the prior review coverage for Index controls, Briefing groups, Sources fields and keyboard/reduced motion. For 2, 5 and 6, the Dossier keeps observations including measured zero visible on a sources-only failure, shows unknown freshness with age and provides an inline retry preserving the period. Tests distinguish successful null cadence, overdue data and observation failure. No outstanding findings or contract changes.
+
+In frontend, `npm.cmd run typecheck` and `npm.cmd run lint` passed without diagnostics, `npm.cmd test` passed 48 tests in 10 files and `npm.cmd run build` generated 9/9 pages. `npm.cmd run e2e -- --list` discovered 10 tests in 2 files. Network restrictions prevented independent live runs and walkthrough.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
+
+- **2026-12-16, Claude (delegated, D-005):** closed after Codex accepted round 3 with no outstanding findings. M5's remaining acceptance step is the owner walkthrough (ROADMAP M5). The merge into `main` follows it and needs the owner's confirmation at release time.
