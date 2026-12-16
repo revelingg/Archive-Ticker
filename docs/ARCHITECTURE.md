@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** M4 and KB-1 backend + M2 frontend · Last reviewed: 2026-12-15 (BE-010). Compose runs
+> **Status:** M4 and KB-1 backend + M5 slice frontend · Last reviewed: 2026-12-16 (FE-004). Compose runs
 > PostgreSQL and the catalog API; the frontend runs as a local Node app. The worker runs separately with scheduling off by default. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
@@ -157,7 +157,7 @@ The exact contracts are agreed in Phase 0D, in [API_CONTRACTS.md](API_CONTRACTS.
 
 | Environment | Shape | Status |
 |---|---|---|
-| Local (the MVP) | Docker Compose publishes the api (8000) and PostgreSQL 16 (5432, persistent volume) on 127.0.0.1. The frontend runs as a separate **local Node app** (`npm run dev` or `npm start` on 127.0.0.1:3000). It is not in Compose yet, and it calls the api server-side through `API_BASE_URL`. **No login** (D-007). `.env` comes from `.env.example` | M1 backend and M2 frontend are running. The worker runs separately with scheduling off by default |
+| Local (the MVP) | Docker Compose publishes the api (8000) and PostgreSQL 16 (5432, persistent volume) on 127.0.0.1. The frontend runs as a separate **local Node app** (`npm run dev` or `npm start` on 127.0.0.1:3000). It is not in Compose yet, and it calls the api server-side through `API_BASE_URL`. **No login** (D-007). `.env` comes from `.env.example` | The backend and the M5 slice frontend are running. The worker runs separately with scheduling off by default |
 | CI | GitHub Actions: Ruff, pytest, type checks, ESLint and tsc, and the coordination tests | Planned |
 | Production | Managed PostgreSQL, plus hosting that supports a long-running worker | **Deferred to Phase 7.** Paid and a release decision, so escalated |
 

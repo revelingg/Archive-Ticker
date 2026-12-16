@@ -1,6 +1,6 @@
 # Frontend design system
 
-> **Status:** v1, approved by the owner (D-008); the visual polish can change later · Last reviewed: 2026-12-14 (API-001).
+> **Status:** v1, approved by the owner (D-008); the visual polish can change later · Last reviewed: 2026-12-16 (FE-004).
 > Owner: Claude. It implements [SPECIFICATION.md](SPECIFICATION.md)
 > §10, §10.5, and §24.2, and [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md). The
 > data each component needs feeds [API_CONTRACTS.md](API_CONTRACTS.md) in Phase 0D.
@@ -158,7 +158,8 @@ Undercover Scab Denim                     POP 61  VEL 82  ACC +6  CONF HIGH  RIS
 ───────────────────────────────────────────────────────────────────────────────────────
 SUMMARY  (evidence-linked, 2–3 sentences)          │ METHOD · missing: resale (no source)
 ───────────────────────────────────────────────────────────────────────────────────────
-SIGNALS — one small-multiple chart per signal family, shared time axis, gaps shown
+SIGNALS — grouped by family: one small chart per series with ≥2 points, gaps shown;
+          single observations listed as latest values (no line from one point)
  Search interest   ▁▂▃▅▆█  (relative index · Trends CSV)
  Discussion        ▁▁▂▄▅▇  (posts/day · RSS)
 ───────────────────────────────────────────────────────────────────────────────────────
@@ -190,7 +191,7 @@ the last error.
 | Score cluster (POP/VEL/ACC/CONF/label) | value, insufficient (`—` + reason), stale | ScoreSet (API §4) |
 | Trend table | loading (skeleton rows), empty (no data yet / no match), error, populated, stale rows | TrendRow: scores, `change_7d` and `change_30d`, `contributing_sources`, freshness |
 | Filter bar | default, active filters, invalid | facets: types, designers, signals, labels |
-| Signal chart (one per family) | loading, populated, gaps, no-source, no-history, error | series: `measured_at`, value, unit, family, source, value_nature, quality_status |
+| Signal chart (one per series, grouped by family; series with one point show as a latest-value row, since mixed scales on one axis mislead) | loading, populated, gaps, single observation, no-source, no-history, error | series: `measured_at`, value, unit, family, source, value_nature, quality_status |
 | Evidence item | normal, excerpt-withheld (policy), link-unavailable | source, title, permitted excerpt, `published_at`, `collected_at`, URL, match confidence |
 | Method note | complete, missing components | components included and missing, weights, version |
 | Discovery row + panel | pending, needs_review, approved, rejected, merged; action in progress / failed | `GET /discoveries/{id}`. Actions via `PATCH` `action` (API §5) |

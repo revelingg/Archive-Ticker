@@ -1,41 +1,68 @@
 import Link from "next/link";
+import { io } from "next/cache";
+import { Suspense } from "react";
+import { api } from "@/lib/api/client";
+import { read } from "@/lib/api/reads";
+import { dateTime } from "@/lib/format";
+import { NavLinks, NavList } from "./NavLinks";
 
-// Primary nav (FRONTEND_DESIGN_SYSTEM.md §4). Unbuilt sections are shown but inert until their milestone.
-const NAV: { label: string; href?: string; milestone?: string }[] = [
-  { label: "Briefing", milestone: "M5" },
-  { label: "Index", milestone: "M5" },
-  { label: "Catalog", href: "/catalog" },
-  { label: "Discoveries", milestone: "M6" },
-  { label: "Watchlists", milestone: "M7" },
-  { label: "Sources", milestone: "M5" },
-];
-
+/** Masthead with folio and ticker band (FRONTEND_DESIGN_SYSTEM.md §4). */
 export function Masthead() {
   return (
     <header className="border-b-2 border-ink">
-      <div className="mx-auto flex max-w-[1440px] items-baseline justify-between px-4 pt-6 pb-3 md:px-12">
-        <Link href="/catalog" className="font-display text-3xl tracking-tight">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-baseline justify-between gap-2 px-4 pt-6 pb-3 md:px-12">
+        <Link href="/" className="font-display text-3xl tracking-tight">
           Archive Ticker
         </Link>
-        <span className="label text-ink-muted">Local MVP</span>
+        <Suspense fallback={<span className="label text-ink-muted">Local MVP</span>}>
+          <Folio />
+        </Suspense>
       </div>
-      <nav aria-label="Primary" className="border-t border-rule">
-        <ul className="mx-auto flex max-w-[1440px] flex-wrap gap-x-8 gap-y-2 px-4 py-3 md:px-12">
-          {NAV.map((item) => (
-            <li key={item.label}>
-              {item.href ? (
-                <Link href={item.href} className="label hover:text-accent">
-                  {item.label}
-                </Link>
-              ) : (
-                <span className="label text-ink-muted/60" title={`Arrives in ${item.milestone}`} aria-disabled="true">
-                  {item.label}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <Suspense fallback={null}>
+        <TickerBand />
+      </Suspense>
+      <Suspense fallback={<NavList path="" />}>
+        <NavLinks />
+      </Suspense>
     </header>
+  );
+}
+
+// "Data as of" is the last successful collection, not the page render time.
+async function Folio() {
+  await io();
+  const res = await read(api.GET("/api/v1/dashboard/overview"));
+  const asOf = res.ok ? res.data.data_as_of : null;
+  return (
+    <span className="label text-ink-muted">
+      Local MVP · {asOf ? `Data as of ${dateTime(asOf)}` : res.ok ? "No data collected yet" : "Backend unreachable"}
+    </span>
+  );
+}
+
+type Tick = { entity?: { id?: string; canonical_name?: string }; velocity?: number | null; change_7d?: number | null };
+
+// Real movers only; hidden when empty. Reduced motion is handled globally (no animation).
+async function TickerBand() {
+  await io();
+  const res = await read(api.GET("/api/v1/dashboard/overview"));
+  const ticks = (res.ok ? (res.data.ticker ?? []) : []) as Tick[];
+  if (!ticks.length) return null;
+  return (
+    <div className="border-t border-rule bg-surface" aria-label="Ticker: biggest movers">
+      <ul className="mx-auto flex max-w-[1440px] gap-6 overflow-x-auto px-4 py-2 md:px-12">
+        {ticks.map((t, i) => {
+          const c = t.change_7d;
+          return (
+            <li key={t.entity?.id ?? i} className="label whitespace-nowrap">
+              {t.entity?.id ? <Link href={`/index/${t.entity.id}`}>{t.entity.canonical_name}</Link> : t.entity?.canonical_name}{" "}
+              <span className="num">
+                {c === null || c === undefined ? "—" : `${c >= 0 ? "▲" : "▼"}${Math.abs(c).toFixed(1)}%`}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

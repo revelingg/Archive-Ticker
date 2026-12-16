@@ -53,6 +53,36 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
+- **Delivered:**
+  - **Pages:** `/` Briefing (lead, most accelerated, the three "what's moving now" groups with drivers, source freshness), `/index` Index (§10.1 columns; URL-driven sort and filters; pagination), `/index/[entityId]` Dossier (score cluster, explanation, method note naming missing families and weights, signals by family, evidence, related, 7d/30d/90d period), `/sources` Sources.
+  - **Shell:** the masthead folio ("Data as of" from `data_as_of`), a ticker band hidden while empty, and nav with the active page marked.
+  - **Not-found:** unknown and malformed ids (404/422) show a not-found page.
+  - **Dependencies:** `recharts` added; `schema.d.ts` regenerated, since the old file predated M3/M4.
+- **Files:**
+  - `src/app/{page.tsx,index/page.tsx,index/[entityId]/{page,not-found}.tsx,sources/page.tsx}`;
+  - `src/components/{TrendBits,TrendTable,SignalChart,FamilySignals,Evidence,SourceTable,NavLinks,Masthead,States}.tsx`;
+  - `src/lib/{format,trends}.ts` with their tests, and `src/lib/api/reads.ts`;
+  - `e2e/slice.spec.ts`.
+- **Deviations from the plan:**
+  1. **Charts are one per series, grouped by family, not one per family.** Today's social and video families hold 7 single snapshots whose values range from 20 to 668K. Lines on a shared axis drew nothing useful and would mislead. Series with at least two points get their own chart. Single observations are listed as latest values. FRONTEND_DESIGN_SYSTEM §5 and §6 are updated to match.
+  2. **Failure e2e uses a second UI instance, not route interception.** The pages call the API server-side, which Playwright cannot intercept. `E2E_DOWN_BASE_URL` points at an instance with `API_BASE_URL` on a closed port; the failed-source rendering is covered by component tests. This is documented in `frontend/README.md`.
+- **Verification (all on branch head):**
+  - `npm run typecheck` ok; `npm run lint` ok; `npm test`: 36 passed; `npm run build` ok (all routes partially prerendered).
+  - `npm run e2e` against a production build on 127.0.0.1:3002 with the down instance on 3001: 10 passed (7 slice and 3 catalog), three consecutive runs.
+  - Screenshots of all four pages were reviewed against the live API (data as of 15 Dec 09:24 UTC).
+  - `python scripts/check_docs.py` ok.
+- **Acceptance criteria:**
+  1. Index sort and filter are URL-driven and survive reload: covered by e2e.
+  2. Dossier sections, charts from real observations with gap breaks, evidence and related: e2e plus unit tests on `toChartRows` and `splitSeries`.
+  3. Briefing panels; non-slice fields are hidden: e2e.
+  4. Sources table: e2e plus component tests.
+  5. Backend down, and a failed source: the e2e down instance plus component tests.
+  6. Numeric rules: unit and component tests (null renders as a dash with a reason; measured zero renders as `0`; stale shows its age).
+  7. Keyboard reach: e2e; reduced motion is handled by the global CSS rule, and charts never animate.
+- **Known limits:** only two entities have trends today, so the Most accelerated and Moving-now groups show their empty states until a second scoring cycle. The explanation summary is the backend's text, including its codes (e.g. `insufficient_peers`).
+- **Docs updated:** frontend/README.md, README.md, ROADMAP.md (M5 in review), FRONTEND_DESIGN_SYSTEM.md §5–§6, ARCHITECTURE.md.
+
+
 - **Summary:**
 - **Files created / modified / deleted:**
 - **Diff (or how to view it):**

@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-15 (BE-009). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-16 (FE-004). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -176,12 +176,12 @@ charges (`reconcile`).
   data, and insufficient observations. Results are deterministic and re-runnable.
   Explanations name the missing components.
 
-### M5: Slice UI. **The first vertical slice is complete here.** *(Claude owns; Codex reviews the integration)*
+### M5: Slice UI. **The first vertical slice is complete here.** *(Claude owns; Codex reviews the integration)*: implemented, in review (FE-004)
 
 - **Outcome:** the owner opens the app and sees a real, explained trend for one designer.
 - **Deliverables:**
   - The Index page (trend table).
-  - The Dossier page (scores, per-family charts, method notes, freshness).
+  - The Dossier page (scores, per-family signal charts, method notes, freshness).
   - The Briefing page (slice fields only).
   - The Sources page.
   - Everything wired to the live API.

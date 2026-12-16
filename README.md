@@ -7,7 +7,7 @@ confident that reading is, so emerging demand is visible before it becomes
 mainstream.
 
 > **Status: pre-alpha.** M3b adds local social snapshots and Trends ingestion to the catalog API and PostgreSQL
-> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-15 (BE-008).
+> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-16 (FE-004).
 
 ## Principles
 
@@ -122,14 +122,14 @@ For offline API checks use `pytest -m "not postgres"` with the in-memory test
 fixture and `alembic upgrade head --sql` for SQL generation. Run the full suite
 before acceptance.
 
-### Frontend (the catalog UI)
+### Frontend (Briefing, Index, Dossier, Sources, Catalog)
 
 With the API running (above), start the frontend with Node 22 or newer:
 
 ```powershell
 Set-Location frontend
 npm install
-npm run dev          # then open http://127.0.0.1:3000
+npm run dev          # then open http://127.0.0.1:3000 (the Briefing)
 ```
 
 The checks are `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`. The

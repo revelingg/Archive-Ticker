@@ -18,11 +18,17 @@ export function EmptyState({ reason, hint }: { reason: EmptyReason; hint?: strin
   );
 }
 
-export function ErrorState({ message }: { message: string }) {
+// Load failures say what failed and offer a retry; earlier values are never shown as current (§7).
+export function ErrorState({ message, retryHref }: { message: string; retryHref?: string }) {
   return (
     <div role="alert" className="border-y border-error py-6">
       <p className="label text-error">Error</p>
       <p className="mt-1 text-sm">{message}</p>
+      {retryHref ? (
+        <a href={retryHref} className="label mt-3 inline-block border border-ink px-3 py-1">
+          Retry
+        </a>
+      ) : null}
     </div>
   );
 }
