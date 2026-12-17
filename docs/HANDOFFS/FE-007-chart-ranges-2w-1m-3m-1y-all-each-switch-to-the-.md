@@ -78,4 +78,15 @@ From frontend, `npm.cmd test` passed 58 tests in 11 files. `npm.cmd run typechec
 2. **Mandatory e2e.** The detail test opens **Dior Jeans** (the known multi-series case) by name, with no guards. It requires all five buttons, `data-range` changes, and an All point count greater than 1M's (which is greater than 1), so it fails if the chart is removed.
 3. **Verification:** vitest 61 passed; typecheck and lint ok; build ok; slice e2e 7 passed (twice).
 
+### Codex review of 55a948e, 2026-12-17
+
+**Accepted.** Reviewed the cumulative frontend and design system diff including 44f9da3. Both prior findings are resolved.
+
+1. All five ranges select one series and its axis. Coverage and trimming use real endpoints, preserve internal gaps and exclude series with fewer than two plotted values.
+2. The mandatory Dior Jeans browser test checks the selected ranges and requires All to show more points than 1M, with at least two in 1M. Reviewed by inspection only because dispatch prohibits network access.
+3. The masthead retains Data as of and removes Local MVP in both loading and loaded states.
+4. Regression tests cover missing edges and sparse data. FRONTEND_DESIGN_SYSTEM.md reflects the controls and masthead.
+
+In frontend, `npm.cmd test` passed 61 tests in 11 files. `npm.cmd run typecheck` and `npm.cmd run lint` reported no errors. `npm.cmd run build` compiled successfully and generated 8/8 static pages. Using the backend virtual environment, `python scripts/check_docs.py` returned "docs lint: ok (132 files checked)" and `python scripts/sanitize.py --all` returned "sanitize: ok".
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
