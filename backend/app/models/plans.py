@@ -15,6 +15,7 @@ def register_plans(metadata: sa.MetaData) -> None:
         field("tier"),
         field("requires_evidence", sa.Boolean),
         field("claim_ids", sa.JSON),
+        field("tenures", sa.JSON),
         field("model"),
         field("prompt_version"),
         field("created_at", sa.DateTime(timezone=True)),

@@ -10,10 +10,10 @@ from app.providers.planner import MAX_OUTPUT, Options, Usage, request
 from app.repositories import plans as repo
 from app.repositories.catalog import resolve_context
 from app.schemas.catalog import Page
-from app.schemas.plans import Batch, Choice, Plans, Search
+from app.schemas.plans import Batch, Choice, Plans, Search, Tenure
 from app.services.cursors import decode, encode
 
-VERSION = "radar-v1"
+VERSION = "radar-v2"
 
 
 def candidates(facts: list[dict[str, Any]]) -> list[Choice]:
@@ -22,6 +22,7 @@ def candidates(facts: list[dict[str, Any]]) -> list[Choice]:
     for fact in facts:
         kind, term, ref = fact["kind"], fact["term"], fact["ref"]
         ids = [brand["ref"], ref]
+        tenures = []
         family: Any
         if kind in ("name", "alias", "keyword"):
             family = "name"
@@ -37,24 +38,17 @@ def candidates(facts: list[dict[str, Any]]) -> list[Choice]:
             and fact["verification"] in ("single_source", "corroborated")
         ):
             family = "creator_brand"
-            dates = []
-            for key, precision in zip(("start", "end"), fact["precision"]):
-                dates.append(
-                    fact[key][: {"year": 4, "month": 7, "day": 10}[precision]]
-                    if fact[key]
-                    else ""
-                )
-            era = "–".join(dates)
-            result.append(
-                Choice(
-                    query=f"{brand['term']} {era}",
-                    family="name_era",
-                    tier="radar",
-                    claim_ids=ids,
-                    requires_evidence=True,
+            tenures.append(
+                Tenure(
+                    claim_id=ref,
+                    tenure_from=fact["start"],
+                    tenure_to=fact["end"],
+                    from_precision=fact["precision"][0],
+                    to_precision=fact["precision"][1],
                 )
             )
-            term = f"{term} {brand['term']} {era}"
+            if brand["term"].casefold() not in term.casefold():
+                term = f"{term} {brand['term']}"
         elif kind == "signature_item" or fact["node"] == "item":
             family = "named_item"
             term = f"{brand['term']} {term}"
@@ -69,10 +63,23 @@ def candidates(facts: list[dict[str, Any]]) -> list[Choice]:
                 family=family,
                 tier="radar",
                 claim_ids=ids,
+                tenures=tenures,
                 requires_evidence=kind not in ("name", "alias", "creative_director_of"),
             )
         )
-    return sorted(result, key=lambda x: x.requires_evidence)
+    # Prefer first-cycle eligibility and preserve attribution on alias collisions.
+    merged: dict[str, Choice] = {}
+    for choice in sorted(
+        result, key=lambda x: (x.requires_evidence, x.family != "creator_brand")
+    ):
+        key = " ".join(choice.query.casefold().split())
+        if key in merged:
+            prior = merged[key]
+            prior.claim_ids = list(dict.fromkeys(prior.claim_ids + choice.claim_ids))
+            prior.tenures.extend(choice.tenures)
+        else:
+            merged[key] = choice
+    return list(merged.values())
 
 
 def generate(

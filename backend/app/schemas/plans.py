@@ -6,6 +6,17 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.catalog import Page
 
+Precision = Literal["year", "month", "day"]
+
+
+class Tenure(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    claim_id: str
+    tenure_from: str
+    from_precision: Precision
+    tenure_to: str | None
+    to_precision: Precision | None
+
 
 class Choice(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -15,6 +26,7 @@ class Choice(BaseModel):
     ]
     tier: Literal["radar"]
     claim_ids: list[str]
+    tenures: list[Tenure]
     requires_evidence: bool
 
 

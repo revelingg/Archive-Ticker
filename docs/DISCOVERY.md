@@ -143,13 +143,17 @@ the engine find what is moving?
 
 From backend run python -m app.worker plan --seed saint-laurent --dry-run
 to print a billable preview without saving proposals. Omit --dry-run to save.
-Only active designer seeds qualify. The radar-v1 prompt asks OpenAI to select
+Only active designer seeds qualify. The radar-v2 prompt asks OpenAI to select
 exact candidates built from catalog:name, catalog:alias and catalog:keyword
 references suffixed with a UUID, and current KB claim UUIDs. Rejected and
 superseded claims are excluded. Invalid batches fail together.
 
 Only brand and alias name queries and creator_brand queries are first-cycle
 eligible. The latter require an incoming single-source or corroborated director
-claim with a start date. Queries retain its exact interval and precision.
+claim with a start date. Search for the person followed by the brand, omitting
+the brand if already present. Keep dates and precision separately per claim.
+Merge equivalent searches ignoring case and whitespace, retaining all references.
+Prefer first-cycle eligibility and creator attribution on ties. Only named KB
+collections supply name_era choices.
 Keywords, name_era, named_item and language_variant choices carry
 requires_evidence=true. All use tier radar. Review does not spend Apify credits.

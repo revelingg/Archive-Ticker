@@ -73,6 +73,26 @@ add later sections below them.
 - **Implementation choices** Claim links use a JSON snapshot of KB UUIDs and catalog references per proposal. The shared ledger reserves the configured full context plus output bound. No scope changes.
 - **Docs updated** API_CONTRACTS, DATABASE, DISCOVERY, DATA_POLICY and ARCHITECTURE. From root, `python scripts/check_docs.py` returned docs lint: ok (100 files checked). `python scripts/sanitize.py --all` returned sanitize: ok. No allow markers.
 
+### Revision 1 (2026-12-17)
+
+Addressed section 5 items 1–4 in the planner service, schemas, model and new
+migration 0008. Radar v2 merges equivalent searches and keeps each claim's
+interval and precision in tenures. Creator text omits dates and redundant
+brands. Only KB collections produce era searches. Updated API_CONTRACTS,
+DATABASE and DISCOVERY. Synthetic Saint Laurent coverage verifies the stored
+API response for both Vaccarello claims and Yves Saint Laurent.
+
+Backend virtual environment, after import sorting and extending test_offline
+to verify the new ALTER statements alongside the original CREATE TABLE:
+
+- `ruff check` returned All checks passed!
+- `ruff format --check` returned 65 files already formatted
+- `mypy app tests` returned Success: no issues found in 56 source files
+- `pytest -q -m "not postgres" --basetemp=.pytest_cache/be012r2 --tb=short` returned 79 passed, 64 deselected, 1 warning in 3.91s (Starlette TestClient deprecation).
+- `alembic heads` returned 0008 (head). `alembic upgrade head --sql` emitted the JSON column, temporary default removal and COMMIT.
+- Root `python scripts/check_docs.py` returned docs lint: ok (132 files checked). `python scripts/sanitize.py --all` returned sanitize: ok.
+- Claude to rerun PostgreSQL tests, upgrade and alembic check for 0008. No network or live calls during dispatch.
+
 ## 5. Review (written by reviewer: claude)
 
 - **Inspected:**
@@ -98,5 +118,15 @@ add later sections below them.
   3. **Blocking: self-pairs.** "Yves Saint Laurent Saint Laurent": when the person's name already contains the brand term (case-insensitive), the query is the person's name alone.
   4. **Tests:** cover each item with the real-shaped Saint Laurent facts: two Vaccarello claims merge; the Yves Saint Laurent founder; tenure fields stored and served; no ISO date in any query text.
 - **Non-blocking:** the system prompt could ask for a balanced mix of families within the radar limit. Fine for now.
+
+### Round 2 review (Claude)
+
+- **Re-run:** pytest 143 passed, including PostgreSQL; ruff and mypy clean; `alembic upgrade head` (0008) on the dev DB; `alembic check` clean.
+- **Real-data probe:** Saint Laurent now gives 22 choices and Dior 40, with **0 duplicates and 0 dated query texts**.
+  - Creator searches read as people type them: "Hedi Slimane Dior", "Kris Van Assche Dior", "Anthony Vaccarello Saint Laurent".
+  - The founder self-pair collapses to "Yves Saint Laurent".
+  - Tenures are carried as structured `tenures` with their claim ids (Slimane 2000-07 to 2007-07; Van Assche 2007 to 2018, two corroborating claims each), so attribution survives without dates in the query.
+- **All four findings fixed with tests. Decision: accepted.**
+- **Remaining, owner-gated (O5):** the first live OpenAI plan, once the key, cap and verified price are configured.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

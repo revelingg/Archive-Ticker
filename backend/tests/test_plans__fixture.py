@@ -1,6 +1,7 @@
 """Synthetic facts and offline model responses."""
 
 import json
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
@@ -116,8 +117,8 @@ def fake(options: Options, payload: str) -> dict[str, Any]:
 def test_generate(db: sa.Connection, engine: MagicMock, options: Options) -> None:
     batch = generate(engine, "dior", True, options, fake)
     assert {x.query for x in batch.queries if x.family == "creator_brand"} == {
-        "Hedi Slimane Dior 2000–2007",
-        "Kris Van Assche Dior 2007–2018",
+        "Hedi Slimane Dior",
+        "Kris Van Assche Dior",
     }
     assert any(x.query == "ディオール" and x.requires_evidence for x in batch.queries)
     assert all(
@@ -214,3 +215,79 @@ def test_budget(tmp_path: Path, options: Options) -> None:
     with ThreadPoolExecutor(2) as pool:
         assert sum(pool.map(attempt, range(2))) == 1
     engine.dispose()
+
+
+def test_saint_laurent(
+    db: sa.Connection, client: TestClient, engine: MagicMock, options: Options
+) -> None:
+    brand = stable_id("Saint Laurent")
+    db.execute(
+        repo.nodes.insert().values(
+            id=brand, workspace_id=WORKSPACE, kind="designer", catalog_id=brand
+        )
+    )
+    director, founder = uuid4(), uuid4()
+    for uid, name in [
+        (director, "Anthony Vaccarello"),
+        (founder, "Yves Saint Laurent"),
+    ]:
+        db.execute(
+            repo.nodes.insert().values(
+                id=uid, workspace_id=WORKSPACE, kind="person", canonical_name=name
+            )
+        )
+    expected = {}
+    for person, start, precision, end in [
+        (director, date(2016, 1, 1), "year", None),
+        (director, date(2016, 4, 1), "month", date(2026, 10, 9)),
+        (founder, date(1961, 1, 1), "year", None),
+    ]:
+        uid = uuid4()
+        db.execute(
+            repo.claims.insert().values(
+                id=uid,
+                workspace_id=WORKSPACE,
+                subject_id=person,
+                object_entity_id=brand,
+                claim_id=str(uid),
+                predicate="creative_director_of",
+                valid_from=start,
+                from_precision=precision,
+                valid_to=end,
+                to_precision="day" if end else None,
+                confidence="high",
+                verification="single_source",
+                created_by=OWNER,
+            )
+        )
+        if person == director:
+            expected[str(uid)] = (
+                str(start),
+                precision,
+                str(end) if end else None,
+                "day" if end else None,
+            )
+    generate(engine, "saint-laurent", False, options, fake)
+    items = client.get(
+        "/api/v1/discovery/plans", params={"seed": "saint-laurent"}
+    ).json()["items"]
+    assert all(
+        not re.search("[0-9]{4}", x["query"]) and x["family"] != "name_era"
+        for x in items
+    )
+    creators = [x for x in items if x["family"] == "creator_brand"]
+    assert sorted(x["query"] for x in creators) == [
+        "Anthony Vaccarello Saint Laurent",
+        "Yves Saint Laurent",
+    ]
+    item = next(x for x in creators if x["query"].startswith("Anthony"))
+    assert set(expected) <= set(item["claim_ids"])
+    assert {
+        t["claim_id"]: (
+            t["tenure_from"],
+            t["from_precision"],
+            t["tenure_to"],
+            t["to_precision"],
+        )
+        for t in item["tenures"]
+    } == expected

@@ -535,12 +535,14 @@ Escalate destructive changes and releases before execution (D-005).
    methods, retained fields, deletion procedures and redistribution rights per
    provider before enablement under [DATA_POLICY.md](DATA_POLICY.md).
 
-### Planner storage (0007)
+### Planner storage (0007–0008)
 
 search_plans links workspace_id and seed_id to entities. Each UUID identifies
 one query with family, tier, requires_evidence, JSON claim_ids, model,
 prompt_version, created_at and constrained status (proposed, approved,
 rejected or retired). References are snapshots of catalog IDs and KB claim UUIDs.
+Revision 0008 adds non-null JSON tenures with one interval and precision per
+director claim. Earlier proposals have an empty array.
 planner_calls is a shared UTC monthly ledger keyed by call UUID. It stores
 created_at, model and USD reserved or settled. Both token counts remain NULL
 until settlement. A PostgreSQL SHARE ROW EXCLUSIVE table lock serializes

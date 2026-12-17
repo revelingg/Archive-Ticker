@@ -317,7 +317,10 @@ GET /api/v1/discovery/plans?seed=dior accepts a required seed slug, standard
 limit and cursor, and fixed sort=-created_at (UUID descending breaks ties).
 An unknown or inaccessible slug returns an empty page. Each item contains id,
 seed, query, family, tier, requires_evidence, claim_ids (KB UUID strings or
-catalog references), model, prompt_version, created_at and status.
+catalog references), tenures, model, prompt_version, created_at and status.
+Each entry in tenures contains claim_id, tenure_from, from_precision,
+tenure_to and to_precision. Dates use YYYY-MM-DD with year, month or day
+precision. Both end fields may be null. The array is empty without intervals.
 PATCH /api/v1/discovery/plans/{id} accepts only {"status":"approved"} or
 {"status":"rejected"} and returns the updated item. Only proposed records
 can change. Other statuses return 409, inaccessible or absent IDs return 404,
