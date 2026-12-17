@@ -1,12 +1,11 @@
 // Shared empty / error / loading states (FRONTEND_DESIGN_SYSTEM.md §6 Empty state, §7 display rules).
 
-export type EmptyReason = "no_data" | "no_match" | "not_configured" | "source_failed";
+// Only user-meaningful reasons; provider states are never shown to users (D-016).
+export type EmptyReason = "no_data" | "no_match";
 
 const EMPTY_COPY: Record<EmptyReason, string> = {
   no_data: "Nothing here yet.",
   no_match: "No results match these filters.",
-  not_configured: "This source is not configured.",
-  source_failed: "This source failed on its last run.",
 };
 
 export function EmptyState({ reason, hint }: { reason: EmptyReason; hint?: string }) {

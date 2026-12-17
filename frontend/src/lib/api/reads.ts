@@ -1,7 +1,8 @@
 import "server-only";
+import type { Read } from "../pages";
 import { toActionError } from "./errors";
 
-export type Read<T> = { ok: true; data: T } | { ok: false; status?: number; message: string };
+export type { Read };
 
 /** Await an openapi-fetch call and normalize network failures and error envelopes into one shape. */
 export async function read<T>(

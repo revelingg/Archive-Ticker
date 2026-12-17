@@ -103,3 +103,46 @@ it("filters chart rows to a range ending at the latest point", () => {
   expect(inRange(rows, 92).map((r) => r.t / day)).toEqual([10, 40, 100]);
   expect(inRange(rows, Infinity)).toHaveLength(4);
 });
+
+it("drops platform, provider, API and metric tags, in any case, and keeps fashion tags", () => {
+  const tags = topHashtags(["#GoogleTrends #TikTok #hedislimane #FYP", "#Instagram_Posts_Count #HEDISLIMANE #ss06 #Apify", "#reels #ss06"]);
+  expect(tags).toEqual(["#hedislimane", "#ss06"]);
+});
+
+describe("buildSummary grounding", () => {
+  const insufficient = scores({ label: "insufficient_data", change_14d: null, velocity: null });
+  it("ignores null-only search series and does not claim a history start", () => {
+    const t = buildSummary({
+      name: "X",
+      scores: insufficient,
+      series: [series("search_interest", "m", [["2026-12-01", null], ["2026-12-08", null]])],
+      postTexts: [],
+    }).join(" ");
+    expect(t).toContain("No search history has been collected for it yet.");
+    expect(t).not.toContain("goes back to");
+  });
+  it("with social data but no search history, reports the social scan instead of 'nothing collected'", () => {
+    const t = buildSummary({
+      name: "X",
+      scores: insufficient,
+      series: [series("social_discussion", "instagram_posts_count", [["2026-12-15", 12]])],
+      postTexts: ["#kapital #boro"],
+    }).join(" ");
+    expect(t).toContain("In the latest scan, 12 recent social posts mentioned it.");
+    expect(t).toContain("#kapital");
+    expect(t).not.toMatch(/Nothing has been collected/);
+  });
+  it("makes no claim about what was collected when the observations read failed", () => {
+    const t = buildSummary({ name: "X", scores: insufficient, series: null, postTexts: [] }).join(" ");
+    expect(t).toBe("There isn't enough recent data to call a direction for X yet.");
+  });
+  it("never promises recovery after a next collection", () => {
+    const t = buildSummary({
+      name: "X",
+      scores: insufficient,
+      series: [series("search_interest", "m", [["2025-09-14", 30], ["2026-12-06", 28]])],
+      postTexts: [],
+    }).join(" ");
+    expect(t).not.toMatch(/next collection|will update|incomplete/);
+  });
+});

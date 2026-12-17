@@ -45,12 +45,16 @@ function latest(series: Series[], suffix: string): number | null {
   return p?.value ?? null;
 }
 
-/** The most common hashtags across recent posts, most frequent first. */
+// Tags that name platforms, providers, APIs or metrics, or are generic reach tags: never shown (D-016).
+const BLOCKED_TAG =
+  /^#(apify|google|googletrends|trends|api|instagram|insta|ig|tiktok|tiktokshop|reels?|fyp|foryou|foryoupage|viral|explore|trending)$|_(count|sum|total|index)$|^#(instagram|tiktok|google|apify)_/;
+
+/** The most common fashion hashtags across recent posts, most frequent first; provenance tags excluded. */
 export function topHashtags(texts: (string | null)[], limit = 5): string[] {
   const counts = new Map<string, number>();
   for (const t of texts) {
     const seen = new Set((t ?? "").toLowerCase().match(/#[\p{L}\p{N}_]{3,}/gu) ?? []);
-    for (const tag of seen) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    for (const tag of seen) if (!BLOCKED_TAG.test(tag)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   }
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -61,28 +65,50 @@ export function topHashtags(texts: (string | null)[], limit = 5): string[] {
 type SummaryInput = {
   name: string;
   scores: ScoreSet | null;
-  series: Series[];
+  /** null when the observations read failed: then nothing is claimed about what was or wasn't collected. */
+  series: Series[] | null;
   postTexts: (string | null)[];
 };
+
+/** "In the latest scan, …" from the newest social and video counts, or null when there are none. */
+function socialLine(series: Series[]): string | null {
+  const posts = latest(series, "posts_count");
+  const videos = latest(series, "videos_count");
+  const views = latest(series, "plays_sum");
+  const parts = [
+    posts ? `${compact.format(posts)} recent social posts` : null,
+    videos ? `${compact.format(videos)} videos` : null,
+  ].filter(Boolean);
+  if (!parts.length) return null;
+  let line = `In the latest scan, ${parts.join(" and ")} mentioned it`;
+  if (views) line += `, with about ${compact.format(views)} video views`;
+  return line + ".";
+}
 
 /** "Why it's trending": short paragraphs built only from what was collected; it never guesses. */
 export function buildSummary({ name, scores, series, postTexts }: SummaryInput): string[] {
   const out: string[] = [];
-  const search = series.filter((s) => s.signal_family === "search_interest" && s.points.length);
-  const firstSearch = search
-    .flatMap((s) => s.points)
-    .map((p) => Date.parse(p.measured_at))
-    .sort((a, b) => a - b)[0];
+  const loaded = series !== null;
+  const all = series ?? [];
+  // Only real values count as history; null rows are a refresh that returned nothing.
+  const searchTimes = all
+    .filter((s) => s.signal_family === "search_interest")
+    .flatMap((s) => s.points.filter((p) => p.value !== null).map((p) => Date.parse(p.measured_at)))
+    .sort((a, b) => a - b);
+  const social = socialLine(all);
+  const tags = topHashtags(postTexts);
 
   if (!scores || scores.label === "insufficient_data" || scores.change_14d === null) {
     out.push(`There isn't enough recent data to call a direction for ${name} yet.`);
-    if (firstSearch) {
+    if (searchTimes.length) {
       out.push(
-        `Search history goes back to ${MONTH.format(firstSearch)}, but the last few weeks are incomplete, so the two-week comparison can't be made. It will update after the next collection.`,
+        `Search history goes back to ${MONTH.format(searchTimes[0])}, but there isn't enough recent search data to compare the last two weeks with the two before.`,
       );
-    } else {
-      out.push("Nothing has been collected for it yet.");
+    } else if (loaded) {
+      out.push("No search history has been collected for it yet.");
     }
+    if (social) out.push(social);
+    if (tags.length) out.push(`Posts keep coming back to ${tags.join(", ")}.`);
     return out;
   }
 
@@ -92,22 +118,8 @@ export function buildSummary({ name, scores, series, postTexts }: SummaryInput):
   if (scores.seasonal_context === "seasonal") lead += " That's in line with the usual pattern for this time of year.";
   if (scores.seasonal_context === "unusual") lead += " That's unusual for this time of year.";
   out.push(lead);
-
-  const posts = latest(series, "posts_count");
-  const videos = latest(series, "videos_count");
-  const views = latest(series, "plays_sum");
-  const parts = [
-    posts ? `${compact.format(posts)} recent social posts` : null,
-    videos ? `${compact.format(videos)} videos` : null,
-  ].filter(Boolean);
-  if (parts.length) {
-    let social = `In the latest scan, ${parts.join(" and ")} mentioned it`;
-    if (views) social += `, with about ${compact.format(views)} video views`;
-    out.push(social + ".");
-  }
-  const tags = topHashtags(postTexts);
+  if (social) out.push(social);
   if (tags.length) out.push(`Posts keep coming back to ${tags.join(", ")}.`);
-
   if (scores.missing_signals.length) {
     out.push(
       `${capital(scores.missing_signals.map(signalWord).join(" and "))} aren't counted in the score yet; they will be once there are enough scans to compare.`,

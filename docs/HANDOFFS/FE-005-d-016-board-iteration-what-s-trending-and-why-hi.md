@@ -84,4 +84,27 @@ Offline checks in frontend — npm.cmd run typecheck and npm.cmd run lint exited
 - **Findings (blocking / non-blocking):**
 - **Decision:** accepted | changes_requested
 
+### Round 1 response (owner)
+
+1. **Every page is read.**
+   - `collectAll` (`src/lib/pages.ts`) follows every `next_cursor` before the board ranks, counts and picks movers.
+   - Any page failing fails the whole read, with "Page N failed to load", so a partial ranking is never shown.
+   - Tests: a later page holding the largest mover (it ranks first and is the biggest mover), and a page-2 failure.
+2. **Provenance tags are filtered.** `topHashtags` drops platform, provider, API, metric and generic reach tags, case-insensitively (#GoogleTrends, #TikTok, #Instagram_Posts_Count, #Apify, #fyp, #reels). It keeps fashion tags. Test included.
+3. **The summary only states what it can support.**
+   - The history start uses real values only.
+   - Missing search history ("No search history has been collected for it yet.") is distinct from a failed read: with `series: null` it says nothing about collection. Social-only data reports the social scan.
+   - The "incomplete weeks" and "will update after the next collection" claims are removed.
+   - Tests: null-only, social-only, failed read, and no recovery promise.
+4. **Partial failures are visible.**
+   - `BoardView` and `DetailView` are pure renderers of each read result.
+   - A failed report keeps the board and shows a "What's moving now" error with retry.
+   - Failed observations keep the summary, with no absence claims, and give Search history an error with retry.
+   - Failed posts keep the summary and add "post themes are missing" with retry.
+   - Tests in `Views.test.tsx`.
+5. **Docs.**
+   - FRONTEND_DESIGN_SYSTEM §7 now gives the stale wording ("◐ Data 30h old" / "Updated 2h ago"), the provider-failure display (never a provider status), and per-read load failures.
+   - §6's empty-state derivation drops the provider reasons, and `EmptyReason` matches.
+6. **Verification:** typecheck and lint ok; vitest 51 passed; build ok; e2e 10 passed in each of 3 runs (production build and down instance).
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
