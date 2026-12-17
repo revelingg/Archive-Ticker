@@ -135,7 +135,7 @@ def release_refusal(
     if historical_model is not None:
         statement = statement.where(
             calls.c.model == historical_model,
-            calls.c.usd == Decimal("0.42"),
+            calls.c.usd == Decimal("0.4223072"),
             calls.c.created_at >= datetime(2026, 12, 17, tzinfo=UTC),
             calls.c.created_at < datetime(2026, 12, 18, tzinfo=UTC),
         )

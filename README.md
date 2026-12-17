@@ -127,7 +127,7 @@ For the single verified December 17 quota refusal, independently confirm
 the call UUID, model and absence of billing before running
 `python -m app.worker settle-refusal --id <uuid> --model <verified-model>`
 from backend. Stop if the match is uncertain. The update requires that ID
-and model, December 17 2026 UTC, $0.42 and two NULL token counts. A repeat
+and model, December 17 2026 UTC, exactly $0.4223072 and two NULL token counts. A repeat
 or mismatch exits with an error.
 
 ### Frontend (Board, Index, Detail, Catalog)

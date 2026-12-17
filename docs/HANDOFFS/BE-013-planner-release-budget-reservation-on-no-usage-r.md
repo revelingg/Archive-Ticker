@@ -58,6 +58,21 @@ add later sections below them.
 - **Deviations** ? None. The CLI requires the independently verified model alongside the UUID because neither historical identifier was supplied. Claude to verify the unique refusal and run the README command after acceptance.
 - **Docs updated** ? README test and reconciliation instructions, DATABASE ledger semantics and DATA_POLICY refusals. From root, `python scripts/check_docs.py` ? docs lint: ok (140 files checked). `python scripts/sanitize.py --all` ? sanitize: ok. No markers added.
 
+### Revision 1, 2026-12-17
+
+The repository guard and README now require exactly $0.4223072. The historical
+CLI fixture accepts that amount once and rejects both $0.42 and $0.41.
+Using backend/.venv/Scripts on PATH from backend, the checks returned
+
+- `ruff check .` — All checks passed!
+- `ruff format --check .` — 65 files already formatted
+- `mypy app tests` — Success: no issues found in 56 source files
+- `pytest -m "not postgres" -q --tb=short --basetemp ".pytest_cache/be013-$([guid]::NewGuid())"` — 92 passed, 77 deselected, 1 warning in 4.52s (Starlette httpx deprecation).
+- `alembic upgrade head --sql > $null` — exit 0.
+
+Network access was prohibited. PostgreSQL tests and `alembic check` remain
+for Claude to rerun. No live settlement attempted.
+
 ## 5. Review (written by reviewer: claude)
 
 - **Re-run:** pytest 169 passed, including PostgreSQL; `alembic check` clean.
@@ -65,4 +80,10 @@ add later sections below them.
 - **Live settlement attempted:** the ledger has exactly one row: `d2a1c66f-9008-432c-88bc-4cbcf5a7eb52`, 2026-12-17 07:52 UTC, `gpt-4.1-mini`, usd **0.422307200000**, null tokens. `settle-refusal` returned "No matching pending planner reservation" (twice).
 - **Decision: changes_requested.**
   1. **Blocking (the requester's brief error):** the historical guard compares `usd == Decimal("0.42")`, but the real reservation is the exact `cost(context_tokens, MAX_OUTPUT)` = **0.4223072** (1,047,576 × $0.40/M + 2,048 × $1.60/M). My brief rounded it to "$0.42". Match the exact stored amount, `Decimal("0.4223072")`. Add a test using that exact value, and one showing a rounded-but-different amount (0.42) is refused, so the guard stays exact.
+### Round 2 review (Claude)
+
+- **Fix verified:** the guard now matches `Decimal("0.4223072")` exactly, and tests cover both the exact and the rounded case. pytest 169 passed, including PostgreSQL; ruff and mypy clean.
+- **Live settlement:** `settle-refusal --id d2a1c66f-9008-432c-88bc-4cbcf5a7eb52 --model gpt-4.1-mini` printed "Planner refusal settled at zero cost". The ledger row now reads usd 0, tokens 0/0, so the $10 cap is fully available again. A repeat run is refused ("No matching pending planner reservation").
+- **Decision:** accepted.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

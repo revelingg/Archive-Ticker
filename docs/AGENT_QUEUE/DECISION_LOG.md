@@ -172,3 +172,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-17T07:59:27Z | FE-007 | accepted → completed | claude (delegated) | Closed under D-005: Codex accepted round 2. |
 | 2026-12-17T08:00:50Z | BE-013 | plan_proposed → in_progress | claude | Plan approved for steps 1, 2 and 4 (zero-cost refusals, guarded historical settlement via a CLI command, tests and docs); step 3 e2e isolation moved to a separate card. |
 | 2026-12-17T08:05:01Z | BE-013 | under_review → changes_requested | claude | Historical guard compares usd==0.42 but the real reservation is 0.4223072 (brief rounding error); match exactly, with tests. |
+| 2026-12-17T08:07:18Z | BE-013 | under_review → accepted | claude | Exact guard verified; live refusal settled to zero; repeat refused; 169 tests. |
+| 2026-12-17T08:07:18Z | BE-013 | accepted → completed | claude (delegated) | Closed under D-005. E2E isolation to be briefed separately. |

@@ -363,7 +363,7 @@ def test_historical(
     day = datetime(2026, 12, 17, tzinfo=UTC)
     db.execute(
         repo.calls.insert().values(
-            id=uid, created_at=day, model="fixture", usd=Decimal("0.42")
+            id=uid, created_at=day, model="fixture", usd=Decimal("0.4223072")
         )
     )
     monkeypatch.setattr(worker, "engine", lambda: engine)
@@ -372,7 +372,8 @@ def test_historical(
     )
     for field, value, original in [
         ("model", "other", "fixture"),
-        ("usd", Decimal("0.41"), Decimal("0.42")),
+        ("usd", Decimal("0.41"), Decimal("0.4223072")),
+        ("usd", Decimal("0.42"), Decimal("0.4223072")),
         ("created_at", day.replace(day=18), day),
         ("input_tokens", 1, None),
         ("output_tokens", 1, None),
