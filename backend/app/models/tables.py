@@ -2,6 +2,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 
 from app.models.knowledge import register
+from app.models.plans import register_plans
 
 metadata = sa.MetaData(
     naming_convention={
@@ -703,3 +704,5 @@ discovery_evidence = sa.Table(
 )
 
 register(metadata)
+
+register_plans(metadata)

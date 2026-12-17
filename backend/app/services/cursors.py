@@ -9,6 +9,7 @@ from pydantic import AwareDatetime, BaseModel
 from app.core.errors import Problem
 from app.schemas.catalog import Filters
 from app.schemas.knowledge import RelationshipFilters
+from app.schemas.plans import Search
 
 
 class Cursor(BaseModel):
@@ -28,7 +29,7 @@ def identity(filters: BaseModel) -> str:
 
 
 def encode(
-    filters: Filters | RelationshipFilters,
+    filters: Filters | RelationshipFilters | Search,
     value: str | datetime,
     id: UUID,
     cutoff: datetime,
@@ -40,7 +41,7 @@ def encode(
 
 
 def decode(
-    filters: Filters | RelationshipFilters,
+    filters: Filters | RelationshipFilters | Search,
 ) -> tuple[tuple[str | datetime, UUID] | None, datetime]:
     now = datetime.now(UTC)
     if filters.cursor is None:

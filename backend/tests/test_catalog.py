@@ -22,7 +22,9 @@ def test_health_and_spec(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "database": "ok", "version": app.version}
     paths = client.get("/api/v1/openapi.json").json()["paths"]
-    assert sum(len(v) for v in paths.values()) == 16
+    assert sum(len(v) for v in paths.values()) == 18
+    assert "get" in paths["/api/v1/discovery/plans"]
+    assert "patch" in paths["/api/v1/discovery/plans/{id}"]
     for route in (
         "trends",
         "trends/{entity_id}",

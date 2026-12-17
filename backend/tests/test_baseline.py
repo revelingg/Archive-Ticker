@@ -16,6 +16,8 @@ pytestmark = pytest.mark.postgres
 def test_from_empty(postgres: Connection) -> None:
     inspector = inspect(postgres)
     expected = {
+        "search_plans",
+        "planner_calls",
         "kb_sources",
         "kb_entities",
         "news_items",

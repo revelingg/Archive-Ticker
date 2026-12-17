@@ -10,6 +10,7 @@ from app.core.database import engine
 from app.core.errors import Problem
 from app.repositories.catalog import Catalog, RequestContext, ping, resolve_context
 from app.repositories.knowledge import Knowledge
+from app.repositories.plans import decide
 from app.schemas import trends as schemas
 from app.schemas.catalog import (
     Alias,
@@ -30,7 +31,8 @@ from app.schemas.knowledge import (
     Relationships,
 )
 from app.schemas.metrics import Observations, Sources
-from app.services import catalog, knowledge, metrics, trends
+from app.schemas.plans import Decision, Plan, Plans, Search
+from app.services import catalog, knowledge, metrics, plans, trends
 
 router = APIRouter(
     prefix="/api/v1",
@@ -186,3 +188,22 @@ def knowledge_links(
         RelationshipFilters(entity_id=id, as_of=day, cursor=cursor),
         limit,
     )
+
+
+@router.get("/discovery/plans")
+def list_plans(
+    db: Database,
+    context: Annotated[RequestContext, Depends(current_context)],
+    filters: Annotated[Search, Query()],
+) -> Plans:
+    return plans.page(db, context.workspace_id, filters)
+
+
+@router.patch("/discovery/plans/{id}")
+def review_plan(
+    id: UUID,
+    body: Decision,
+    db: Database,
+    context: Annotated[RequestContext, Depends(current_context)],
+) -> Plan:
+    return decide(db, context.workspace_id, id, body.status)

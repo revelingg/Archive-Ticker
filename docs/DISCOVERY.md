@@ -1,6 +1,6 @@
 # Discovery engine: from seeds to trends
 
-> **Status:** Proposed (DOC-010), pending implementation in M4/M6 · Last reviewed: 2026-12-17 (D-017; planner in M6a).
+> **Status:** M6a planner implemented, expansion proposed · Last reviewed: 2026-12-17 (BE-012).
 
 This document explains how Archive Ticker finds what is trending, starting only from its
 seeds. The owner's direction is in D-012, D-013 and D-014: discovery starts from the
@@ -138,3 +138,18 @@ the engine find what is moving?
   - "dior glitter jeans" was the top rising query.
 - **Conclusion:** creator seeds and query expansion are what make discovery work. The
   brand seed alone missed the trend.
+
+## M6a planner
+
+From backend run python -m app.worker plan --seed saint-laurent --dry-run
+to print a billable preview without saving proposals. Omit --dry-run to save.
+Only active designer seeds qualify. The radar-v1 prompt asks OpenAI to select
+exact candidates built from catalog:name, catalog:alias and catalog:keyword
+references suffixed with a UUID, and current KB claim UUIDs. Rejected and
+superseded claims are excluded. Invalid batches fail together.
+
+Only brand and alias name queries and creator_brand queries are first-cycle
+eligible. The latter require an incoming single-source or corroborated director
+claim with a start date. Queries retain its exact interval and precision.
+Keywords, name_era, named_item and language_variant choices carry
+requires_evidence=true. All use tier radar. Review does not spend Apify credits.

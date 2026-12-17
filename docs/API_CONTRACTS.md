@@ -1,6 +1,6 @@
 # API contracts
 
-> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-17 (BE-011). Owner: Claude drafts, Codex validates (specification §16.3).
+> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-17 (BE-012). Owner: Claude drafts, Codex validates (specification §16.3).
 > It is based on the HLD's Core REST API ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md)),
 > the D-007 reconciliation, the field names in [DATABASE.md](DATABASE.md) v6, and the data
 > needs and Phase 0D gaps in [FRONTEND_DESIGN_SYSTEM.md](FRONTEND_DESIGN_SYSTEM.md) §6.
@@ -310,3 +310,16 @@ return 404, malformed UUIDs, dates or limits 422, and invalid cursors 400.
 3. **Seed labelling:** `entities.origin` was added (DB-003) and is exposed on EntitySummary.
 4. **Scores:** nullability is fixed now. Bounds and units follow [Scoring v0](SCORING.md).
 5. **Pagination:** keyset cursors, with the rules in §3.
+
+## Discovery plan review (M6a)
+
+GET /api/v1/discovery/plans?seed=dior accepts a required seed slug, standard
+limit and cursor, and fixed sort=-created_at (UUID descending breaks ties).
+An unknown or inaccessible slug returns an empty page. Each item contains id,
+seed, query, family, tier, requires_evidence, claim_ids (KB UUID strings or
+catalog references), model, prompt_version, created_at and status.
+PATCH /api/v1/discovery/plans/{id} accepts only {"status":"approved"} or
+{"status":"rejected"} and returns the updated item. Only proposed records
+can change. Other statuses return 409, inaccessible or absent IDs return 404,
+invalid inputs return 422 and invalid cursors return 400. Approval never
+executes searches or overrides evidence requirements.

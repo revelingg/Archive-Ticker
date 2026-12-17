@@ -1,6 +1,6 @@
 # Data policy
 
-> **Status:** Draft v1 · Last reviewed: 2026-12-15 (DOC-007). Claude coordinates this document and
+> **Status:** Draft v1 · Last reviewed: 2026-12-17 (BE-012). Claude coordinates this document and
 > Codex validates its technical handling (specification §16.3). It condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §4, §5, §6.1, §13, and §24.5. **No provider
 > is approved yet.** Enabling a provider is a security- and rights-sensitive decision
@@ -136,3 +136,23 @@ failing provider never produces zeros.
   development or demo states. It never appears as live metrics. The UI shows a
   visible "fixture data" marker.
 - **Synthetic data** in tests is marked as test data (specification §17, Phase 4).
+
+## OpenAI search planning (D-017, M6a)
+
+The server sends the radar prompt and schema, catalog seed name, aliases
+without source records, active manual or seed keywords, direct curated KB
+relationship terms, entity kinds, direction, verification, validity dates and
+precision, fact IDs and derived query choices. No notes, excerpts, source
+documents, workspace or user records, or post content enter the prompt.
+The client requests store=false. Only validated choices and accounting persist.
+
+O5 remains pending. As of 2026-12-17 no live model or rates are verified.
+The owner must record the current OpenAI pricing source and verification date
+here before activation. Set OPENAI_API_KEY and OPENAI_MONTHLY_BUDGET_USD
+server-side. Match OPENAI_VERIFIED_MODEL to OPENAI_MODEL (default gpt-4.1-mini)
+and supply verified positive OPENAI_INPUT_USD_PER_MILLION,
+OPENAI_OUTPUT_USD_PER_MILLION and OPENAI_CONTEXT_TOKENS (full model context
+upper bound). Use a model supporting strict structured output. Each request
+reserves that input bound plus 2048 output tokens, including previews.
+Known usage settles even for rejected proposals. Unknown usage retains the
+reservation through the UTC month. No live pricing defaults are supplied.

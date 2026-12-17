@@ -55,7 +55,31 @@ def main() -> int:
     commands.add_parser("schedule")
     commands.add_parser("redact")
     commands.add_parser("reconcile")
+    plan = commands.add_parser("plan")
+    plan.add_argument("--seed", required=True)
+    plan.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if args.command == "plan":
+        from pydantic import ValidationError
+
+        from app.providers.planner import Options as PlannerOptions
+        from app.services.plans import generate
+
+        try:
+            options_plan = PlannerOptions()
+            options_plan.check()
+            print(
+                generate(
+                    engine(), args.seed, args.dry_run, options_plan
+                ).model_dump_json(indent=2)
+            )
+        except ValidationError:
+            print("Invalid planner configuration")
+            return 1
+        except ValueError as error:
+            print(str(error))
+            return 1
+        return 0
     if args.command == "redact":
         expire()
         return 0

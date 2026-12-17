@@ -1,6 +1,6 @@
 # Archive Ticker database
 
-> **Status:** v6, M4 and KB-1 · Last reviewed: 2026-12-15 (BE-010). Owner: Codex.
+> **Status:** v7, M4, KB-1 and M6a · Last reviewed: 2026-12-17 (BE-012). Owner: Codex.
 
 [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
@@ -534,3 +534,14 @@ Escalate destructive changes and releases before execution (D-005).
 7. **Owner approval required (security)** — Even locally, confirm collection
    methods, retained fields, deletion procedures and redistribution rights per
    provider before enablement under [DATA_POLICY.md](DATA_POLICY.md).
+
+### Planner storage (0007)
+
+search_plans links workspace_id and seed_id to entities. Each UUID identifies
+one query with family, tier, requires_evidence, JSON claim_ids, model,
+prompt_version, created_at and constrained status (proposed, approved,
+rejected or retired). References are snapshots of catalog IDs and KB claim UUIDs.
+planner_calls is a shared UTC monthly ledger keyed by call UUID. It stores
+created_at, model and USD reserved or settled. Both token counts remain NULL
+until settlement. A PostgreSQL SHARE ROW EXCLUSIVE table lock serializes
+the monthly sum and reservation across workers.

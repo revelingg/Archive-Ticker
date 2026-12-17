@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** M4 and KB-1 backend + M5 slice frontend · Last reviewed: 2026-12-16 (FE-004). Compose runs
+> **Status:** M4 and KB-1 backend + M5 slice frontend · Last reviewed: 2026-12-17 (BE-012). Compose runs
 > PostgreSQL and the catalog API; the frontend runs as a local Node app. The worker runs separately with scheduling off by default. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
@@ -179,3 +179,11 @@ Neither is part of the product runtime.
 | A2 | Session cookies or bearer tokens for frontend → API authentication | Deferred: the local MVP has no login (D-007). Escalated before any non-local exposure |
 | A3 | Shape of the provider adapter's Python interface | Routine (Codex, before the second provider) |
 | A4 | ~~Generating frontend TypeScript types~~ | Resolved: generated from OpenAPI (API_CONTRACTS.md §7) |
+
+## M6a search planning
+
+The worker plan command runs services.plans with providers.planner and
+repositories.plans. It commits a shared budget reservation before HTTP,
+settles usage separately and stores validated proposals in one transaction.
+Catalog routes read and review workspace proposals without contacting OpenAI.
+The scheduler and collection jobs do not consume plans.

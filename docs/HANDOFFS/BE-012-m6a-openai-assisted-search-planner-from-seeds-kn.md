@@ -60,23 +60,43 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Summary** Implemented the radar planner, scoped review API, CLI, persistent proposals and serialized monthly accounting. Strict output must match exact generated choices including tenure, evidence flag and references. Dry runs still settle usage.
+- **Files** Added backend planner modules in models, schemas, repositories, services and providers, revision 0007 and test_plans__fixture.py. Updated tables, catalog routes, cursors, worker, baseline, catalog and offline tests, five docs and coordination records. No deletions.
+- **Diff** Use git diff and git status --short to include new untracked files in review.
+- **Commands and results** The system Python launcher was inaccessible. Used the backend virtual environment. From backend, after correcting fixture compilation, import and typing issues and updating exact route and table counts:
+  - `ruff check` returned All checks passed!
+  - `ruff format --check` returned 64 files already formatted
+  - `mypy app tests` returned Success: no issues found in 56 source files
+  - `pytest -q -m "not postgres" --basetemp=.pytest_cache/be012f --tb=short` returned 78 passed, 63 deselected, 1 warning in 3.87s (Starlette TestClient deprecation).
+  - `alembic heads` returned 0007 (head). `alembic upgrade head --sql` generated through 0007 ending in COMMIT. Offline metadata comparison passed.
+- **Tests not run / follow-up** Dispatch prohibits networking. Claude to run PostgreSQL pytest, online upgrade and alembic check before acceptance. Concurrency exercised on SQLite only. Fake model and synthetic facts only. No live OpenAI or Apify calls. O5 owner verification of model availability, pricing source, date and context bound remains pending before a Saint Laurent preview and real cost report.
+- **Implementation choices** Claim links use a JSON snapshot of KB UUIDs and catalog references per proposal. The shared ledger reserves the configured full context plus output bound. No scope changes.
+- **Docs updated** API_CONTRACTS, DATABASE, DISCOVERY, DATA_POLICY and ARCHITECTURE. From root, `python scripts/check_docs.py` returned docs lint: ok (100 files checked). `python scripts/sanitize.py --all` returned sanitize: ok. No allow markers.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+- **Inspected:**
+  - the providers, services, repositories, models and schemas for plans; migration 0007; `test_plans__fixture.py`;
+  - the route and worker wiring; DATA_POLICY, API_CONTRACTS and DATABASE.
+- **Re-run:**
+  - full `pytest` 141 passed, including PostgreSQL;
+  - `alembic upgrade head` on the dev DB, then `alembic check`: no new operations.
+- **Real-data probe:** I ran `repo.facts` and `candidates` for Saint Laurent from the live DB, with no OpenAI call: 56 facts gave 38 choices.
+- **What passes:**
+  - **Traceability by construction:** the LLM can only select exact pre-built choices (strict schema plus an exact-match check).
+  - **Payload:** an allowlist of our own catalog and KB facts; no excerpts, notes or authors.
+  - **Key handling:** `SecretStr`; generic errors; `store: false`.
+  - **Fail-closed settings**, including an unverified model or price.
+  - **Budget:** reserve, then settle; the reservation is kept on unknown usage.
+  - Workspace scoping and dry-run accounting.
+- **Decision: changes_requested.** The core deliverable is a plan the owner reviews before spending on collection, and its query text must work as a search.
+  1. **Blocking: dates in the query text.** Creator queries read "Hedi Slimane Saint Laurent 2012-03–2016-04" and "Anthony Vaccarello Saint Laurent 2016-04–2026-10-09". These are first-cycle (not evidence-gated), so they would be searched literally and return almost nothing.
+     - `creator_brand` query text must be "{person} {brand}".
+     - Carry the tenure as structured fields on the proposal (for example `tenure_from` and `tenure_to` with precision) for attribution and display. Store them and expose them in the API.
+     - Drop the date-only `name_era` choices derived from tenures: a date range isn't a search. `name_era` should come only from named collections or eras in KB claims.
+  2. **Blocking: duplicate choices.** Vaccarello appears twice (two claims with different date precision). Merge choices with the same query text into one, with the union of `claim_ids`, so a plan can't repeat a search.
+  3. **Blocking: self-pairs.** "Yves Saint Laurent Saint Laurent": when the person's name already contains the brand term (case-insensitive), the query is the person's name alone.
+  4. **Tests:** cover each item with the real-shaped Saint Laurent facts: two Vaccarello claims merge; the Yves Saint Laurent founder; tenure fields stored and served; no ISO date in any query text.
+- **Non-blocking:** the system prompt could ask for a balanced mix of families within the radar limit. Fine for now.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
