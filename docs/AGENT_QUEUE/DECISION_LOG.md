@@ -174,3 +174,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-17T08:05:01Z | BE-013 | under_review → changes_requested | claude | Historical guard compares usd==0.42 but the real reservation is 0.4223072 (brief rounding error); match exactly, with tests. |
 | 2026-12-17T08:07:18Z | BE-013 | under_review → accepted | claude | Exact guard verified; live refusal settled to zero; repeat refused; 169 tests. |
 | 2026-12-17T08:07:18Z | BE-013 | accepted → completed | claude (delegated) | Closed under D-005. E2E isolation to be briefed separately. |
+| 2026-12-17T08:07:34Z | BE-014 | awaiting_approval → ready | claude (delegated) | Fits approved scope: test hygiene preventing writes to the owner DB (owner approved the cleanup 2026-12-17). |
