@@ -4,7 +4,7 @@ import { humanize } from "@/lib/format";
 import type { Read } from "@/lib/pages";
 import { typeLabel } from "@/lib/taxonomy";
 import { toChartRows } from "@/lib/trends";
-import { buildSummary, confidenceWord, labelTone, onDisplayScale, pickSearchSeries, searchReadings } from "@/lib/words";
+import { buildSummary, confidenceWord, isDisplayScale, labelTone, onDisplayScale, pickSearchSeries, searchReadings } from "@/lib/words";
 import { SearchChart } from "./SearchChart";
 import { ErrorState } from "./States";
 import { Change, DataAge, Momentum, Status } from "./TrendBits";
@@ -93,7 +93,12 @@ export function DetailView({ trend: t, obs, posts, retryHref }: Props) {
         {!obs.ok ? (
           <ErrorState message={obs.message} retryHref={retryHref} />
         ) : chart && chart.rows.length > 1 ? (
-          <SearchChart rows={chart.rows} dataKey={chart.lines[0].key} rising={tone === "flat" ? null : tone === "up"} />
+          <SearchChart
+            rows={chart.rows}
+            dataKey={chart.lines[0].key}
+            rising={tone === "flat" ? null : tone === "up"}
+            display={search ? isDisplayScale(search) : false} // the charted series decides its own axis
+          />
         ) : (
           <p className="text-sm text-ink-muted">
             {searchReadings(series ?? []) === 0

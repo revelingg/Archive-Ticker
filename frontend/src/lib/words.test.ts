@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScoreSet, Series, TrendRow } from "./trends";
-import { buildSummary, confidenceWord, inRange, labelWord, onDisplayScale, pickSearchSeries, rankBoard, topHashtags } from "./words";
+import { buildSummary, confidenceWord, inRange, isDisplayScale, labelWord, onDisplayScale, pickSearchSeries, rankBoard, searchAxis, topHashtags } from "./words";
 
 const scores = (over: Partial<ScoreSet> = {}): ScoreSet => ({
   change_14d: 17.39,
@@ -162,4 +162,17 @@ it("charts search on the 0–100 display scale and never mixes it with raw sums"
   expect(untouched).toBe(social);
   const raw = series("search_interest", "m", [["2026-12-01", 30]]);
   expect(onDisplayScale([raw])[0]).toBe(raw); // no display_index anywhere: raw kept
+});
+
+it("pins display-scale charts to 0–100 and gives raw sums above 100 an honest automatic axis", () => {
+  const raw = series("search_interest", "trends_interest_index", [["2026-12-01", 174], ["2026-12-08", 120]]);
+  expect(isDisplayScale(raw)).toBe(false);
+  expect(onDisplayScale([raw])[0].points.map((p) => p.value)).toEqual([174, 120]); // raw value preserved
+  const rawAxis = searchAxis(false);
+  expect(rawAxis.allowDataOverflow).toBe(false);
+  expect(rawAxis.domain).toEqual([0, "auto"]);
+  expect(rawAxis.caption).toContain("can exceed 100");
+  const displayAxis = searchAxis(true);
+  expect(displayAxis).toMatchObject({ domain: [0, 100], allowDataOverflow: true });
+  expect(displayAxis.caption).toContain("0–100");
 });

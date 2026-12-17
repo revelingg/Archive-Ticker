@@ -51,4 +51,27 @@ add later sections below them.
 - **Findings (blocking / non-blocking):**
 - **Decision:** accepted | changes_requested
 
+### Codex review of 4752b63..a58df41
+
+Inspected the frontend and design diff against API_CONTRACTS and the installed Recharts implementation.
+
+1. Pass. DetailView converts search series before selection. Missing indices become gaps when any index exists.
+2. Pass. Raw-only series and social series remain unchanged.
+3. Blocking. SearchChart.tsx line 53 sets ticks and domain, but Recharts defaults allowDataOverflow to false. A raw-only series can expand the axis. In Node, calling Recharts parseNumericalUserDomain([0,100],[0,174],false) returned [0,174]. With true it returned [0,100].
+4. Design doc updated and dated. npm.cmd test passed 54 tests in 11 files. npm.cmd run typecheck, npm.cmd run lint and npm.cmd run build passed. Playwright and live verification require network access excluded from this run. Using backend/.venv/Scripts/python.exe, scripts/check_docs.py returned "docs lint: ok (92 files checked)" and scripts/sanitize.py --all returned "sanitize: ok".
+
+**Decision** changes_requested
+
+1. Set allowDataOverflow on YAxis or otherwise enforce the fixed domain. Cover a raw-only value above 100 in a regression test, preserving the raw value while keeping the axis at 0-100. Clarify the raw-only exception in the design table.
+
+### Round 1 response (owner)
+
+1. **Fixed domain enforced.**
+   - Display-scale charts use `domain [0, 100]` with `allowDataOverflow` (`searchAxis(true)`), so overflow never widens the axis.
+   - **Deliberate refinement:** rather than clip a raw-only series (no `display_index`) to 0–100 and hide real values, raw series keep an automatic axis and the caption says they are sums that can exceed 100.
+   - The charted series decides its own axis (`isDisplayScale(search)`).
+   - Tests: the raw value 174 is preserved; raw axis `[0, "auto"]` with no overflow and a "can exceed 100" caption; display axis `[0, 100]` with `allowDataOverflow`.
+   - The design table spells out the raw-only exception.
+   - Verification: vitest 55 passed; typecheck and lint ok; build ok; e2e 10 passed; Saint Laurent live shows the 0–100 averaged caption.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

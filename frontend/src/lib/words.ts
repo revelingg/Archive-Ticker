@@ -143,6 +143,19 @@ export function onDisplayScale(series: Series[]): Series[] {
   );
 }
 
+/** True when a search series carries the 0–100 `display_index` (BE-011). */
+export const isDisplayScale = (s: Series) => s.points.some((p) => p.display_index != null);
+
+/**
+ * Chart axis for a search series. Display-scale data gets a hard 0–100 axis (overflow never widens it);
+ * raw alias sums keep an automatic axis and say so, rather than clipping real values.
+ */
+export function searchAxis(display: boolean) {
+  return display
+    ? { domain: [0, 100] as [number, number], allowDataOverflow: true, caption: "Google search interest, 0–100 (Google Trends; averaged across the names we search for it)" }
+    : { domain: [0, "auto"] as [number, "auto"], allowDataOverflow: false, caption: "Google search interest (Google Trends; summed across the names we search for it, so it can exceed 100)" };
+}
+
 /** How many real (non-null) search readings exist across all search series. */
 export const searchReadings = (series: Series[]) =>
   series.filter((s) => s.signal_family === "search_interest").flatMap((s) => s.points).filter((p) => p.value !== null).length;
