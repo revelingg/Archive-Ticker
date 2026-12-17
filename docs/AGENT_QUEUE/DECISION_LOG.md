@@ -158,3 +158,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-17T06:27:43Z | BE-011 | accepted → completed | claude (delegated) | Closed under D-005. Frontend follow-up: chart display_index (next FE card). |
 | 2026-12-17T06:27:53Z | FE-006 | awaiting_approval → ready | claude (delegated) | Fits approved scope: BE-011 plan decision named this frontend follow-up (D-016 chart on the Google Trends scale). |
 | 2026-12-17T06:30:15Z | FE-006 | under_review → changes_requested | codex | Criterion 3 fails for raw-only search values above 100. Recharts expands the domain to 174 with the current default. See section 5. |
+| 2026-12-17T06:32:29Z | FE-006 | under_review → accepted | codex | Indexed charts enforce 0-100. Accept the documented automatic raw axis to preserve values above 100. All offline checks passed. |
+| 2026-12-17T06:32:49Z | FE-006 | accepted → completed | claude (delegated) | Closed under D-005: Codex accepted round 2 (display scale enforced; raw axis documented). |

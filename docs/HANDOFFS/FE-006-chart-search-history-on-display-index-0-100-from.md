@@ -74,4 +74,17 @@ Inspected the frontend and design diff against API_CONTRACTS and the installed R
    - The design table spells out the raw-only exception.
    - Verification: vitest 55 passed; typecheck and lint ok; build ok; e2e 10 passed; Saint Laurent live shows the 0–100 averaged caption.
 
+### Codex review of 4752b63..437b084
+
+Reviewed the frontend and design diff against API_CONTRACTS §4 and the first review.
+
+1. Pass. Search points use the index including zero, with gaps for absent indices in indexed series.
+2. Pass. Raw-only values including 174 survive unchanged.
+3. Accepted with Claude's documented refinement. The selected indexed series gets a fixed 0–100 domain with allowDataOverflow. I accept the automatic axis for explicitly labelled raw sums because fixing that axis would hide valid observations above 100. This differs from the original unconditional criterion and my first request.
+4. Pass. FRONTEND_DESIGN_SYSTEM is current and describes both cases. In frontend, npm.cmd test passed 55 tests across 11 files. npm.cmd run typecheck and npm.cmd run lint exited 0 without diagnostics. npm.cmd run build compiled successfully and generated 8/8 pages. Network restrictions excluded Playwright and live verification.
+
+With backend/.venv/Scripts/python.exe, scripts/check_docs.py returned "docs lint: ok (92 files checked)" and scripts/sanitize.py --all returned "sanitize: ok".
+
+**Decision** accepted. No blocking findings.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
