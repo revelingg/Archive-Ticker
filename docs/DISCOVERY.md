@@ -1,6 +1,6 @@
 # Discovery engine: from seeds to trends
 
-> **Status:** Proposed (DOC-010), pending implementation in M4/M6 · Last reviewed: 2026-12-15 (DOC-010).
+> **Status:** Proposed (DOC-010), pending implementation in M4/M6 · Last reviewed: 2026-12-17 (D-017; planner in M6a).
 
 This document explains how Archive Ticker finds what is trending, starting only from its
 seeds. The owner's direction is in D-012, D-013 and D-014: discovery starts from the
@@ -32,8 +32,9 @@ tenure dates, that attention would be credited to the wrong designer.
 
 ## 3. Query generation
 
-The model (Claude, through the approved AI provider path in M6) is responsible for
-widening the search. It proposes queries; it never produces measurements.
+The model (OpenAI, D-017; planner built in M6a) is responsible for widening the
+search. It proposes queries, each traced to the catalog or knowledge-base facts it came
+from; it never produces measurements.
 
 - **Seeds only at the start (D-014).** The first cycle queries only the brand, its
   aliases and its creative directors.
