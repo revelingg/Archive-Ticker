@@ -5,6 +5,7 @@ import { api } from "@/lib/api/client";
 import { read } from "@/lib/api/reads";
 import { dateTime } from "@/lib/format";
 import { NavLinks, NavList } from "./NavLinks";
+import { Change } from "./TrendBits";
 
 /** Masthead with folio and ticker band (FRONTEND_DESIGN_SYSTEM.md §4). */
 export function Masthead() {
@@ -40,28 +41,23 @@ async function Folio() {
   );
 }
 
-type Tick = { entity?: { id?: string; canonical_name?: string }; velocity?: number | null; change_7d?: number | null };
-
-// Real movers only; hidden when empty. Reduced motion is handled globally (no animation).
+// Real movers only (scored with a two-week change), green up and red down; hidden when empty.
 async function TickerBand() {
   await io();
-  const res = await read(api.GET("/api/v1/dashboard/overview"));
-  const ticks = (res.ok ? (res.data.ticker ?? []) : []) as Tick[];
+  const res = await read(api.GET("/api/v1/trends", { params: { query: { limit: 50 } } }));
+  const ticks = (res.ok ? res.data.items : []).filter((r) => r.scores.change_14d !== null).slice(0, 20);
   if (!ticks.length) return null;
   return (
-    <div className="border-t border-rule bg-surface" aria-label="Ticker: biggest movers">
-      <ul className="mx-auto flex max-w-[1440px] gap-6 overflow-x-auto px-4 py-2 md:px-12">
-        {ticks.map((t, i) => {
-          const c = t.change_7d;
-          return (
-            <li key={t.entity?.id ?? i} className="label whitespace-nowrap">
-              {t.entity?.id ? <Link href={`/index/${t.entity.id}`}>{t.entity.canonical_name}</Link> : t.entity?.canonical_name}{" "}
-              <span className="num">
-                {c === null || c === undefined ? "—" : `${c >= 0 ? "▲" : "▼"}${Math.abs(c).toFixed(1)}%`}
-              </span>
-            </li>
-          );
-        })}
+    <div className="border-t border-rule bg-surface" aria-label="Ticker: two-week change in searches">
+      <ul className="mx-auto flex max-w-[1440px] gap-8 overflow-x-auto px-4 py-2 md:px-12">
+        {ticks.map((r) => (
+          <li key={r.entity.id} className="label whitespace-nowrap">
+            <Link href={`/index/${r.entity.id}`} className="hover:underline">
+              {r.entity.canonical_name}
+            </Link>{" "}
+            <Change value={r.scores.change_14d} />
+          </li>
+        ))}
       </ul>
     </div>
   );

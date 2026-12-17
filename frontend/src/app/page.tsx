@@ -3,165 +3,123 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { api } from "@/lib/api/client";
 import { read } from "@/lib/api/reads";
-import { dateTime, humanize } from "@/lib/format";
 import type { components } from "@/lib/api/schema";
 import type { TrendRow } from "@/lib/trends";
-import { EvidenceList } from "@/components/Evidence";
-import { HealthTag } from "@/components/SourceTable";
+import { rankBoard } from "@/lib/words";
+import { Board } from "@/components/Board";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/States";
-import { TrendTable } from "@/components/TrendTable";
-import { Change, ConfidenceTag, FreshnessTag, LabelTag, Score } from "@/components/TrendBits";
+import { Change, Status } from "@/components/TrendBits";
 
 type ReportRow = components["schemas"]["ReportRow"];
 
-export default function BriefingPage() {
+export default function BoardPage() {
   return (
     <div className="space-y-10">
       <header>
-        <p className="label text-ink-muted">Briefing</p>
-        <h1 className="sr-only">Briefing</h1>
+        <p className="label text-ink-muted">Board</p>
+        <h1 className="font-display text-5xl leading-none">What&apos;s trending</h1>
       </header>
       <Suspense fallback={<LoadingRows rows={8} />}>
-        <Briefing />
+        <BoardContent />
       </Suspense>
     </div>
   );
 }
 
-// Uncached per-request reads of the overview and the latest "what's moving now" report.
-async function Briefing() {
+// Uncached per-request reads: every scored trend and the latest "what's moving now" report.
+async function BoardContent() {
   await io();
-  const [overview, report] = await Promise.all([
-    read(api.GET("/api/v1/dashboard/overview")),
+  const [trends, report] = await Promise.all([
+    read(api.GET("/api/v1/trends", { params: { query: { limit: 200 } } })),
     read(api.GET("/api/v1/reports/moving-now")),
   ]);
-  if (!overview.ok) return <ErrorState message={overview.message} retryHref="/" />;
-  const o = overview.data;
+  if (!trends.ok) return <ErrorState message={trends.message} retryHref="/" />;
+  const rows = rankBoard(trends.data.items);
+  if (!rows.length) return <EmptyState reason="no_data" hint="Trends appear after the first collection and scoring." />;
+
+  const movers = rows
+    .filter((r) => r.scores.change_14d !== null)
+    .sort((a, b) => Math.abs(b.scores.change_14d!) - Math.abs(a.scores.change_14d!))
+    .slice(0, 3);
+  const groups: [string, ReportRow[]][] = report.ok
+    ? [
+        ["Buy or source", report.data.buy_or_source ?? []],
+        ["Watch", report.data.watch ?? []],
+        ["Peaking or fading", report.data.peaking_or_fading ?? []],
+      ]
+    : [];
+  const anyMoving = groups.some(([, g]) => g.length);
 
   return (
     <>
-      <div className="grid gap-10 border-b-2 border-ink pb-10 lg:grid-cols-[3fr_2fr]">
-        <Lead row={o.lead} />
-        <section aria-labelledby="accelerated">
-          <h2 id="accelerated" className="label mb-3">
-            Most accelerated
+      {movers.length ? (
+        <section aria-labelledby="movers" className="space-y-3">
+          <h2 id="movers" className="label">
+            Biggest movers
           </h2>
-          {o.most_accelerated.length ? (
-            <TrendTable rows={o.most_accelerated} caption="Most accelerated trends" />
-          ) : (
-            <EmptyState reason="no_data" hint="Acceleration needs at least two scoring cycles." />
-          )}
+          <ul className="grid gap-4 md:grid-cols-3">
+            {movers.map((r) => (
+              <MoverCard key={r.entity.id} row={r} />
+            ))}
+          </ul>
         </section>
-      </div>
+      ) : null}
 
-      <section aria-labelledby="moving" className="space-y-4">
-        <div className="flex items-baseline justify-between">
-          <h2 id="moving" className="label">
+      {anyMoving ? (
+        <section aria-labelledby="moving" className="grid gap-8 md:grid-cols-3">
+          <h2 id="moving" className="sr-only">
             What&apos;s moving now
           </h2>
-          {report.ok && report.data.cycle_end ? (
-            <span className="label text-ink-muted">Cycle ending {dateTime(report.data.cycle_end)}</span>
-          ) : null}
-        </div>
-        {!report.ok ? (
-          <ErrorState message={report.message} retryHref="/" />
-        ) : (
-          <div className="grid gap-8 md:grid-cols-3">
-            <ReportGroup title="Buy or source" rows={report.data.buy_or_source ?? []} />
-            <ReportGroup title="Watch" rows={report.data.watch ?? []} />
-            <ReportGroup title="Peaking or fading" rows={report.data.peaking_or_fading ?? []} />
-          </div>
-        )}
-      </section>
+          {groups.map(([title, g]) =>
+            g.length ? (
+              <div key={title} className="space-y-2">
+                <h3 className="label border-b border-ink pb-1">{title}</h3>
+                <ul className="space-y-1">
+                  {g.map((r) => (
+                    <li key={r.entity.id} className="flex items-baseline justify-between gap-2">
+                      <Link href={`/index/${r.entity.id}`} className="hover:text-accent hover:underline">
+                        {r.entity.canonical_name}
+                      </Link>
+                      <Change value={r.scores.change_14d} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null,
+          )}
+        </section>
+      ) : null}
 
-      <section aria-labelledby="sources" className="border-t border-rule pt-4">
-        <h2 id="sources" className="label mb-2">
-          <Link href="/sources" className="hover:underline">
-            Sources
+      <section aria-labelledby="all" className="space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h2 id="all" className="label">
+            All tracked ({rows.length})
+          </h2>
+          <Link href="/index" className="label text-ink-muted hover:text-ink">
+            Filter and sort →
           </Link>
-        </h2>
-        <ul className="flex flex-wrap gap-x-8 gap-y-2">
-          {o.sources.map((s) => (
-            <li key={s.id} className="flex items-baseline gap-2">
-              <span className="text-sm">{s.name}</span>
-              <HealthTag health={s.health} />
-              {s.freshness.last_collected_at ? <FreshnessTag freshness={s.freshness} /> : null}
-            </li>
-          ))}
-        </ul>
+        </div>
+        <Board rows={rows} caption="Every tracked item, ranked by momentum" />
       </section>
     </>
   );
 }
 
-function Lead({ row }: { row: TrendRow | null }) {
-  if (!row) {
-    return (
-      <section aria-labelledby="lead">
-        <h2 id="lead" className="label mb-3">
-          Lead
-        </h2>
-        <EmptyState reason="no_data" hint="The lead appears after the first scoring cycle." />
-      </section>
-    );
-  }
+function MoverCard({ row }: { row: TrendRow }) {
   const s = row.scores;
   return (
-    <section aria-labelledby="lead" className="space-y-4">
-      <h2 id="lead" className="label text-ink-muted">
-        Lead · <LabelTag label={s.label} />
-      </h2>
-      <p className="font-display text-6xl leading-[0.95]">
-        <Link href={`/index/${row.entity.id}`} className="hover:text-accent">
-          {row.entity.canonical_name}
-        </Link>
-      </p>
-      {row.entity.parent ? <p className="label text-ink-muted">{row.entity.parent.canonical_name}</p> : null}
-      <dl className="flex flex-wrap gap-x-6 gap-y-1">
-        {[
-          ["Vel", <Score key="v" value={s.velocity} />],
-          ["14d", <Change key="c" value={s.change_14d} />],
-          ["Conf", <ConfidenceTag key="b" band={s.confidence_band} />],
-        ].map(([k, v]) => (
-          <div key={k as string} className="flex items-baseline gap-2">
-            <dt className="label text-ink-muted">{k}</dt>
-            <dd className="text-xl">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-sm text-ink-muted">
-        Signals: {row.contributing_signals.map(humanize).join(", ") || "—"}
-        {s.missing_signals.length ? ` · missing: ${s.missing_signals.map(humanize).join(", ")}` : ""}
-      </p>
-      <Link href={`/index/${row.entity.id}`} className="label inline-block border border-ink px-4 py-2">
-        Read dossier →
+    <li className="border border-ink bg-surface p-4">
+      <Link href={`/index/${row.entity.id}`} className="font-display text-3xl leading-tight hover:text-accent">
+        {row.entity.canonical_name}
       </Link>
-    </section>
-  );
-}
-
-function ReportGroup({ title, rows }: { title: string; rows: ReportRow[] }) {
-  return (
-    <section aria-label={title} className="space-y-3">
-      <h3 className="label border-b border-ink pb-1">{title}</h3>
-      {rows.length === 0 ? (
-        <p className="text-sm text-ink-muted">Nothing in this group this cycle.</p>
-      ) : (
-        <ol className="space-y-6">
-          {rows.map((r) => (
-            <li key={r.entity.id}>
-              <p className="flex items-baseline justify-between gap-2">
-                <Link href={`/index/${r.entity.id}`} className="font-medium hover:text-accent hover:underline">
-                  {r.entity.canonical_name}
-                </Link>
-                <Change value={r.scores.change_14d} />
-              </p>
-              <LabelTag label={r.scores.label} />
-              {r.drivers.length ? <EvidenceList items={r.drivers} limit={3} /> : null}
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
+      {row.entity.parent && row.entity.entity_type !== "designer" ? (
+        <p className="text-xs text-ink-muted">{row.entity.parent.canonical_name}</p>
+      ) : null}
+      <p className="mt-3 flex items-baseline justify-between">
+        <Change value={s.change_14d} className="text-2xl" />
+        <Status label={s.label} />
+      </p>
+      <p className="mt-1 text-xs text-ink-muted">Change in searches over the last two weeks</p>
+    </li>
   );
 }

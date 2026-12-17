@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import type { ScoreSet, Series, TrendRow } from "./trends";
+import { buildSummary, confidenceWord, inRange, labelWord, pickSearchSeries, rankBoard, topHashtags } from "./words";
+
+const scores = (over: Partial<ScoreSet> = {}): ScoreSet => ({
+  change_14d: 17.39,
+  seasonal_context: "seasonal",
+  popularity: null,
+  velocity: 54,
+  acceleration: null,
+  confidence: 22,
+  confidence_band: "low",
+  label: "stable",
+  window_start: "2026-12-01T00:00:00Z",
+  window_end: "2026-12-15T00:00:00Z",
+  calculated_at: "2026-12-15T00:00:00Z",
+  score_version: "v0",
+  missing_signals: ["social_discussion", "video_attention"],
+  ...over,
+});
+
+const series = (family: string, metric: string, pts: [string, number | null][]): Series => ({
+  source: { id: "x", name: "internal_provider" },
+  metric_name: metric,
+  signal_family: family,
+  unit: "count",
+  geography: null,
+  language: null,
+  methodology_version: "v0",
+  window_seconds: null,
+  points: pts.map(([measured_at, value]) => ({ measured_at, value, quality_status: "measured", value_nature: "raw", collected_at: measured_at })),
+});
+
+describe("buildSummary", () => {
+  const data = [
+    series("search_interest", "trends_interest_index", [["2026-11-01", 50], ["2026-12-14", 90]]),
+    series("social_discussion", "instagram_posts_count", [["2026-12-15", 20]]),
+    series("video_attention", "tiktok_videos_count", [["2026-12-15", 20]]),
+    series("video_attention", "tiktok_plays_sum", [["2026-12-15", 2194905]]),
+  ];
+  const text = buildSummary({
+    name: "Dior Jeans",
+    scores: scores(),
+    series: data,
+    postTexts: ["dm to buy #dior #hedislimane", "#hedislimane #ss06 denim", null],
+  }).join(" ");
+
+  it("explains the movement in plain words", () => {
+    expect(text).toContain("Dior Jeans is holding steady: searches are up 17.4% over the last two weeks");
+    expect(text).toContain("in line with the usual pattern for this time of year");
+    expect(text).toContain("20 recent social posts and 20 videos mentioned it, with about 2.2M video views");
+    expect(text).toContain("Posts keep coming back to #hedislimane");
+    expect(text).toContain("Social posts and video views aren't counted in the score yet");
+    expect(text).toContain("early signal");
+  });
+  it("never leaks provider, metric or code names", () => {
+    expect(text).not.toMatch(/internal_provider|apify|instagram_|tiktok_|insufficient_|_/);
+  });
+  it("says plainly when there isn't enough data, without inventing a direction", () => {
+    const t = buildSummary({
+      name: "Saint Laurent",
+      scores: scores({ label: "insufficient_data", change_14d: null, velocity: null }),
+      series: [series("search_interest", "trends_interest_index", [["2025-09-14", 30], ["2026-12-06", 28]])],
+      postTexts: [],
+    }).join(" ");
+    expect(t).toContain("There isn't enough recent data to call a direction for Saint Laurent yet.");
+    expect(t).toContain("Search history goes back to September 2025");
+    expect(t).not.toMatch(/\b(up|down) \d/); // no invented direction
+  });
+});
+
+it("ranks hashtags by how many posts use them, counting each post once", () => {
+  expect(topHashtags(["#dior #dior #kva", "#kva #ss06", "#kva", "#ab"], 2)).toEqual(["#kva", "#dior"]); // #ab is too short
+  expect(topHashtags(["no tags", null])).toEqual([]);
+});
+
+it("words labels and confidence for people", () => {
+  expect(labelWord("insufficient_data")).toBe("Not enough data yet");
+  expect(confidenceWord("low")).toBe("Early signal");
+  expect(confidenceWord(null)).toBe("—");
+});
+
+it("ranks scored rows by momentum and puts unscored rows last", () => {
+  const row = (name: string, label: ScoreSet["label"], velocity: number | null) =>
+    ({ entity: { canonical_name: name }, scores: scores({ label, velocity }) }) as unknown as TrendRow;
+  const ranked = rankBoard([row("A", "insufficient_data", null), row("B", "stable", 40), row("C", "rising", 70)]);
+  expect(ranked.map((r) => r.entity.canonical_name)).toEqual(["C", "B", "A"]);
+});
+
+it("charts the search series with the most recent point", () => {
+  const old = series("search_interest", "m", [["2026-09-01", 1], ["2026-12-01", 2]]);
+  const recent = series("search_interest", "m", [["2026-11-15", 1], ["2026-12-15", 2]]);
+  expect(pickSearchSeries([old, recent, series("social_discussion", "m", [["2026-12-20", 1]])])).toBe(recent);
+  expect(pickSearchSeries([])).toBeNull();
+  const empty = series("search_interest", "m", [["2026-12-10", null], ["2026-12-20", null]]);
+  expect(pickSearchSeries([old, empty])).toBe(old); // an empty refresh never wins
+});
+
+it("filters chart rows to a range ending at the latest point", () => {
+  const day = 86_400_000;
+  const rows = [0, 10, 40, 100].map((d) => ({ t: d * day }));
+  expect(inRange(rows, 31).map((r) => r.t / day)).toEqual([100]);
+  expect(inRange(rows, 92).map((r) => r.t / day)).toEqual([10, 40, 100]);
+  expect(inRange(rows, Infinity)).toHaveLength(4);
+});

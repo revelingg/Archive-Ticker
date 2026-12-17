@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-16 (FE-004). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-16 (FE-005). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -176,7 +176,7 @@ charges (`reconcile`).
   data, and insufficient observations. Results are deterministic and re-runnable.
   Explanations name the missing components.
 
-### M5: Slice UI. **The first vertical slice is complete here.** *(Claude owns; Codex reviews the integration)*: implemented and accepted (FE-004, 2026-12-16); owner walkthrough pending
+### M5: Slice UI. **The first vertical slice is complete here.** *(Claude owns; Codex reviews the integration)*: implemented and accepted (FE-004, 2026-12-16); owner walkthrough done, reworked per D-016 (FE-005)
 
 - **Outcome:** the owner opens the app and sees a real, explained trend for one designer.
 - **Deliverables:**

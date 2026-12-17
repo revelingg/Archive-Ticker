@@ -5,12 +5,11 @@ import { usePathname } from "next/navigation";
 
 // Primary nav (FRONTEND_DESIGN_SYSTEM.md §4). Unbuilt sections stay visible but inert until their milestone.
 const NAV: { label: string; href?: string; milestone?: string }[] = [
-  { label: "Briefing", href: "/" },
+  { label: "Board", href: "/" },
   { label: "Index", href: "/index" },
   { label: "Catalog", href: "/catalog" },
   { label: "Discoveries", milestone: "M6" },
   { label: "Watchlists", milestone: "M7" },
-  { label: "Sources", href: "/sources" },
 ];
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));

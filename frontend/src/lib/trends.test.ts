@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  byFamily,
-  dossierHref,
   indexHref,
   indexRetryHref,
   nextSort,
-  pointStatus,
   readIndexParams,
-  splitSeries,
   toChartRows,
   trendsQuery,
   type Series,
@@ -84,51 +80,8 @@ describe("toChartRows", () => {
   });
 });
 
-it("orders families search, social, video, then others", () => {
-  const fams = byFamily([series("video_attention", []), series("zeta", []), series("search_interest", [])]).map(
-    ([f]) => f,
-  );
-  expect(fams).toEqual(["search_interest", "video_attention", "zeta"]);
-});
 
-it("charts only series with two or more measured points", () => {
-  const two = series("search_interest", [["2026-01-01", 1], ["2026-01-08", 2]]);
-  const one = series("social_discussion", [["2026-01-01", 9]]);
-  const nulls = series("social_discussion", [["2026-01-01", null], ["2026-01-08", 3]]);
-  const { charted, snapshots } = splitSeries([two, one, nulls]);
-  expect(charted).toEqual([two]);
-  expect(snapshots).toEqual([one, nulls]);
-});
 
-describe("pointStatus", () => {
-  const now = new Date("2026-12-16T23:00:00Z");
-  const point = (quality_status: string, collected_at: string, value: number | null = 0) => ({
-    measured_at: collected_at,
-    value,
-    quality_status,
-    value_nature: "raw",
-    collected_at,
-  });
-  it("flags a measured zero as stale when collected beyond the source cadence", () => {
-    expect(pointStatus(point("measured", "2026-12-15T08:00:00Z"), 24, now)).toEqual({
-      quality: "measured",
-      partial: false,
-      stale: true,
-      age: "39h",
-    });
-  });
-  it("flags partial quality on a fresh point", () => {
-    const s = pointStatus(point("partial", "2026-12-16T20:00:00Z", 52), 24, now);
-    expect(s.partial).toBe(true);
-    expect(s.stale).toBe(false);
-  });
-  it("reports staleness as unknown when cadences failed to load", () => {
-    expect(pointStatus(point("measured", "2026-12-15T08:00:00Z"), undefined, now, false).stale).toBeNull();
-  });
-  it("does not guess staleness without a cadence", () => {
-    expect(pointStatus(point("measured", "2026-01-01T00:00:00Z"), null, now).stale).toBe(false);
-  });
-});
 
 it("keeps each point's quality for the chart tooltip", () => {
   const s = series("search_interest", [["2026-01-01", 5], ["2026-01-08", 0]]);
@@ -141,8 +94,5 @@ describe("retry links keep the failed view", () => {
   it("index retry keeps filters, sort and cursor", () => {
     const p = readIndexParams({ sort: "-confidence", label: "rising", cursor: "c2" });
     expect(indexRetryHref(p)).toBe("/index?sort=-confidence&label=rising&cursor=c2");
-  });
-  it("dossier retry keeps the period", () => {
-    expect(dossierHref("abc", "30d")).toBe("/index/abc?period=30d");
   });
 });

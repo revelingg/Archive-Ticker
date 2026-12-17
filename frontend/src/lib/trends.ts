@@ -1,5 +1,5 @@
 import type { components } from "./api/schema";
-import { age, humanize } from "./format";
+import { humanize } from "./format";
 
 export type TrendRow = components["schemas"]["TrendRow"];
 export type ScoreSet = components["schemas"]["ScoreSet"];
@@ -7,7 +7,6 @@ export type Series = components["schemas"]["Series"];
 export type EvidenceItem = components["schemas"]["EvidenceItem"];
 export type SourceStatus = components["schemas"]["SourceStatus"];
 export type Freshness = components["schemas"]["Freshness"];
-export type ObservationPoint = components["schemas"]["ObservationPoint"];
 
 export const SORT_KEYS = ["velocity", "acceleration", "popularity", "confidence", "change_7d", "calculated_at"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
@@ -77,9 +76,6 @@ export function indexHref(p: IndexParams, change: Partial<IndexParams>): string 
 /** Retry keeps the failed view: same filters, sort and page. */
 export const indexRetryHref = (p: IndexParams) => indexHref(p, { cursor: p.cursor });
 
-/** Dossier URL for an entity and chart period (also its retry target). */
-export const dossierHref = (entityId: string, period: string) => `/index/${entityId}?period=${period}`;
-
 /** Clicking a column header sorts descending first, then toggles. */
 export function nextSort(current: Sort, key: SortKey): Sort {
   return current === `-${key}` ? key : `-${key}`;
@@ -127,51 +123,4 @@ function median(xs: number[]): number {
   if (!xs.length) return 0;
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.floor(s.length / 2)];
-}
-
-/** Group series by signal family, in a stable display order. */
-export function byFamily(series: Series[]): [string, Series[]][] {
-  const groups = new Map<string, Series[]>();
-  for (const s of series) groups.set(s.signal_family, [...(groups.get(s.signal_family) ?? []), s]);
-  const order = (f: string) => {
-    const i = (SIGNALS as readonly string[]).indexOf(f);
-    return i === -1 ? SIGNALS.length : i;
-  };
-  return [...groups.entries()].sort((a, b) => order(a[0]) - order(b[0]) || a[0].localeCompare(b[0]));
-}
-
-/** Series with two or more measured points get a chart; the rest are shown as their latest value. */
-export function splitSeries(series: Series[]): { charted: Series[]; snapshots: Series[] } {
-  const measured = (s: Series) => s.points.filter((p) => p.value !== null).length;
-  return { charted: series.filter((s) => measured(s) >= 2), snapshots: series.filter((s) => measured(s) < 2) };
-}
-
-/** The latest point of a series (by measured time), or null when it has none. */
-export function latestPoint(s: Series) {
-  return [...s.points].sort((a, b) => Date.parse(b.measured_at) - Date.parse(a.measured_at))[0] ?? null;
-}
-
-/** `stale` is null when freshness is unknown because source cadences could not be loaded. */
-export type PointStatus = { quality: string; partial: boolean; stale: boolean | null; age: string };
-
-/** Expected cadence (hours) per source id; null when the sources read failed, so staleness is unknown. */
-export type Cadence = Record<string, number | null> | null;
-
-/**
- * Quality and staleness of one observation (FRONTEND_DESIGN_SYSTEM.md §7): anything not `measured` is
- * flagged, and a point collected longer ago than its source's expected cadence is stale, whatever its value.
- */
-export function pointStatus(
-  p: ObservationPoint,
-  cadenceHours: number | null | undefined,
-  now: Date = new Date(),
-  cadenceKnown = true,
-): PointStatus {
-  const hours = (now.getTime() - Date.parse(p.collected_at)) / 3_600_000;
-  return {
-    quality: p.quality_status,
-    partial: p.quality_status !== "measured",
-    stale: !cadenceKnown ? null : typeof cadenceHours === "number" && hours > cadenceHours,
-    age: age(p.collected_at, now),
-  };
 }

@@ -1,6 +1,6 @@
 # Frontend design system
 
-> **Status:** v1, approved by the owner (D-008); the visual polish can change later · Last reviewed: 2026-12-16 (FE-004).
+> **Status:** v1, approved by the owner (D-008); the visual polish can change later · Last reviewed: 2026-12-16 (FE-005).
 > Owner: Claude. It implements [SPECIFICATION.md](SPECIFICATION.md)
 > §10, §10.5, and §24.2, and [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md). The
 > data each component needs feeds [API_CONTRACTS.md](API_CONTRACTS.md) in Phase 0D.
@@ -108,63 +108,55 @@ under the SIL Open Font License. Two families and three weights keep the payload
 ```
 Masthead:  ARCHIVE TICKER · folio (date · data as of <last successful collection>)
 Ticker band (real movers only)
-Primary nav:  BRIEFING   INDEX   CATALOG   DISCOVERIES   WATCHLISTS   SOURCES
+Primary nav:  BOARD   INDEX   CATALOG   DISCOVERIES   WATCHLISTS
 ```
+
+The app answers two questions: **what is trending now, and why** (D-016). Provider names,
+API names, raw metric names and source health are never shown to users; they stay in the
+API, the database and these docs.
 
 | Route | Page | Register | HLD/API data |
 |---|---|---|---|
-| `/` | **Briefing:** the overview | Editorial + terminal | Trends (top accelerating / confident), discoveries count, alerts, source freshness |
-| `/index` | **Index:** all trends | Terminal | `GET /trends` (ranked, filtered, paginated) |
-| `/index/[entityId]` | **Dossier:** trend detail | Editorial + terminal | `GET /trends/{entity_id}`, `GET /entities/{id}/observations` |
+| `/` | **Board:** biggest movers, the "what's moving now" groups when non-empty, and every tracked item ranked | Editorial + terminal | `GET /trends`, `GET /reports/moving-now` |
+| `/index` | **Index:** the board with filters (type, trend, confidence) and sortable momentum and confidence | Terminal | `GET /trends` (ranked, filtered, paginated) |
+| `/index/[entityId]` | **Detail:** reached by clicking a name. The 2-week change, trend, momentum and confidence; a plain-language "Why it's trending" summary; search history; related | Editorial + terminal | `GET /trends/{entity_id}`, `GET /entities/{id}/observations` (full history), `GET /trends/{entity_id}/evidence` (hashtag themes only) |
 | `/catalog` | **Catalog:** monitored entities, filterable by type. **Add entity** (W6) opens a form for name, type, aliases, and seed keywords | Terminal | `GET /entities`, `POST /entities` (with its initial keywords), `POST /entities/{id}/keywords` |
 | `/catalog/[id]` | **Profile:** an entity or designer page. **Watch** (W3) adds it to a watchlist; **Pause monitoring** sets `monitoring = false` | Editorial | `GET /entities/{id}`, `PATCH /entities/{id}`, its trends, keywords, relations, candidates. The watch endpoint is agreed in Phase 0D |
 | `/discoveries` | **Research inbox** (W4) | Terminal | `GET /discoveries`, `PATCH /discoveries/{id}` (approve and reject). **Edit, merge, and link to an existing entity need contracts agreed in Phase 0D**, because the HLD's PATCH covers only approve and reject |
 | `/watchlists`, `/watchlists/[id]` | **Watchlists** | Terminal | Watchlists, items, and alerts (API in Phase 0D) |
-| `/sources` | **Sources:** data health | Terminal | `GET /sources` |
 
 The local MVP has no login and no settings beyond a minimal preferences page (D-007).
 
 ## 5. Wireframes (low fidelity)
 
-**Briefing (`/`)**
+**Board (`/`)**
 ```
-ARCHIVE TICKER                                  MON 14 DEC 2026 · DATA AS OF 06:00 UTC
-───────────────────────────────────────────────────────────────────────────────────────
-UNDERCOVER SCAB DENIM ▲12.4 │ KAPITAL BORO ▲8.1 │ HELMUT LANG BONDAGE ▼3.0 │ …
-───────────────────────────────────────────────────────────────────────────────────────
-BRIEFING  INDEX  CATALOG  DISCOVERIES  WATCHLISTS  SOURCES
+ARCHIVE TICKER                                        LOCAL MVP · DATA AS OF 15 DEC, 09:24 UTC
+DIOR JEANS ▲17.4%  │ …                                  (ticker: green up, red down)
+BOARD  INDEX  CATALOG  DISCOVERIES  WATCHLISTS
 ═══════════════════════════════════════════════════════════════════════════════════════
-LEAD — ACCELERATING                     │ MOST ACCELERATED        VEL   CONF  7D
-Undercover                              │ 01 Undercover Scab      82    High  ▲12.4
-Scab Denim                              │ 02 Kapital Boro         74    Med   ▲8.1
-(display serif, 64)                     │ 03 …
-Search ▲ · Discussion ▲ · Listings —    │───────────────────────────────────────
-2-line evidence-based summary.          │ HIGHEST CONFIDENCE · EMERGING
-[ Read dossier → ]                      │ …
-───────────────────────────────────────────────────────────────────────────────────────
-NEW DISCOVERIES (4)   │ WATCHLIST ALERTS (2)   │ SOURCES  RSS ● 2h  ·  Trends ◐ stale 30h
+What's trending (display serif)
+BIGGEST MOVERS   [ Dior Jeans  ▲17.4%  Holding steady ]  [ … ]  [ … ]
+ALL TRACKED (n)                                                     Filter and sort →
+ #  NAME (link)        TREND            2-WEEK CHANGE  MOMENTUM   CONFIDENCE    UPDATED
+ 1  Dior Jeans · Dior  Holding steady   ▲17.4%         54 ▬▬▬     Early signal  ◐ Data 39h old
+ 2  Saint Laurent      Not enough data  —              —          —             —
 ```
 
-**Index (`/index`)**: a filter bar (period, type, designer, signal, label, confidence)
-over a dense sortable table. The columns follow specification §10.1: entity ·
-designer · category · popularity · velocity · acceleration · confidence · label ·
-7d · 30d · sources · updated. The numbers are set in mono.
+**Index (`/index`)**: the same board, with a filter bar (type, trend, confidence) and
+sortable Momentum and Confidence headers. Filters and sort live in the URL.
 
-**Dossier (`/index/[id]`)**
+**Detail (`/index/[id]`)**
 ```
-INDEX / DOSSIER                                                       [ Watch ]
-Undercover Scab Denim                     POP 61  VEL 82  ACC +6  CONF HIGH  RISING
-(display serif 48) · Undercover · Denim · Collection                 v1.0 · 06:00 UTC
+BOARD / DETAIL
+Dior Jeans (display serif) · Garment · Dior
+2-WEEK CHANGE ▲17.4%   TREND Holding steady   MOMENTUM 54 ▬▬   CONFIDENCE Early signal   ◐ Data 39h old
 ───────────────────────────────────────────────────────────────────────────────────────
-SUMMARY  (evidence-linked, 2–3 sentences)          │ METHOD · missing: resale (no source)
-───────────────────────────────────────────────────────────────────────────────────────
-SIGNALS — grouped by family: one small chart per series with ≥2 points, gaps shown;
-          single observations listed as latest values (no line from one point)
- Search interest   ▁▂▃▅▆█  (relative index · Trends CSV)
- Discussion        ▁▁▂▄▅▇  (posts/day · RSS)
-───────────────────────────────────────────────────────────────────────────────────────
-EVIDENCE                                       │ RELATED
- 14 DEC  Source · title · excerpt → link       │ Jun Takahashi (person) · Scab (collection)
+WHY IT'S TRENDING   plain-language paragraphs built only from collected data: the search
+                    change, the seasonal context, the latest scan's post and video counts,
+                    recurring hashtags, what isn't counted yet, and how much to trust it
+SEARCH HISTORY      Google Trends index, area chart, range 1M · 3M · 1Y · All, gaps break the line
+RELATED             Dior (Designer)
 ```
 
 **Profile (`/catalog/[id]`)** has an editorial header (name, type, aliases, relations),
@@ -178,26 +170,23 @@ Reject**, all reachable by keyboard. Edit, Merge, and Link need contracts from P
 (see §4).
 
 **Watchlists** are lists of watched items, showing the latest change and the alerts
-feed. **Sources** is a table of providers: approval status, health, last success, and
-the last error.
+feed.
 
 ## 6. Component inventory
 
 | Component | States | Data it needs |
 |---|---|---|
 | Masthead + folio | normal, data-stale | `last_successful_collection_at` |
-| Ticker band | populated, empty (hidden), reduced-motion (static) | top-N movers: name, velocity delta, label |
+| Ticker band | populated, empty (hidden), reduced-motion (static) | scored items with a 2-week change, coloured up/down |
 | Nav | active, focus | n/a |
-| Score cluster (POP/VEL/ACC/CONF/label) | value, insufficient (`—` + reason), stale | ScoreSet (API §4) |
-| Trend table | loading (skeleton rows), empty (no data yet / no match), error, populated, stale rows | TrendRow: scores, `change_7d` and `change_30d`, `contributing_sources`, freshness |
-| Filter bar | default, active filters, invalid | facets: types, designers, signals, labels |
-| Signal chart (one per series, grouped by family; series with one point show as a latest-value row, since mixed scales on one axis mislead) | loading, populated, gaps, single observation, no-source, no-history, error | series: `measured_at`, value, unit, family, source, value_nature, quality_status |
-| Evidence item | normal, excerpt-withheld (policy), link-unavailable | source, title, permitted excerpt, `published_at`, `collected_at`, URL, match confidence |
-| Method note | complete, missing components | components included and missing, weights, version |
+| Detail header (change · trend · momentum · confidence) | value, insufficient (`—` + reason), stale | ScoreSet (API §4), in plain words: labels and confidence bands are worded ("Holding steady", "Early signal") |
+| Board | loading (skeleton rows), empty (no data yet / no match), error, populated, stale rows | TrendRow: entity, scores, freshness. No provider columns |
+| Filter bar | default, active filters, invalid | facets: types, trend labels, confidence |
+| Search chart | populated, gaps, no-history, error; range 1M/3M/1Y/All | the search series with the most recent real values (Google rescales each request) |
+| "Why it's trending" summary | scored, not enough data, nothing collected | the current ScoreSet, observations and post texts (hashtags only). Never invents a direction |
 | Discovery row + panel | pending, needs_review, approved, rejected, merged; action in progress / failed | `GET /discoveries/{id}`. Actions via `PATCH` `action` (API §5) |
 | Add-entity form (W6) | empty, validating, duplicate or alias match found, saved, error | name, type, aliases, seed keywords; a duplicate check against aliases |
-| Source status | healthy, delayed, rate-limited, auth-required, failed, disabled, pending approval | approval_status, enabled, derived health, last run |
-| Empty state | no data yet · no match · provider not configured · source failed | reason code |
+| Empty state | no data yet · no match | reason code. Provider failures surface as "not enough data" or stale data, never as provider names |
 | Freshness tag | fresh, stale (word + marker) | timestamp, expected cadence |
 | FIXTURE DATA stamp | always visible on fixture-backed views | `__fixture` flag |
 
@@ -208,7 +197,6 @@ the last error.
 | A trend's "updated" time | ScoreSet `calculated_at`, chosen by the score selection rules (API §4) |
 | 7-day and 30-day change | `change_7d` and `change_30d`, server-derived from comparable scores (API §4) |
 | Confidence High, Med, or Low | `confidence_band` (thresholds are set in Phase 4) |
-| The "sources" column | TrendRow `contributing_sources` (providers). `contributing_signals` gives the families |
 | Discovery evidence | `GET /discoveries/{id}` `evidence`: every visible linked record |
 | Reject reason or review note | `review_note` |
 | Seed / manual / discovered label | EntitySummary `origin` |

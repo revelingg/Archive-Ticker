@@ -386,3 +386,24 @@ supersedes the old one rather than editing it.
 - **Still owner decisions:** the news provider, the embedding model (P4 and O5), and
   any publication of vault content.
 
+
+## D-016: The user-facing app is a stock-style board: what's trending and why; provenance stays internal (2026-12-16)
+
+- **Decided by:** the user, after the M5 walkthrough:
+  - "it should show ALL the top ranking stocks (designer/seeds) that are currently trending";
+  - "it shouldn't be showing the user sources ... all that source info being shown to the user should be removed asap";
+  - "the user only needs to see/know two things: what is trending rn and why";
+  - "the social / evidence / video attention all that can be really removed and instead replaced with a summary section that just explains the reasoning for the trend";
+  - "the user should just be able to click on the dior jean title";
+  - "give the user the option to filter the graph to show the google trend scale";
+  - "no color showing when something is up or down".
+- **Decisions:**
+  1. **Two questions.** The app answers *what is trending now* and *why*. The Briefing is a ranked board of every scored seed, like a market overview; the Index is the same board with filters.
+  2. **Provenance is internal.** Provider names, API and actor names, raw metric names, ingestion runs and source health are not shown in the UI. They stay in the API, the database and the docs, where scoring and audits use them. The `/sources` page is removed from the app. This supersedes the "sources always visible" convention of FRONTEND_DESIGN_SYSTEM.md §2, §6 and specification §10.5 *for end users*: provenance is still recorded and still drives confidence and staleness.
+  3. **A plain-language summary replaces the signal tables.** The detail page has one summary that explains the movement in words, with no internal codes. The search-history graph uses the Google Trends 0–100 scale with a range filter. There are no 7/30/90-day cycle tabs and no evidence or per-signal tables.
+  4. **Colour.** Rises are green and falls are red, on arrows and numbers. The sign and arrow stay, so colour is never the only cue.
+  5. **Titles are links.** There are no separate "Read dossier" buttons.
+  6. **Visual redesign later.** A full visual redesign will follow from examples the user provides. Until then, changes are structural and textual.
+- **Follow-ups:**
+  - **LLM-assisted search expansion.** It will plan searches from the seeds plus the knowledge base. This is M6 and needs the AI provider and key decision (O5).
+  - **Scoring fix.** Weekly-only search history should support a comparison instead of returning `insufficient_data`.

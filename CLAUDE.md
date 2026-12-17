@@ -63,7 +63,8 @@ Decide, and record the rationale; the helper logs it to
   dashboard (specification §10.5).
 - **Every data view has loading, empty, error, and stale states.**
 - Zero, unknown, unavailable, and insufficient are shown differently.
-- Units, time windows, sources, and freshness are always visible.
+- Units, time windows, and freshness are always visible. **Provider and API names and source health are
+  never shown to end users** (D-016); the app answers what is trending and why, in plain language.
 - **Fixture data is visibly labelled** and never shown as live.
 - Accessibility: keyboard navigation and reduced motion are respected. Color is never
   the only signal.

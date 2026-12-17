@@ -3,11 +3,11 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { api } from "@/lib/api/client";
 import { read } from "@/lib/api/reads";
-import { humanize } from "@/lib/format";
 import { ENTITY_TYPES, typeLabel } from "@/lib/taxonomy";
-import { BANDS, LABELS, SIGNALS, indexHref, indexRetryHref, isFiltered, readIndexParams, trendsQuery, type IndexParams } from "@/lib/trends";
+import { BANDS, LABELS, indexHref, indexRetryHref, isFiltered, readIndexParams, trendsQuery, type IndexParams } from "@/lib/trends";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/States";
-import { TrendTable } from "@/components/TrendTable";
+import { Board } from "@/components/Board";
+import { confidenceWord, labelWord } from "@/lib/words";
 
 type Search = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -18,8 +18,8 @@ export default function IndexPage({ searchParams }: { searchParams: Search }) {
         <p className="label text-ink-muted">Index</p>
         <h1 className="font-display text-5xl leading-none">All trends</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-          Momentum compares the last 14 days with the 14 before. Scores are 0–100; a dash means the score could not be
-          calculated, and the reason shows on hover or focus.
+          Every tracked designer and item. Change compares searches over the last two weeks with the two weeks before;
+          momentum runs from 0 to 100.
         </p>
       </header>
       <Suspense fallback={<LoadingRows />}>
@@ -47,7 +47,7 @@ async function IndexResults({ searchParams }: { searchParams: Search }) {
         />
       ) : (
         <>
-          <TrendTable rows={res.data.items} params={p} caption="Trends, ranked; column headers sort the table" />
+          <Board rows={res.data.items} params={p} caption="Trends, ranked; Momentum and Confidence headers sort the table" />
           {res.data.page.next_cursor ? (
             <Link href={indexHref(p, { cursor: res.data.page.next_cursor })} className="label underline">
               Next page →
@@ -77,9 +77,8 @@ function FilterBar({ p }: { p: IndexParams }) {
     <form method="get" action="/index" className="flex flex-wrap items-end gap-4" aria-label="Filter trends">
       {p.sort !== "-velocity" ? <input type="hidden" name="sort" value={p.sort} /> : null}
       {select("type", "Type", p.type, ENTITY_TYPES.map((t) => [t, typeLabel(t)]))}
-      {select("signal", "Signal", p.signal, SIGNALS.map((s) => [s, humanize(s)]))}
-      {select("label", "Label", p.label, LABELS.map((l) => [l, humanize(l)]))}
-      {select("band", "Confidence", p.band, BANDS.map((b) => [b, humanize(b)]))}
+      {select("label", "Trend", p.label, LABELS.map((l) => [l, labelWord(l)]))}
+      {select("band", "Confidence", p.band, BANDS.map((b) => [b, confidenceWord(b)]))}
       <button type="submit" className="label border border-ink px-4 py-2 active:scale-[0.98]">
         Filter
       </button>
