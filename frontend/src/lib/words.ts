@@ -45,16 +45,18 @@ function latest(series: Series[], suffix: string): number | null {
   return p?.value ?? null;
 }
 
-// Tags that name platforms, providers, APIs or metrics, or are generic reach tags: never shown (D-016).
-const BLOCKED_TAG =
-  /^#(apify|google|googletrends|trends|api|instagram|insta|ig|tiktok|tiktokshop|reels?|fyp|foryou|foryoupage|viral|explore|trending)$|_(count|sum|total|index)$|^#(instagram|tiktok|google|apify)_/;
+// Tags that name platforms, providers, APIs or metrics anywhere in the tag (#ApifyAPI, #GoogleTrendsAPI,
+// #Instagram_Posts_Count), plus generic reach tags: never shown (D-016).
+const PROVIDER_IN_TAG = /apify|google|tiktok|instagram|api$|^#api|_(count|sum|total|index)$/;
+const REACH_TAG = /^#(trends|insta|ig|reels?|fyp|foryou|foryoupage|viral|explore|trending)$/;
+const BLOCKED = (tag: string) => PROVIDER_IN_TAG.test(tag) || REACH_TAG.test(tag);
 
 /** The most common fashion hashtags across recent posts, most frequent first; provenance tags excluded. */
 export function topHashtags(texts: (string | null)[], limit = 5): string[] {
   const counts = new Map<string, number>();
   for (const t of texts) {
     const seen = new Set((t ?? "").toLowerCase().match(/#[\p{L}\p{N}_]{3,}/gu) ?? []);
-    for (const tag of seen) if (!BLOCKED_TAG.test(tag)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    for (const tag of seen) if (!BLOCKED(tag)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   }
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -128,6 +130,10 @@ export function buildSummary({ name, scores, series, postTexts }: SummaryInput):
   if (scores.confidence_band === "low") out.push("Treat this as an early signal: there isn't much data behind it yet.");
   return out;
 }
+
+/** How many real (non-null) search readings exist across all search series. */
+export const searchReadings = (series: Series[]) =>
+  series.filter((s) => s.signal_family === "search_interest").flatMap((s) => s.points).filter((p) => p.value !== null).length;
 
 /** Board order: scored rows first, by momentum; rows without a score last. */
 export function rankBoard(rows: TrendRow[]): TrendRow[] {

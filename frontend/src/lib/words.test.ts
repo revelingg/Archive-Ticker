@@ -105,7 +105,11 @@ it("filters chart rows to a range ending at the latest point", () => {
 });
 
 it("drops platform, provider, API and metric tags, in any case, and keeps fashion tags", () => {
-  const tags = topHashtags(["#GoogleTrends #TikTok #hedislimane #FYP", "#Instagram_Posts_Count #HEDISLIMANE #ss06 #Apify", "#reels #ss06"]);
+  const tags = topHashtags([
+    "#GoogleTrends #TikTok #hedislimane #FYP #ApifyAPI",
+    "#Instagram_Posts_Count #HEDISLIMANE #ss06 #Apify #GoogleTrendsAPI #TikTokShop",
+    "#reels #ss06 #APIdata",
+  ]);
   expect(tags).toEqual(["#hedislimane", "#ss06"]);
 });
 

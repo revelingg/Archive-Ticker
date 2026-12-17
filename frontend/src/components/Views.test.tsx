@@ -93,4 +93,25 @@ describe("DetailView", () => {
     expect(within(why).getByRole("alert").textContent).toContain("post themes are missing");
     expect(within(why).getByRole("link", { name: "Retry" }).getAttribute("href")).toBe("/index/x");
   });
+
+  it("with one search reading, the summary gives its date and the chart area says one reading, not 'no history'", () => {
+    const one: components["schemas"]["Series"] = {
+      source: { id: "s", name: "internal" },
+      metric_name: "trends_interest_index",
+      signal_family: "search_interest",
+      unit: "index",
+      geography: null,
+      language: null,
+      methodology_version: "v0",
+      window_seconds: null,
+      points: [
+        { measured_at: "2026-11-01T00:00:00Z", value: 40, quality_status: "measured", value_nature: "normalized", collected_at: "2026-11-01T00:00:00Z" },
+      ],
+    };
+    render(<DetailView trend={trend} obs={{ ok: true, data: { series: [one] } }} posts={okPosts} retryHref="/index/x" />);
+    expect(screen.getByText(/Search history goes back to November 2026/)).toBeTruthy();
+    const history = screen.getByRole("region", { name: "Search history" });
+    expect(within(history).getByText(/Only one search reading so far/)).toBeTruthy();
+    expect(within(history).queryByText(/No search history collected/)).toBeNull();
+  });
 });

@@ -4,7 +4,7 @@ import { humanize } from "@/lib/format";
 import type { Read } from "@/lib/pages";
 import { typeLabel } from "@/lib/taxonomy";
 import { toChartRows } from "@/lib/trends";
-import { buildSummary, confidenceWord, labelTone, pickSearchSeries } from "@/lib/words";
+import { buildSummary, confidenceWord, labelTone, pickSearchSeries, searchReadings } from "@/lib/words";
 import { SearchChart } from "./SearchChart";
 import { ErrorState } from "./States";
 import { Change, DataAge, Momentum, Status } from "./TrendBits";
@@ -95,7 +95,11 @@ export function DetailView({ trend: t, obs, posts, retryHref }: Props) {
         ) : chart && chart.rows.length > 1 ? (
           <SearchChart rows={chart.rows} dataKey={chart.lines[0].key} rising={tone === "flat" ? null : tone === "up"} />
         ) : (
-          <p className="text-sm text-ink-muted">No search history collected yet.</p>
+          <p className="text-sm text-ink-muted">
+            {searchReadings(series ?? []) === 1
+              ? "Only one search reading so far: the chart needs at least two."
+              : "No search history collected yet."}
+          </p>
         )}
       </section>
 

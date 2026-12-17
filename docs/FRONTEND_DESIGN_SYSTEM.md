@@ -215,7 +215,7 @@ feed.
 | Measured zero | value 0 with a measured `quality_status` | `0`, like any number |
 | Unknown, unavailable, or insufficient | NULL plus `quality_status` (or a NULL score with `insufficient_data`) | `—`, with the reason on hover or focus and in screen-reader text ("Insufficient data"). **Never 0.** |
 | Stale | timestamp older than the source's expected cadence | The value, plus "◐ Data 30h old" in `--state-stale` (word, marker and age). Fresh data reads "Updated 2h ago" |
-| No history yet | no observations for that series | Chart area shows "No observations collected yet", and no axis is drawn |
+| No history yet | no real (non-null) readings, or only one | Chart area says "No search history collected yet." or "Only one search reading so far: the chart needs at least two." No axis is drawn. The summary may still date a single reading |
 | Provider not configured or failed | source status | Never shown as a provider status (D-016). Affected items read "Not enough data yet" or show their stale data age |
 | Load failed | API error | An inline error with a retry back to the same view (filters, sort, page). Each read fails on its own: a failed report, observations or posts read keeps the rest of the page, and the summary makes no claim about data it could not load. A board read that fails on any page fails as a whole rather than ranking a partial list |
 | Fixture | `__fixture` | The FIXTURE DATA stamp, whatever the value |

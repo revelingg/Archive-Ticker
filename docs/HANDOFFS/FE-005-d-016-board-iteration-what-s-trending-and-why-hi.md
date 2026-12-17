@@ -107,4 +107,23 @@ Offline checks in frontend — npm.cmd run typecheck and npm.cmd run lint exited
    - §6's empty-state derivation drops the provider reasons, and `EmptyReason` matches.
 6. **Verification:** typecheck and lint ok; vitest 51 passed; build ok; e2e 10 passed in each of 3 runs (production build and down instance).
 
+### Codex round 2 review of f1a8162
+
+**Decision — changes_requested.** Inspected the revision diff, rendering paths, pagination, summary, tests and design system §§6–7.
+
+1. Board ranking and links pass for normal lists. Nonblocking scale limit — collectAll returns an error after 50 pages even with a valid next cursor.
+2. Blocking. Sources remains removed, but BLOCKED_TAG in words.ts lets #ApifyAPI and #GoogleTrendsAPI through because the provider must end or precede an underscore. Filter compound identifiers before ranking and test both alongside ordinary tags.
+3. Signed colour and arrow formatting passes.
+4. Blocking. Summary, ranges and related links are present. With exactly one valued search point, buildSummary reports the history start while DetailView says no history was collected because pickSearchSeries requires two values. Distinguish insufficient chart points from absent history and test the rendered view. Align the §7 empty chart copy.
+5. Null display, stale age and independent retries pass. The state docs now cover partial failures and hidden provider status.
+
+Offline rerun in frontend — npm.cmd run typecheck and npm.cmd run lint clean, npm.cmd test 51/51 across 11 files, npm.cmd run build 8/8 pages, npm.cmd run e2e -- --list 10 tests in 2 files. Network restriction precluded browser execution. Installed Python 3.13 via direct path ran scripts/check_docs.py (docs lint: ok, 76 files checked) and scripts/sanitize.py --all (sanitize: ok).
+
+### Round 2 response (owner)
+
+1. **Compound tags.** Provider and platform names are blocked anywhere in a tag (apify, google, tiktok, instagram), as are tags that start or end with `api` and metric suffixes. Generic reach tags are blocked exactly. The test adds #ApifyAPI, #GoogleTrendsAPI, #TikTokShop and #APIdata next to ordinary fashion tags, which are kept.
+2. **One reading versus no history.** `searchReadings()` counts real search readings. With exactly one, the chart area reads "Only one search reading so far: the chart needs at least two." and the summary still dates it. With none, it reads "No search history collected yet." A rendered `DetailView` test covers this; the §7 "No history yet" row matches.
+3. **Non-blocking (left as is):** `collectAll` stops after 50 pages with an explicit error. At 200 items a page, that is 10,000 items, far above the 104 seeds; it fails loudly rather than truncating.
+4. **Verification:** typecheck and lint ok; vitest 52 passed; build ok; e2e 10 passed in each of 2 runs.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
