@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScoreSet, Series, TrendRow } from "./trends";
-import { buildSummary, confidenceWord, inRange, isDisplayScale, labelWord, onDisplayScale, pickSearchSeries, rankBoard, searchAxis, topHashtags } from "./words";
+import { pickForRange, RANGES, buildSummary, confidenceWord, inRange, isDisplayScale, labelWord, onDisplayScale, pickSearchSeries, rankBoard, searchAxis, topHashtags } from "./words";
 
 const scores = (over: Partial<ScoreSet> = {}): ScoreSet => ({
   change_14d: 17.39,
@@ -175,4 +175,27 @@ it("pins display-scale charts to 0–100 and gives raw sums above 100 an honest 
   const displayAxis = searchAxis(true);
   expect(displayAxis).toMatchObject({ domain: [0, 100], allowDataOverflow: true });
   expect(displayAxis.caption).toContain("0–100");
+});
+
+describe("pickForRange: each range button shows the series that covers it", () => {
+  const day = 86_400_000;
+  const end = Date.parse("2026-12-15");
+  const daily = { rows: [], dataKey: "d", display: true, start: end - 30 * day, end }; // one month, daily
+  const weekly = { rows: [], dataKey: "w", display: true, start: end - 5 * 365 * day, end: end - 2 * day }; // five years
+  const opts = [daily, weekly];
+  const days = (k: string) => RANGES.find((r) => r.key === k)!.days;
+  it("uses the recent daily series for 2W and 1M", () => {
+    expect(RANGES.map((r) => r.label)).toEqual(["2W", "1M", "3M", "1Y", "All"]);
+    expect(pickForRange(opts, days("2w"))).toBe(daily);
+    expect(pickForRange(opts, days("1m"))).toBe(daily);
+  });
+  it("switches to the long weekly history for 3M, 1Y and All", () => {
+    expect(pickForRange(opts, days("3m"))).toBe(weekly);
+    expect(pickForRange(opts, days("1y"))).toBe(weekly);
+    expect(pickForRange(opts, days("all"))).toBe(weekly);
+  });
+  it("falls back to the longest series when nothing spans the range, and handles none", () => {
+    expect(pickForRange([daily], days("1y"))).toBe(daily);
+    expect(pickForRange([], 14)).toBeNull();
+  });
 });

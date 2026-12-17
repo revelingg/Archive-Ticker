@@ -4,6 +4,8 @@ import { expect, test } from "@playwright/test";
 
 test("board shows every tracked item ranked, with names linking to the detail page", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByText("Local MVP")).toHaveCount(0);
+  await expect(page.getByText(/Data as of/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "What's trending" })).toBeVisible();
   const board = page.getByRole("table", { name: /Every tracked item/ });
   await expect(board.getByRole("rowheader").first()).toBeVisible();
@@ -36,8 +38,15 @@ test("detail page explains the trend and charts search history with range button
   const ranges = page.getByRole("group", { name: "Chart range" });
   if (await ranges.count()) {
     await expect(ranges.getByRole("button", { name: "3M" })).toHaveAttribute("aria-pressed", "true");
-    await ranges.getByRole("button", { name: "1Y" }).click();
-    await expect(ranges.getByRole("button", { name: "1Y" })).toHaveAttribute("aria-pressed", "true");
+    for (const label of ["2W", "1M", "3M", "1Y", "All"]) await expect(ranges.getByRole("button", { name: label })).toBeVisible();
+    // The view really changes: a short range and the full history draw different point counts.
+    const chart = page.locator("[data-range]");
+    await ranges.getByRole("button", { name: "1M" }).click();
+    await expect(chart).toHaveAttribute("data-range", "1m");
+    const short = await chart.getAttribute("aria-label");
+    await ranges.getByRole("button", { name: "All" }).click();
+    await expect(chart).toHaveAttribute("data-range", "all");
+    expect(await chart.getAttribute("aria-label")).not.toBe(short);
   }
   await expect(page.getByRole("navigation", { name: "Chart period" })).toHaveCount(0);
 });

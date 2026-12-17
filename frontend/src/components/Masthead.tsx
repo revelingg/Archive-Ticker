@@ -15,7 +15,7 @@ export function Masthead() {
         <Link href="/" className="font-display text-3xl tracking-tight">
           Archive Ticker
         </Link>
-        <Suspense fallback={<span className="label text-ink-muted">Local MVP</span>}>
+        <Suspense fallback={<span className="label text-ink-muted">Loading…</span>}>
           <Folio />
         </Suspense>
       </div>
@@ -36,7 +36,7 @@ async function Folio() {
   const asOf = res.ok ? res.data.data_as_of : null;
   return (
     <span className="label text-ink-muted">
-      Local MVP · {asOf ? `Data as of ${dateTime(asOf)}` : res.ok ? "No data collected yet" : "Backend unreachable"}
+      {asOf ? `Data as of ${dateTime(asOf)}` : res.ok ? "No data collected yet" : "Backend unreachable"}
     </span>
   );
 }

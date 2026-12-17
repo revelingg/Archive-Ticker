@@ -3,29 +3,25 @@
 import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ChartRow } from "@/lib/trends";
-import { inRange, RANGES, searchAxis } from "@/lib/words";
+import { inRange, pickForRange, RANGES, searchAxis, type ChartOption } from "@/lib/words";
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" });
 
+export type SearchOption = ChartOption & { rows: ChartRow[] };
+
 /**
- * Google search interest on the Google Trends 0–100 scale, with stock-style range buttons.
- * Gaps (null points) break the line; nothing is interpolated.
+ * Google search interest with stock-style range buttons. Each range draws the series that covers it
+ * (a recent daily series for short ranges, the long weekly history for longer ones), so the view really
+ * changes when a button is pressed. Gaps (null points) break the line; nothing is interpolated.
  */
-export function SearchChart({
-  rows,
-  dataKey,
-  rising,
-  display,
-}: {
-  rows: ChartRow[];
-  dataKey: string;
-  rising: boolean | null;
-  display: boolean;
-}) {
-  const axis = searchAxis(display);
+export function SearchChart({ options, rising }: { options: SearchOption[]; rising: boolean | null }) {
   const [range, setRange] = useState<(typeof RANGES)[number]["key"]>("3m");
   const days = RANGES.find((r) => r.key === range)!.days;
-  const data = inRange(rows, days);
+  const chosen = pickForRange(options, days)!;
+  const { dataKey } = chosen;
+  const axis = searchAxis(chosen.display);
+  const display = chosen.display;
+  const data = inRange(chosen.rows, days);
   const color = rising === null ? "#121212" : rising ? "#12733a" : "#b42318";
   return (
     <figure className="space-y-3">
@@ -47,7 +43,8 @@ export function SearchChart({
           ))}
         </div>
       </div>
-      <div className="h-64" role="img" aria-label={`Search interest, ${data.length} points in the selected range`}>
+      <div className="h-64" role="img" aria-label={`Search interest, ${data.length} points in the selected range`}
+        data-range={range}>
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid stroke="#d8d4cc" vertical={false} />
@@ -79,6 +76,11 @@ export function SearchChart({
           </AreaChart>
         </ResponsiveContainer>
       </div>
+      {options.length > 1 ? (
+        <p className="text-xs text-ink-muted">
+          Google scales each period to its own peak, so compare the shape within a range, not the level across ranges.
+        </p>
+      ) : null}
     </figure>
   );
 }

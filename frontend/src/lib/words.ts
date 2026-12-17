@@ -178,6 +178,7 @@ export function pickSearchSeries(series: Series[]): Series | null {
 }
 
 export const RANGES = [
+  { key: "2w", label: "2W", days: 14 },
   { key: "1m", label: "1M", days: 31 },
   { key: "3m", label: "3M", days: 92 },
   { key: "1y", label: "1Y", days: 366 },
@@ -189,4 +190,21 @@ export function inRange<T extends { t: number }>(rows: T[], days: number): T[] {
   if (!rows.length || days === Infinity) return rows;
   const end = Math.max(...rows.map((r) => r.t));
   return rows.filter((r) => r.t >= end - days * 86_400_000);
+}
+
+/** One chartable search series: its rows, the row key, its scale and its time span. */
+export type ChartOption = { rows: { t: number }[]; dataKey: string; display: boolean; start: number; end: number };
+
+/**
+ * The series to draw for a range. Searches are rescaled per request, so series are never merged:
+ * each range uses the most recent series that spans it (within 10%), and otherwise the longest one.
+ * "All" always uses the longest history.
+ */
+export function pickForRange<T extends ChartOption>(options: T[], days: number): T | null {
+  if (!options.length) return null;
+  const span = (o: T) => o.end - o.start;
+  const longest = [...options].sort((a, b) => span(b) - span(a) || b.end - a.end)[0];
+  if (days === Infinity) return longest;
+  const covering = options.filter((o) => span(o) >= days * 86_400_000 * 0.9);
+  return covering.sort((a, b) => b.end - a.end || a.rows.length - b.rows.length)[0] ?? longest;
 }

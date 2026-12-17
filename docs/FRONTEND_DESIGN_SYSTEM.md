@@ -1,6 +1,6 @@
 # Frontend design system
 
-> **Status:** v1, approved by the owner (D-008); the visual polish can change later · Last reviewed: 2026-12-17 (FE-006).
+> **Status:** v1, approved by the owner (D-008); the visual polish can change later · Last reviewed: 2026-12-17 (FE-007).
 > Owner: Claude. It implements [SPECIFICATION.md](SPECIFICATION.md)
 > §10, §10.5, and §24.2, and [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md). The
 > data each component needs feeds [API_CONTRACTS.md](API_CONTRACTS.md) in Phase 0D.
@@ -131,7 +131,7 @@ The local MVP has no login and no settings beyond a minimal preferences page (D-
 
 **Board (`/`)**
 ```
-ARCHIVE TICKER                                        LOCAL MVP · DATA AS OF 15 DEC, 09:24 UTC
+ARCHIVE TICKER                                                    DATA AS OF 15 DEC, 09:24 UTC
 DIOR JEANS ▲+17.4%  │ …                                  (ticker: green up, red down)
 BOARD  INDEX  CATALOG  DISCOVERIES  WATCHLISTS
 ═══════════════════════════════════════════════════════════════════════════════════════
@@ -155,7 +155,7 @@ Dior Jeans (display serif) · Garment · Dior
 WHY IT'S TRENDING   plain-language paragraphs built only from collected data: the search
                     change, the seasonal context, the latest scan's post and video counts,
                     recurring hashtags, what isn't counted yet, and how much to trust it
-SEARCH HISTORY      Google Trends index, area chart, range 1M · 3M · 1Y · All, gaps break the line
+SEARCH HISTORY      Google Trends index, area chart, range 2W · 1M · 3M · 1Y · All (each picks its covering series), gaps break the line
 RELATED             Dior (Designer)
 ```
 
@@ -182,7 +182,7 @@ feed.
 | Detail header (change · trend · momentum · confidence) | value, insufficient (`—` + reason), stale | ScoreSet (API §4), in plain words: labels and confidence bands are worded ("Holding steady", "Early signal") |
 | Board | loading (skeleton rows), empty (no data yet / no match), error, populated, stale rows | TrendRow: entity, scores, freshness. No provider columns |
 | Filter bar | default, active filters, invalid | facets: types, trend labels, confidence |
-| Search chart | populated, gaps, no-history, error; range 1M/3M/1Y/All | the search series with the most recent real values (Google rescales each request), plotted on `display_index`: a 0–100 mean across the seed's searched names (BE-011), on a hard 0–100 axis. Raw alias sums are never mixed in, and points without it are gaps. **Exception:** a series with no `display_index` at all keeps its raw values on an automatic axis, captioned as a sum that can exceed 100. Real values are never clipped |
+| Search chart | populated, gaps, no-history, error; range 2W/1M/3M/1Y/All. Each range draws the most recent series that spans it (else the longest), so short ranges use daily data and long ones the weekly history. Series are never merged, and a note says levels aren't comparable across ranges | the search series with the most recent real values (Google rescales each request), plotted on `display_index`: a 0–100 mean across the seed's searched names (BE-011), on a hard 0–100 axis. Raw alias sums are never mixed in, and points without it are gaps. **Exception:** a series with no `display_index` at all keeps its raw values on an automatic axis, captioned as a sum that can exceed 100. Real values are never clipped |
 | "Why it's trending" summary | scored, not enough data, nothing collected | the current ScoreSet, observations and post texts (hashtags only). Never invents a direction |
 | Discovery row + panel | pending, needs_review, approved, rejected, merged; action in progress / failed | `GET /discoveries/{id}`. Actions via `PATCH` `action` (API §5) |
 | Add-entity form (W6) | empty, validating, duplicate or alias match found, saved, error | name, type, aliases, seed keywords; a duplicate check against aliases |
