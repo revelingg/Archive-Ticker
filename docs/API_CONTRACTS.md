@@ -1,6 +1,6 @@
 # API contracts
 
-> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-15 (BE-010). Owner: Claude drafts, Codex validates (specification §16.3).
+> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-17 (BE-011). Owner: Claude drafts, Codex validates (specification §16.3).
 > It is based on the HLD's Core REST API ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md)),
 > the D-007 reconciliation, the field names in [DATABASE.md](DATABASE.md) v6, and the data
 > needs and Phase 0D gaps in [FRONTEND_DESIGN_SYSTEM.md](FRONTEND_DESIGN_SYSTEM.md) §6.
@@ -129,9 +129,12 @@ entity's score and never merge into its series.
 **ObservationPoint**
 
 ```
-{ measured_at, value: number|null, quality_status, value_nature, collected_at }
+{ measured_at, value: number|null, display_index: number|null, quality_status, value_nature, collected_at }
 ```
 
+- For entity Trends points, `display_index` is the 0-100 mean of present alias
+  indices in one request. Raw `value` remains their sum. Other metrics, missing
+  values, invalid or absent component counts and out-of-range means return null.
 - `quality_status` is one of `measured`, `partial`, `stale`, `unknown`, `unavailable`,
   or `insufficient` (DATABASE.md v3 check).
 - `value` is `null` exactly when `quality_status` is `unknown`, `unavailable`, or

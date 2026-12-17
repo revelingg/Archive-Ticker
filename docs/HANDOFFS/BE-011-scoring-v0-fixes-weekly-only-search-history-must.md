@@ -43,23 +43,56 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+Daily coverage takes precedence. Four consecutive weekly starts in one batch
+can now supply momentum, with half weight for partial dates. Daily level and
+seasonal rules remain unchanged. Component missing reasons are codes.
+
+Local cycle ending 2026-12-15 09:24:54 UTC, verified through a read-only
+workspace-scoped Python query using scores.history and scores.inputs after
+`python -m app.worker score` printed `83` (scores written).
+
+| Entity | Input | Medians | change_14d | Velocity | Confidence | Label |
+|---|---|---|---|---|---|---|
+| Saint Laurent | Weekly, Nov 22 and 29, Dec 6 and 13, all partial (125, 119, 116, 126) | 122 to 121 | -0.8230% | 49.7942 | 2.3810 | stable |
+| Dior Jeans | Daily, 14 + 14 dates, mixed quality | 84 to 100 | +17.3913% | 54.3478 | 22.6190 | stable |
+
+Inspect `git diff` for backend app services scoring and metrics, metrics schema,
+synthetic scoring and collection fixtures, docs/SCORING.md, docs/API_CONTRACTS.md
+section 4 and coordination files. No files created or deleted. The frontend
+follow-up should chart display_index. Raw alias sums and storage remain intact.
+
+Backend checks using the project virtual environment after fixing Ruff import
+order and pairwise findings:
+
+- `ruff check .` All checks passed!
+- `ruff format --check .` 57 files already formatted
+- `mypy app tests` Success: no issues found in 50 source files
+- `alembic check` No new upgrade operations detected.
+- `alembic upgrade head --sql` exit 0
+- `pytest -q` 127 passed, 1 warning, 9 errors in 33.55s (PermissionError in temporary directory setup).
+- `pytest -q --basetemp=.pytest_cache/be011-$([guid]::NewGuid()) --tb=short`
+  136 passed, 1 warning in 33.26s including PostgreSQL. Starlette warned about
+  deprecated TestClient httpx usage.
+- At root, `python scripts/check_docs.py` docs lint: ok (76 files checked)
+  and `python scripts/sanitize.py --all` sanitize: ok. No allow markers.
+
+No skipped checks or scope deviations. No provider calls.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
+- **Inspected:** `git diff 2200860` over scoring.py (weekly fallback inside `analyze`, `missing_reasons` codes), metrics.py and schemas (`display_index`), both fixture test files, SCORING.md and API_CONTRACTS §4.
+- **Re-run:** ruff check and format ok; mypy ok (50 files); `alembic check` clean; `pytest` 136 passed, including PostgreSQL (with a fresh basetemp).
+- **Live check:** after rebuilding the api container, `GET /trends/<Saint Laurent>` returns `stable`, change_14d −0.82%, velocity 49.8, confidence 2.38 (low), with `basis: weekly`, `step_days: 7` and counts [2, 2]. Dior Jeans is unchanged at +17.39% (daily).
+- **`display_index`:** present on every valued Trends point and within 0–100. The raw sums of up to 174 are preserved. Dior Jeans' 5-year weekly series (262 points) and 31 daily points are both served.
+- **Acceptance criteria:**
+  1. Weekly-only scores with `basis: weekly` and lower confidence: **pass** (fixture tests, and Saint Laurent live).
+  2. Daily precedence; existing tests unchanged: **pass**.
+  3. Scale exposed and documented (`display_index`; SCORING.md explains the sums above 100): **pass**.
+  4. Saint Laurent is no longer `insufficient_data`: **pass**.
+  5. Checks and docs: **pass**.
+- **Non-blocking:**
+  - The weekly batch choice relies on the newest-collected ordering of `batches`, which matches SCORING.md ("newest eligible").
+  - The SCORING.md status line still reads "M4 implementation under review". Fix it on the next scoring touch.
+- **Decision:** accepted.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

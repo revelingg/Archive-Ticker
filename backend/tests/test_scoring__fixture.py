@@ -313,3 +313,62 @@ def test_scored_api(db: Connection, client: TestClient) -> None:
     assert client.get(path).json()["current"] is None
     assert client.get(path + "/evidence").json()["items"] == []
     assert client.get(BASE + "/reports/moving-now").json()["buy_or_source"] == []
+
+
+def test_weekly_fallback() -> None:
+    from types import SimpleNamespace
+    from typing import Any
+
+    from app.services.scoring import analyze
+
+    def row(age: int, step: int = 7, batch: int = 1, baseline: int = 10) -> Any:
+        at = END - age * DAY
+        return SimpleNamespace(
+            id=age,
+            measured_at=at,
+            collected_at=END,
+            time_window_start=at,
+            time_window_end=at + step * DAY,
+            quality_status="partial" if age == 1 else "measured",
+            signal_family="search_interest",
+            metric_name="trends_interest_index",
+            metric_value=baseline if age > 14 else 20,
+            data_source_id=1,
+            metric_unit="index",
+            geography=None,
+            language=None,
+            methodology_version="fixture",
+            source_record_id=batch,
+        )
+
+    weeks = [row(i) for i in (22, 15, 8, 1)]
+    daily = [row(i, 1) for i in range(1, 29)]
+    data = analyze(weeks, END)
+    result = calculate(data, [], None, [])
+    assert data["basis"] == "weekly" and data["step_days"] == 7
+    assert result["component_scores_json"]["change_14d"] == pytest.approx(200 / 3)
+    assert result["confidence_score"] == pytest.approx(100 * 3.5 / 84)
+    mixed = analyze(weeks + daily, END)
+    assert mixed["basis"] == "daily"
+    assert (
+        calculate(mixed, [], None, [])["confidence_score"] > result["confidence_score"]
+    )
+    assert analyze(weeks + daily[:6], END)["basis"] == "weekly"
+    for rows in (
+        weeks[:-1],
+        weeks[:-1] + [row(2)],
+        weeks[:-1] + [row(1, batch=2)],
+        [row(i, baseline=0) for i in (22, 15, 8, 1)],
+        weeks + [row(i, 1, baseline=0) for i in range(1, 29)],
+    ):
+        assert analyze(rows, END)["change"] is None
+
+
+def test_alias_scale() -> None:
+    from app.services.metrics import _display_index
+
+    metric = "trends_interest_index"
+    assert _display_index(metric, 168, {"components_present": 2}) == 84
+    for count in (None, False, 0, -1, "2", 1):
+        assert _display_index(metric, 168, {"components_present": count}) is None
+    assert _display_index(metric, 70, {}) is None

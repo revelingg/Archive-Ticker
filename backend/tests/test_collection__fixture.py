@@ -228,6 +228,7 @@ def test_collection(
         (6, "partial"),
         (60, "measured"),
     ]
+    assert [p["display_index"] for p in result[0]["points"]] == [None, 3, 20]
     assert db.scalar(select(o.c.metadata_json).where(o.c.metric_value == 6)) == {
         "components_present": 2,
         "components_total": 3,

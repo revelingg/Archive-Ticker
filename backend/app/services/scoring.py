@@ -4,6 +4,7 @@ from calendar import monthrange
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from itertools import pairwise
 from statistics import median
 from typing import Any
 
@@ -165,6 +166,8 @@ def analyze(rows: list[RowMapping], end: datetime) -> dict[str, Any]:
             )
         )
     result = compare([], end)
+    weekly = None
+    daily_supported = False
     season = None
     best = (-1, -1)
     for key, points in sorted(
@@ -176,9 +179,22 @@ def analyze(rows: list[RowMapping], end: datetime) -> dict[str, Any]:
             season = seasonal(points, end, key[5])
             if season:
                 season["source_id"] = str(key[0])
-        if key[5] != 1:
+        if key[5] == 7:
+            if weekly is None:
+                slots = [p for p in points if end - 28 * DAY <= p.at < end]
+                dates = sorted({p.at.date() for p in slots})
+                if len(dates) == 4 and all(
+                    b - a == 7 * DAY for a, b in pairwise(dates)
+                ):
+                    candidate = compare(slots, end, 7)
+                    if candidate["change"] is not None:
+                        candidate.update(
+                            source_id=str(key[0]), coverage=candidate["coverage"] / 7
+                        )
+                        weekly = candidate
             continue
         data = compare(points, end)
+        daily_supported |= min(data["counts"]) >= 7
         rank = (int(data["change"] is not None), int(data["level"] is not None))
         if data["input_ids"] and rank > best:
             best = rank
@@ -191,6 +207,14 @@ def analyze(rows: list[RowMapping], end: datetime) -> dict[str, Any]:
                 key[3],
                 key[4].split(":")[0],
             ]
+    result.update(basis="daily", step_days=1)
+    if not daily_supported and weekly is not None:
+        for field in ("level", "level_count", "peer_group"):
+            weekly[field] = result.get(field)
+        if result["level"] is not None:
+            weekly["level_input_ids"] = result["input_ids"]
+        result = weekly
+        result.update(basis="weekly", step_days=7)
     result["season"] = season
     return result
 
@@ -229,7 +253,7 @@ def calculate(
     trend = label(velocity, previous, popularity)
     missing = {k: SOCIAL_REASON for k in WEIGHTS if k != SEARCH}
     if not eligible:
-        missing[SEARCH] = "search: insufficient daily coverage or nonpositive baseline"
+        missing[SEARCH] = "insufficient_coverage_or_nonpositive_baseline"
     reasons = ", ".join(dict.fromkeys(missing.values()))
     movement = (
         f"{delta:+.2f}% over prior 14 days"
@@ -240,6 +264,10 @@ def calculate(
         "search_interest": data if delta is not None else {**data, "season": None},
         "social_discussion": None,
         "video_attention": None,
+        "missing_reasons": {
+            k: ("sample_coverage_unverified" if k != SEARCH else v)
+            for k, v in missing.items()
+        },
         "weights": weights,
         "change_14d": delta,
         "drivers": drivers,

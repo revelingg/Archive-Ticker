@@ -35,6 +35,7 @@ class Sources(BaseModel):
 class ObservationPoint(BaseModel):
     measured_at: datetime
     value: float | None
+    display_index: float | None = None
     quality_status: str
     value_nature: str
     collected_at: datetime

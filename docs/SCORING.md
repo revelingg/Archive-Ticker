@@ -1,6 +1,6 @@
 # Trend scoring v0
 
-> **Status:** M4 implementation under review. Last reviewed: 2026-12-15 (BE-009). Owner: Codex.
+> **Status:** M4 implementation under review. Last reviewed: 2026-12-17 (BE-011). Owner: Codex.
 
 ## Inputs and windows
 
@@ -14,7 +14,7 @@ Use measurement start times. Calculations use only successful runs completed by 
 with superseded observations excluded and same-series ties resolved as in
 [API contracts](API_CONTRACTS.md) section 4.
 
-Search uses daily `trends_interest_index` in one normalization batch per comparison.
+Search prefers daily `trends_interest_index` in one normalization batch per comparison.
 Keep source, unit, geography, language, methodology, resolution and batch separate.
 Use the existing entity index (sum of present terms) or individual keyword index.
 Take a median per UTC date and the median of those dates for each window.
@@ -23,6 +23,18 @@ comparison, then a supported level, then the newest collection and highest ID.
 Exclude stale, unknown, unavailable and insufficient points. Keep measured zero.
 A baseline of zero or less cannot support change. Partial dates count for coverage
 but carry half strength for confidence.
+
+When no daily batch covers both fortnights, use the newest eligible weekly
+batch with four consecutive UTC starts seven days apart, two per fortnight.
+Compare their medians with the same positive baseline rule. The latest numeric
+partial week qualifies. Each weekly date contributes 1/28 to coverage, half
+that for partial. Level remains daily. Search components record `basis`
+(daily or weekly) and `step_days` (1 or 7). Component `missing_reasons` uses
+`insufficient_coverage_or_nonpositive_baseline` or `sample_coverage_unverified`.
+
+An entity sum can exceed 100 because several aliases each have a 0-100
+index within one request. Charts use `display_index`, the sum divided by
+`components_present` when valid (API contracts section 4). Scoring uses the sum.
 
 Social discussion and video attention need comparable time-ordered samples
 with documented untruncated coverage of both windows and like per-record metrics.
@@ -70,7 +82,7 @@ Compare against 52 weeks earlier to align weekdays. Weekly points count seven
 days each at their start date, with the same half-window minimum. Store symmetric
 30-day level change separately from the difference in fortnightly velocity.
 A repeated direction within five velocity points is seasonal, otherwise unusual.
-Unsupported context is null. Weekly history alone cannot supply daily momentum.
+Unsupported context is null. Seasonal support is independent of the momentum resolution.
 
 ## Storage, evidence and reports
 

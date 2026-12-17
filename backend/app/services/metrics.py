@@ -72,6 +72,18 @@ def sources(repo: Catalog) -> Sources:
     return Sources(items=items)
 
 
+def _display_index(
+    metric: str, value: float | None, metadata: dict[str, object]
+) -> float | None:
+    if metric != "trends_interest_index" or value is None:
+        return None
+    count = metadata.get("components_present")
+    if type(count) is not int or count <= 0:
+        return None
+    mean = float(value) / count
+    return mean if 0 <= mean <= 100 else None
+
+
 def observations(
     repo: Catalog,
     entity: UUID,
@@ -118,6 +130,9 @@ def observations(
                 ObservationPoint(
                     measured_at=utc(row.measured_at),
                     value=row.metric_value,
+                    display_index=_display_index(
+                        row.metric_name, row.metric_value, row.metadata_json
+                    ),
                     quality_status=row.quality_status,
                     value_nature=row.value_nature,
                     collected_at=utc(row.collected_at),
