@@ -48,7 +48,7 @@ There are two registers:
 Typography and rules create the hierarchy. Boxes, color, and shadows do not.
 
 The name gives the product its signature element: a **ticker band**. It is a single hairline-ruled row under the masthead listing the strongest
-real movers (`UNDERCOVER SCAB DENIM ▲ 12.4`). It shows only real scored data, it is
+real movers (`UNDERCOVER SCAB DENIM ▲+12.4%`; falls read `▼−3.0%`). It shows only real scored data, it is
 hidden when there is none, and it is static when the user prefers reduced motion.
 
 ## 3. Tokens
@@ -132,14 +132,14 @@ The local MVP has no login and no settings beyond a minimal preferences page (D-
 **Board (`/`)**
 ```
 ARCHIVE TICKER                                        LOCAL MVP · DATA AS OF 15 DEC, 09:24 UTC
-DIOR JEANS ▲17.4%  │ …                                  (ticker: green up, red down)
+DIOR JEANS ▲+17.4%  │ …                                  (ticker: green up, red down)
 BOARD  INDEX  CATALOG  DISCOVERIES  WATCHLISTS
 ═══════════════════════════════════════════════════════════════════════════════════════
 What's trending (display serif)
-BIGGEST MOVERS   [ Dior Jeans  ▲17.4%  Holding steady ]  [ … ]  [ … ]
+BIGGEST MOVERS   [ Dior Jeans  ▲+17.4%  Holding steady ]  [ … ]  [ … ]
 ALL TRACKED (n)                                                     Filter and sort →
  #  NAME (link)        TREND            2-WEEK CHANGE  MOMENTUM   CONFIDENCE    UPDATED
- 1  Dior Jeans · Dior  Holding steady   ▲17.4%         54 ▬▬▬     Early signal  ◐ Data 39h old
+ 1  Dior Jeans · Dior  Holding steady   ▲+17.4%         54 ▬▬▬     Early signal  ◐ Data 39h old
  2  Saint Laurent      Not enough data  —              —          —             —
 ```
 
@@ -150,7 +150,7 @@ sortable Momentum and Confidence headers. Filters and sort live in the URL.
 ```
 BOARD / DETAIL
 Dior Jeans (display serif) · Garment · Dior
-2-WEEK CHANGE ▲17.4%   TREND Holding steady   MOMENTUM 54 ▬▬   CONFIDENCE Early signal   ◐ Data 39h old
+2-WEEK CHANGE ▲+17.4%   TREND Holding steady   MOMENTUM 54 ▬▬   CONFIDENCE Early signal   ◐ Data 39h old
 ───────────────────────────────────────────────────────────────────────────────────────
 WHY IT'S TRENDING   plain-language paragraphs built only from collected data: the search
                     change, the seasonal context, the latest scan's post and video counts,

@@ -20,8 +20,8 @@ describe("showNumber", () => {
 
 describe("showChange", () => {
   it("marks direction with a sign marker", () => {
-    expect(showChange(17.39).text).toBe("▲17.4%");
-    expect(showChange(-3).text).toBe("▼3.0%");
+    expect(showChange(17.39).text).toBe("▲+17.4%");
+    expect(showChange(-3).text).toBe("▼−3.0%");
   });
   it("shows a measured flat change as 0.0%", () => {
     expect(showChange(0.01)).toEqual({ text: "0.0%", missing: false });

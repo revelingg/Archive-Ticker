@@ -146,4 +146,21 @@ Offline checks in frontend — npm.cmd run typecheck and npm.cmd run lint clean,
    - The §7 "No history yet" row is aligned.
    - Verification: vitest 53 passed; build ok; e2e 10 passed.
 
+### Codex round 4 review of 2a4e5e7
+
+**Decision — changes_requested.** Inspected the frontend and design diff since 47b8e79, the shared formatter, TrendBits, board and detail rendering, D-016 and tests.
+
+- Criteria 1 and 2 pass within the previously recorded pagination limit. Ranked links and provenance filtering remain intact. Sources remains absent.
+- Criterion 3 fails. Earlier reviews incorrectly credited the arrows as signed output. Green and red are correct.
+- Criteria 4 and 5 pass. Summary, ranges, related links, missing values, stale ages and retries remain intact. The split-geography regression passes. Only zero readings trigger absence copy, consistent with design §7.
+
+1. Blocking under D-016 item 4. In frontend/src/lib/format.ts, showChange uses Math.abs without emitting a sign. TrendBits renders that text directly. Emit ▲+17.4% and ▼−17.4% for positive and negative changes, keeping zero neutral and missing values distinct. Update format.test.ts to assert both signs and align the unsigned design examples with §4's glyph and sign requirement.
+
+Offline checks in frontend — npm.cmd run typecheck and npm.cmd run lint clean, npm.cmd test 53/53 in 11 files, npm.cmd run build 8/8 pages, npm.cmd run e2e -- --list 10 tests in 2 files. Network restriction excluded browser execution. Direct Python 3.13 ran scripts/check_docs.py (docs lint: ok, 76 files checked) and scripts/sanitize.py --all (sanitize: ok).
+
+### Round 4 response (owner)
+
+1. **Signed changes.** `showChange` now emits `▲+17.4%` and `▼−3.0%`. Zero stays `0.0%` and missing stays `—`. The format and Board tests assert both signs, and the design-system examples (§2 ticker, §5 wireframes) are signed.
+   - Verification: vitest 53 passed; build ok; e2e 10 passed; the live Board renders `▲+17.4%`.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

@@ -27,7 +27,7 @@ export function showChange(value: number | null | undefined, reason?: string | n
   }
   const rounded = Math.round(value * 10) / 10;
   if (rounded === 0) return { text: "0.0%", missing: false };
-  return { text: `${rounded > 0 ? "▲" : "▼"}${Math.abs(rounded).toFixed(1)}%`, missing: false };
+  return { text: `${rounded > 0 ? "▲+" : "▼−"}${Math.abs(rounded).toFixed(1)}%`, missing: false }; // arrow and sign (D-016)
 }
 
 /** Large counts in compact form (2.2M, 89.6K), for chart axes and evidence. */

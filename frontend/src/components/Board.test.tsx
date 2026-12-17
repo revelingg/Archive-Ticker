@@ -52,8 +52,8 @@ it("ranks scored rows first, colours rises and falls, and links names to the det
   expect(names).toEqual(["Dior Jeans", "Helmut Lang", "Saint Laurent"]);
   expect(screen.getByRole("link", { name: "Dior Jeans" }).getAttribute("href")).toBe("/index/Dior Jeans");
 
-  const up = screen.getByText("▲17.4%");
-  const down = screen.getByText("▼8.0%");
+  const up = screen.getByText("▲+17.4%");
+  const down = screen.getByText("▼−8.0%");
   expect(up.className).toContain("text-up");
   expect(down.className).toContain("text-down");
   expect(screen.getByText("Rising").className).toContain("text-up");
