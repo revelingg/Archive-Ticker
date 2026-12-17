@@ -20,7 +20,7 @@ export function SearchChart({ rows, dataKey, rising }: { rows: ChartRow[]; dataK
     <figure className="space-y-3">
       <div className="flex items-baseline justify-between gap-4">
         <figcaption className="text-sm text-ink-muted">
-          Google search interest (Google Trends index: 100 marks the peak of the period Google compared)
+          Google search interest, 0–100 (Google Trends; averaged across the names we search for it)
         </figcaption>
         <div role="group" aria-label="Chart range" className="flex gap-1">
           {RANGES.map((r) => (
@@ -50,7 +50,7 @@ export function SearchChart({ rows, dataKey, rising }: { rows: ChartRow[]; dataK
               stroke="#5b5955"
               minTickGap={32}
             />
-            <YAxis domain={[0, (max: number) => Math.max(100, Math.ceil(max))]} tick={{ fontSize: 10, fontFamily: "var(--font-geist-mono)" }} stroke="#5b5955" width={32} />
+            <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fontSize: 10, fontFamily: "var(--font-geist-mono)" }} stroke="#5b5955" width={32} />
             <Tooltip
               labelFormatter={(t) => day.format(Number(t)).toUpperCase()}
               formatter={(v) => [v === null || v === undefined ? "—" : Math.round(Number(v)), "Search interest"]}

@@ -4,7 +4,7 @@ import { humanize } from "@/lib/format";
 import type { Read } from "@/lib/pages";
 import { typeLabel } from "@/lib/taxonomy";
 import { toChartRows } from "@/lib/trends";
-import { buildSummary, confidenceWord, labelTone, pickSearchSeries, searchReadings } from "@/lib/words";
+import { buildSummary, confidenceWord, labelTone, onDisplayScale, pickSearchSeries, searchReadings } from "@/lib/words";
 import { SearchChart } from "./SearchChart";
 import { ErrorState } from "./States";
 import { Change, DataAge, Momentum, Status } from "./TrendBits";
@@ -18,7 +18,7 @@ type Props = {
 
 /** The detail page from its reads; a failed observations or posts read keeps the rest and offers a retry. */
 export function DetailView({ trend: t, obs, posts, retryHref }: Props) {
-  const series = obs.ok ? obs.data.series : null;
+  const series = obs.ok ? onDisplayScale(obs.data.series) : null;
   const summary = buildSummary({
     name: t.entity.canonical_name,
     scores: t.current,

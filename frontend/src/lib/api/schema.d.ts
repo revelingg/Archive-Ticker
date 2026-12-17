@@ -478,6 +478,8 @@ export interface components {
             measured_at: string;
             /** Value */
             value: number | null;
+            /** Display Index */
+            display_index?: number | null;
             /** Quality Status */
             quality_status: string;
             /** Value Nature */

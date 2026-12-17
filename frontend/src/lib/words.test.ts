@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScoreSet, Series, TrendRow } from "./trends";
-import { buildSummary, confidenceWord, inRange, labelWord, pickSearchSeries, rankBoard, topHashtags } from "./words";
+import { buildSummary, confidenceWord, inRange, labelWord, onDisplayScale, pickSearchSeries, rankBoard, topHashtags } from "./words";
 
 const scores = (over: Partial<ScoreSet> = {}): ScoreSet => ({
   change_14d: 17.39,
@@ -149,4 +149,17 @@ describe("buildSummary grounding", () => {
     }).join(" ");
     expect(t).not.toMatch(/next collection|will update|incomplete/);
   });
+});
+
+it("charts search on the 0–100 display scale and never mixes it with raw sums", () => {
+  const s = series("search_interest", "trends_interest_index", [["2026-12-01", 174], ["2026-12-08", 120], ["2026-12-15", 90]]);
+  s.points[0].display_index = 58;
+  s.points[1].display_index = 40;
+  s.points[2].display_index = null; // invalid denominator: a gap, not the raw 90
+  const social = series("social_discussion", "instagram_posts_count", [["2026-12-15", 20]]);
+  const [search, untouched] = onDisplayScale([s, social]);
+  expect(search.points.map((p) => p.value)).toEqual([58, 40, null]);
+  expect(untouched).toBe(social);
+  const raw = series("search_interest", "m", [["2026-12-01", 30]]);
+  expect(onDisplayScale([raw])[0]).toBe(raw); // no display_index anywhere: raw kept
 });

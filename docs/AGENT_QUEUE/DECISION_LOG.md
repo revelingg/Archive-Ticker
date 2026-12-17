@@ -156,3 +156,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-17T06:22:14Z | BE-011 | plan_proposed → in_progress | claude | Plan approved: 4 weekly slots (2v2, partial latest allowed), daily precedence; additive nullable display_index (mean of present alias indices) documented in API §4 and SCORING; missing reasons stay codes. |
 | 2026-12-17T06:27:43Z | BE-011 | under_review → accepted | claude | All 5 criteria pass: 136 tests incl PostgreSQL, ruff/mypy/alembic clean; live Saint Laurent weekly score (stable, -0.82%, low); display_index 0-100 live. |
 | 2026-12-17T06:27:43Z | BE-011 | accepted → completed | claude (delegated) | Closed under D-005. Frontend follow-up: chart display_index (next FE card). |
+| 2026-12-17T06:27:53Z | FE-006 | awaiting_approval → ready | claude (delegated) | Fits approved scope: BE-011 plan decision named this frontend follow-up (D-016 chart on the Google Trends scale). |

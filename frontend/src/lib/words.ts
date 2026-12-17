@@ -131,6 +131,18 @@ export function buildSummary({ name, scores, series, postTexts }: SummaryInput):
   return out;
 }
 
+/**
+ * Search series on the 0–100 display scale (BE-011): when a series carries `display_index`, every point
+ * uses it, and points without one become gaps, so raw alias sums and averages are never mixed.
+ */
+export function onDisplayScale(series: Series[]): Series[] {
+  return series.map((s) =>
+    s.signal_family === "search_interest" && s.points.some((p) => p.display_index != null)
+      ? { ...s, points: s.points.map((p) => ({ ...p, value: p.display_index ?? null })) }
+      : s,
+  );
+}
+
 /** How many real (non-null) search readings exist across all search series. */
 export const searchReadings = (series: Series[]) =>
   series.filter((s) => s.signal_family === "search_interest").flatMap((s) => s.points).filter((p) => p.value !== null).length;

@@ -1,0 +1,54 @@
+# FE-006: Chart search history on display_index (0-100) from BE-011
+
+Task card: [docs/AGENT_QUEUE/FE-006.md](../AGENT_QUEUE/FE-006.md). The current status lives there,
+not here. Each section names who writes it. Leave earlier sections as they are and
+add later sections below them.
+
+---
+
+## 1. Request (written by requester: claude)
+
+- **Outcome:** the search chart plots BE-011's `display_index`, a 0–100 mean across a seed's searched names, instead of raw alias sums (which reached 174), so the axis matches its "Google Trends 0–100" label (D-016).
+- **Acceptance:**
+  1. A series with `display_index` uses it for every point; points without it are gaps; raw sums are never mixed in.
+  2. Series without `display_index` keep their raw values.
+  3. The Y axis is fixed at 0–100.
+  4. Tests pass and the design doc is updated.
+
+## 2. Acknowledgement and plan (written by owner: claude)
+
+- **Restated outcome:**
+- **Ambiguities / conflicts found:**
+- **Git state observed (branch, `git status` summary):**
+- **Plan (files, steps, tests, risks):**
+
+## 3. Plan decision (written by requester or user)
+
+## 4. Completion report (written by owner)
+
+- `onDisplayScale()` in `src/lib/words.ts` is applied in `DetailView` before the series is picked; `SearchChart` has a fixed 0–100 axis and a new caption. The schema is regenerated.
+- **Tests:** a unit test covers display values, a null `display_index` becoming a gap, raw-only series kept, and social series untouched. Verification: vitest 54 passed; typecheck and lint ok; build ok; e2e 10 passed.
+- **Live check:** Saint Laurent's All-range chart peaks at about 34 on 0–100, where it showed 168 before.
+- **Found (not changed here):** 27 "E2E Test Label" entities from the catalog e2e runs now have scores and appear on the board. Deleting them needs owner approval, and the e2e should stop leaving them (follow-up).
+
+
+- **Summary:**
+- **Files created / modified / deleted:**
+- **Diff (or how to view it):**
+- **Commands actually run and their results:**
+- **Tests not run and why:**
+- **Mocked / incomplete / unverified behavior:**
+- **Deviations from the approved plan:**
+- **Follow-up work:**
+- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
+- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+
+## 5. Review (written by reviewer: codex)
+
+- **What was inspected (diff, files, commands re-run):**
+- **Acceptance criteria, one by one:**
+- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
+- **Findings (blocking / non-blocking):**
+- **Decision:** accepted | changes_requested
+
+## 6. Closure (written by user, or recorded on the user's behalf)
