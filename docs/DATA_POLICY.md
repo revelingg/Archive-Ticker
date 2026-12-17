@@ -1,6 +1,6 @@
 # Data policy
 
-> **Status:** Draft v1 · Last reviewed: 2026-12-17 (BE-012). Claude coordinates this document and
+> **Status:** Draft v1 · Last reviewed: 2026-12-17 (BE-013). Claude coordinates this document and
 > Codex validates its technical handling (specification §16.3). It condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §4, §5, §6.1, §13, and §24.5. **No provider
 > is approved yet.** Enabling a provider is a security- and rights-sensitive decision
@@ -154,5 +154,9 @@ and supply verified positive OPENAI_INPUT_USD_PER_MILLION,
 OPENAI_OUTPUT_USD_PER_MILLION and OPENAI_CONTEXT_TOKENS (full model context
 upper bound). Use a model supporting strict structured output. Each request
 reserves that input bound plus 2048 output tokens, including previews.
-Known usage settles even for rejected proposals. Unknown usage retains the
+Known usage settles even for rejected proposals. Confirmed OpenAI request errors (400),
+authentication or access refusals (401/403), model_not_found (404) and
+insufficient_quota or rate_limit_exceeded (429) release the reservation
+at zero tokens and cost. Ambiguous errors, timeouts, transport failures,
+5xx and other unknown usage retain the
 reservation through the UTC month. No live pricing defaults are supplied.

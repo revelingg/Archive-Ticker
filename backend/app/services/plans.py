@@ -6,7 +6,7 @@ from uuid import UUID
 import httpx
 from sqlalchemy import Connection, Engine
 
-from app.providers.planner import MAX_OUTPUT, Options, Usage, request
+from app.providers.planner import MAX_OUTPUT, Options, Refusal, Usage, request
 from app.repositories import plans as repo
 from app.repositories.catalog import resolve_context
 from app.schemas.catalog import Page
@@ -107,6 +107,10 @@ def generate(
     try:
         data = send(options, payload)
         usage = Usage.model_validate(data["usage"])
+    except Refusal as error:
+        with engine.begin() as db:
+            repo.release_refusal(db, uid)
+        raise ValueError(str(error)) from None
     except (httpx.HTTPError, RuntimeError, ValueError, KeyError, TypeError):
         raise ValueError(
             "OpenAI call or usage unavailable, reservation retained"

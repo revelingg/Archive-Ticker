@@ -56,6 +56,35 @@ class Usage(BaseModel):
     completion_tokens: int = Field(strict=True, ge=0)
 
 
+class Refusal(Exception):
+    """Confirmed rejection before processing."""
+
+
+def refusal_reason(response: httpx.Response) -> str | None:
+    status = response.status_code
+    if status not in (400, 401, 403, 404, 429):
+        return None
+    body = response.json()
+    if not isinstance(body, dict) or "usage" in body or "choices" in body:
+        return None
+    error = body.get("error")
+    if not isinstance(error, dict):
+        return None
+    code = error.get("code") or error.get("type")
+    if status == 404 and code == "model_not_found":
+        return "OpenAI model not found"
+    if status == 429:
+        if code == "insufficient_quota":
+            return "OpenAI quota exhausted"
+        if code == "rate_limit_exceeded":
+            return "OpenAI rate limit exceeded"
+    return {
+        400: "OpenAI rejected the request",
+        401: "OpenAI authentication failed",
+        403: "OpenAI access denied",
+    }.get(status)
+
+
 def request(options: Options, payload: str) -> dict[str, Any]:
     response = httpx.post(
         "https://api.openai.com/v1/chat/completions",
@@ -84,5 +113,7 @@ def request(options: Options, payload: str) -> dict[str, Any]:
             },
         },
     )
+    if reason := refusal_reason(response):
+        raise Refusal(reason)
     response.raise_for_status()
     return dict(response.json())

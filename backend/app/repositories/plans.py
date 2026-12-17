@@ -123,6 +123,27 @@ def reserve(db: sa.Connection, model: str, amount: Decimal, cap: Decimal) -> UUI
     return uid
 
 
+def release_refusal(
+    db: sa.Connection, uid: UUID, *, historical_model: str | None = None
+) -> None:
+    """Release a pending reservation only on confirmed refusal."""
+    statement = calls.update().where(
+        calls.c.id == uid,
+        calls.c.input_tokens.is_(None),
+        calls.c.output_tokens.is_(None),
+    )
+    if historical_model is not None:
+        statement = statement.where(
+            calls.c.model == historical_model,
+            calls.c.usd == Decimal("0.42"),
+            calls.c.created_at >= datetime(2026, 12, 17, tzinfo=UTC),
+            calls.c.created_at < datetime(2026, 12, 18, tzinfo=UTC),
+        )
+    result = db.execute(statement.values(input_tokens=0, output_tokens=0, usd=0))
+    if result.rowcount != 1:
+        raise ValueError("No matching pending planner reservation")
+
+
 def settle(
     db: sa.Connection, uid: UUID, inputs: int, outputs: int, cost: Decimal
 ) -> None:

@@ -7,7 +7,7 @@ confident that reading is, so emerging demand is visible before it becomes
 mainstream.
 
 > **Status: pre-alpha.** M3b adds local social snapshots and Trends ingestion to the catalog API and PostgreSQL
-> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-16 (FE-005).
+> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-17 (BE-013).
 
 ## Principles
 
@@ -120,7 +120,15 @@ alembic check
 The full suite migrates fresh PostgreSQL schemas inside rolled-back transactions.
 For offline API checks use `pytest -m "not postgres"` with the in-memory test
 fixture and `alembic upgrade head --sql` for SQL generation. Run the full suite
-before acceptance.
+before acceptance. Run `pytest -m "not postgres" tests/test_plans__fixture.py`
+for offline planner refusal and settlement tests.
+
+For the single verified December 17 quota refusal, independently confirm
+the call UUID, model and absence of billing before running
+`python -m app.worker settle-refusal --id <uuid> --model <verified-model>`
+from backend. Stop if the match is uncertain. The update requires that ID
+and model, December 17 2026 UTC, $0.42 and two NULL token counts. A repeat
+or mismatch exits with an error.
 
 ### Frontend (Board, Index, Detail, Catalog)
 

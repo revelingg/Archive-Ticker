@@ -3,13 +3,14 @@
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 from uuid import uuid4
 
+import httpx
 import pytest
 import sqlalchemy as sa
 from fastapi.testclient import TestClient
@@ -17,6 +18,7 @@ from pydantic import SecretStr
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.ext.compiler import compiles
 
+from app import worker
 from app.core.errors import Problem
 from app.providers.planner import Options
 from app.repositories import plans as repo
@@ -291,3 +293,96 @@ def test_saint_laurent(
         )
         for t in item["tenures"]
     } == expected
+
+
+@pytest.mark.parametrize(
+    "status,code,reason",
+    [
+        (400, "invalid", "rejected"),
+        (401, "invalid", "authentication"),
+        (403, "invalid", "access denied"),
+        (404, "model_not_found", "model not found"),
+        (429, "insufficient_quota", "quota exhausted"),
+        (429, "rate_limit_exceeded", "rate limit"),
+        (404, "other", ""),
+        (429, "other", ""),
+        (500, "invalid", ""),
+        (200, "missing", ""),
+        (0, "timeout", ""),
+        (0, "network", ""),
+    ],
+)
+def test_refusal(
+    db: sa.Connection,
+    engine: MagicMock,
+    options: Options,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    status: int,
+    code: str,
+    reason: str,
+) -> None:
+    amount = options.cost(10000, 2048)
+    options.openai_monthly_budget_usd = amount
+    post = MagicMock(
+        return_value=httpx.Response(
+            status or 500,
+            request=httpx.Request("POST", "https://fixture.invalid"),
+            json={"error": {"code": code, "message": "private synthetic-only"}},
+        )
+    )
+    if not status:
+        post.side_effect = (
+            httpx.ReadTimeout("private")
+            if code == "timeout"
+            else httpx.ConnectError("private")
+        )
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(worker, "engine", lambda: engine)
+    monkeypatch.setattr("app.providers.planner.Options", lambda: options)
+    monkeypatch.setattr("sys.argv", ["worker", "plan", "--seed", "dior"])
+    assert worker.main() == 1
+    output = capsys.readouterr().out
+    assert (reason or "reservation retained") in output
+    assert "private" not in output and "synthetic-only" not in output
+    row = db.execute(sa.select(repo.calls)).one()
+    assert (row.input_tokens, row.output_tokens, row.usd) == (
+        (0, 0, 0) if reason else (None, None, amount)
+    )
+    if reason:
+        repo.reserve(db, "fixture", amount, amount)
+    else:
+        with pytest.raises(ValueError, match="budget"):
+            repo.reserve(db, "fixture", amount, amount)
+
+
+def test_historical(
+    db: sa.Connection, engine: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    uid = uuid4()
+    day = datetime(2026, 12, 17, tzinfo=UTC)
+    db.execute(
+        repo.calls.insert().values(
+            id=uid, created_at=day, model="fixture", usd=Decimal("0.42")
+        )
+    )
+    monkeypatch.setattr(worker, "engine", lambda: engine)
+    monkeypatch.setattr(
+        "sys.argv", ["worker", "settle-refusal", "--id", str(uid), "--model", "fixture"]
+    )
+    for field, value, original in [
+        ("model", "other", "fixture"),
+        ("usd", Decimal("0.41"), Decimal("0.42")),
+        ("created_at", day.replace(day=18), day),
+        ("input_tokens", 1, None),
+        ("output_tokens", 1, None),
+    ]:
+        db.execute(repo.calls.update().values({field: value}))
+        assert worker.main() == 1
+        db.execute(repo.calls.update().values({field: original}))
+    with pytest.raises(ValueError):
+        repo.release_refusal(db, uuid4(), historical_model="fixture")
+    assert worker.main() == 0
+    assert worker.main() == 1
+    row = db.execute(sa.select(repo.calls)).one()
+    assert (row.input_tokens, row.output_tokens, row.usd) == (0, 0, 0)

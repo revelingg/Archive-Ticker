@@ -45,23 +45,24 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Summary** ? Confirmed refusals commit zero tokens and cost before a fixed CLI error. Uncertain usage stays reserved. Both paths for refusal settlement guard pending token counts.
+- **Files and diff** ? `git diff` shows backend/app/{providers/planner,repositories/plans,services/plans,worker}.py, backend/tests/test_plans__fixture.py, README.md, docs/DATABASE.md, docs/DATA_POLICY.md and coordination records. No additions or deletions of files.
+- **Checks** ? Used backend/.venv/Scripts on PATH because the default Python alias was inaccessible. From backend:
+  - `ruff check .` ? All checks passed!
+  - `ruff format --check .` ? 65 files already formatted
+  - `mypy app tests` ? Success: no issues found in 56 source files
+  - `pytest -m "not postgres" -q --tb=short` ? 86 passed, 77 deselected, 1 warning, 6 errors (PermissionError in temporary directory setup).
+  - `pytest -m "not postgres" -q --tb=short --basetemp ".pytest_cache/be013-$([guid]::NewGuid())"` ? 92 passed, 77 deselected, 1 warning in 4.53s (Starlette httpx deprecation).
+  - `alembic upgrade head --sql > $null` ? exit 0.
+- **Verification pending** ? Dispatch prohibits network connections. Claude to run PostgreSQL-inclusive `pytest` and `alembic check` before acceptance. HTTP and ledger tests use synthetic fixtures. No live calls or settlement.
+- **Deviations** ? None. The CLI requires the independently verified model alongside the UUID because neither historical identifier was supplied. Claude to verify the unique refusal and run the README command after acceptance.
+- **Docs updated** ? README test and reconciliation instructions, DATABASE ledger semantics and DATA_POLICY refusals. From root, `python scripts/check_docs.py` ? docs lint: ok (140 files checked). `python scripts/sanitize.py --all` ? sanitize: ok. No markers added.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
-
+- **Re-run:** pytest 169 passed, including PostgreSQL; `alembic check` clean.
+- **Code:** refusal classification is conservative. Only known 4xx bodies with no `usage` or `choices` settle at zero; a non-JSON body falls through to the retained path.
+- **Live settlement attempted:** the ledger has exactly one row: `d2a1c66f-9008-432c-88bc-4cbcf5a7eb52`, 2026-12-17 07:52 UTC, `gpt-4.1-mini`, usd **0.422307200000**, null tokens. `settle-refusal` returned "No matching pending planner reservation" (twice).
+- **Decision: changes_requested.**
+  1. **Blocking (the requester's brief error):** the historical guard compares `usd == Decimal("0.42")`, but the real reservation is the exact `cost(context_tokens, MAX_OUTPUT)` = **0.4223072** (1,047,576 × $0.40/M + 2,048 × $1.60/M). My brief rounded it to "$0.42". Match the exact stored amount, `Decimal("0.4223072")`. Add a test using that exact value, and one showing a rounded-but-different amount (0.42) is refused, so the guard stays exact.
 ## 6. Closure (written by user, or recorded on the user's behalf)

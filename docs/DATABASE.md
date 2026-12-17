@@ -1,6 +1,6 @@
 # Archive Ticker database
 
-> **Status:** v7, M4, KB-1 and M6a · Last reviewed: 2026-12-17 (BE-012). Owner: Codex.
+> **Status:** v7, M4, KB-1 and M6a · Last reviewed: 2026-12-17 (BE-013). Owner: Codex.
 
 [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
@@ -545,5 +545,5 @@ Revision 0008 adds non-null JSON tenures with one interval and precision per
 director claim. Earlier proposals have an empty array.
 planner_calls is a shared UTC monthly ledger keyed by call UUID. It stores
 created_at, model and USD reserved or settled. Both token counts remain NULL
-until settlement. A PostgreSQL SHARE ROW EXCLUSIVE table lock serializes
+until settlement. Confirmed refusals settle both counts and USD at zero. A PostgreSQL SHARE ROW EXCLUSIVE table lock serializes
 the monthly sum and reservation across workers.

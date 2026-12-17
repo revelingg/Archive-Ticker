@@ -4,6 +4,7 @@ import argparse
 from datetime import UTC, datetime
 from importlib import import_module
 from pathlib import Path
+from uuid import UUID
 
 from app.core.database import engine
 from app.providers.apify import Options
@@ -58,7 +59,23 @@ def main() -> int:
     plan = commands.add_parser("plan")
     plan.add_argument("--seed", required=True)
     plan.add_argument("--dry-run", action="store_true")
+    settlement = commands.add_parser(
+        "settle-refusal", help="Settle the verified 2026-12-17 quota refusal"
+    )
+    settlement.add_argument("--id", required=True, type=UUID)
+    settlement.add_argument("--model", required=True)
     args = parser.parse_args()
+    if args.command == "settle-refusal":
+        from app.repositories.plans import release_refusal
+
+        try:
+            with engine().begin() as db:
+                release_refusal(db, args.id, historical_model=args.model)
+        except ValueError as error:
+            print(str(error))
+            return 1
+        print("Planner refusal settled at zero cost")
+        return 0
     if args.command == "plan":
         from pydantic import ValidationError
 
