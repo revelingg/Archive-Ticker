@@ -44,23 +44,32 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- Created `backend/tests/e2e_stack.py` and `backend/tests/test_e2e_stack.py` (inspect both untracked files directly). See `git diff` for README and coordination edits. No deletions or plan deviations.
+- The launcher pins loopback, checks the URL and database names, migrates and seeds a fresh UUID database, overrides the API connection and disposes it before exact-name cleanup. Forced termination may leave an orphan.
+- Backend virtual environment, from backend, after correcting mock setup, designer count (seed includes a garment), import resolution and Ruff import order
+  - `python -m tests.e2e_stack --help` showed --port. `pytest tests/test_e2e_stack.py -q --tb=short` gave 4 passed, 1 warning in 3.32s.
+  - `ruff check .` All checks passed! `ruff format --check .` 67 files already formatted. `mypy app tests` Success: no issues found in 58 source files.
+  - `alembic check` No new upgrade operations detected. `alembic upgrade head --sql` exited 0.
+  - `pytest -q --tb=short` 163 passed, 1 warning, 10 errors in 40.12s (PermissionError in temporary fixtures). `pytest -q --tb=short --basetemp=".pytest_cache/be014-$([guid]::NewGuid())"` 173 passed, 1 warning in 40.51s including PostgreSQL. Starlette warns about deprecated httpx TestClient integration.
+- Real PostgreSQL and in-process TestClient verified health, 104 designers including Undercover, write isolation and teardown twice. Simulated creation denial and seed failure. No live HTTP or Playwright run under dispatch network restrictions. Claude owns frontend routing and live integration.
+- README updated. From root `python scripts/check_docs.py` docs lint: ok (148 files checked). `python scripts/sanitize.py --all` sanitize: ok. One sanitize: allow marker covers the guarded teardown statement for this run's successfully created database only.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
-
+- **Guard review:**
+  - The name must match `at_e2e_[0-9a-f]{32}`, built from a local, query-free URL that differs from the app DB.
+  - `current_database()` is verified before writes and before the drop.
+  - The drop runs only for the database this run created. The `sanitize: allow` marker is legitimate.
+- **Live run (Windows, local PostgreSQL)** via a harness that started `python -m tests.e2e_stack --port 8010` in its own console group:
+  - it created `at_e2e_6964…` and served health and `/entities` (Undercover present);
+  - `POST /entities` returned 201 **and the real database gained 0 rows**: isolation works.
+- **Decision: changes_requested.**
+  1. **Blocking: graceful shutdown on Windows.**
+     - `CTRL_BREAK_EVENT` (SIGBREAK, how a Windows console group is stopped) ended the process with **exit code 3, with no cleanup**, leaving `at_e2e_6964…` behind. Claude dropped that one orphan by exact name.
+     - Playwright's process teardown is a hard kill on Windows, so as written every run would leave a database.
+     - Make shutdown graceful on Windows:
+       - (a) handle `SIGBREAK` like SIGINT and SIGTERM, so uvicorn stops and the `finally` cleanup runs;
+       - (b) add an explicit stop channel the test runner can use before any kill, for example stopping when **stdin closes** or on a loopback-only `POST /__e2e/shutdown` bound to the launcher, never mounted in the real app.
+     - Prefer (b) as the primary path and (a) as a backup.
+     - Test: a real subprocess lifecycle that stops through each supported channel and asserts the database is gone, on Windows, where the suite runs.
 ## 6. Closure (written by user, or recorded on the user's behalf)

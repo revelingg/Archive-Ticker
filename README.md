@@ -7,7 +7,7 @@ confident that reading is, so emerging demand is visible before it becomes
 mainstream.
 
 > **Status: pre-alpha.** M3b adds local social snapshots and Trends ingestion to the catalog API and PostgreSQL
-> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-17 (BE-013).
+> foundation. See [docs/ROADMAP.md](docs/ROADMAP.md). Last reviewed: 2026-12-17 (BE-014).
 
 ## Principles
 
@@ -117,7 +117,16 @@ pytest
 alembic check
 ```
 
-The full suite migrates fresh PostgreSQL schemas inside rolled-back transactions.
+Most PostgreSQL tests migrate fresh schemas inside rolled-back transactions.
+The e2e launcher tests also require a local PostgreSQL role with CREATEDB.
+From backend with the virtual environment active, run
+`python -m tests.e2e_stack --port 8010` for the writing catalog spec.
+Use a loopback DATABASE_URL without query parameters or PostgreSQL service,
+hostaddr or options overrides. Each run migrates and seeds a new
+`at_e2e_<uuid>` database. Check http://127.0.0.1:8010/api/v1/health before
+starting a separate Next server with `API_BASE_URL=http://127.0.0.1:8010`.
+Keep read-only specs on the normal stack. Stop the launcher with Ctrl+C
+to remove its database. A forced kill can leave an orphan that later runs ignore.
 For offline API checks use `pytest -m "not postgres"` with the in-memory test
 fixture and `alembic upgrade head --sql` for SQL generation. Run the full suite
 before acceptance. Run `pytest -m "not postgres" tests/test_plans__fixture.py`
@@ -141,8 +150,9 @@ npm run dev          # then open http://127.0.0.1:3000 (the Board)
 ```
 
 The checks are `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`. The
-end-to-end test is `npm run e2e`, which needs the UI started with `npm start` after a
-build. Details are in [frontend/README.md](frontend/README.md).
+end-to-end command is `npm run e2e`, which needs the UI started with `npm start` after a
+build. Only run the writing catalog spec against the isolated UI described above.
+Details are in [frontend/README.md](frontend/README.md).
 
 ## Stack
 
