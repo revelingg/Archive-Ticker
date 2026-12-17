@@ -192,6 +192,19 @@ export function inRange<T extends { t: number }>(rows: T[], days: number): T[] {
   return rows.filter((r) => r.t >= end - days * 86_400_000);
 }
 
+/**
+ * Trim a series' chart rows to its first and last real value (internal gaps stay as breaks), returning
+ * null when fewer than two values can be plotted. Coverage and range anchors use these edges.
+ */
+export function plottable<R extends { t: number }>(rows: R[], key: string): { rows: R[]; start: number; end: number } | null {
+  const has = (r: R) => (r as Record<string, unknown>)[key] != null;
+  const first = rows.findIndex(has);
+  const last = rows.length - 1 - [...rows].reverse().findIndex(has);
+  if (first === -1 || rows.filter(has).length < 2) return null;
+  const kept = rows.slice(first, last + 1);
+  return { rows: kept, start: kept[0].t, end: kept[kept.length - 1].t };
+}
+
 /** One chartable search series: its rows, the row key, its scale and its time span. */
 export type ChartOption = { rows: { t: number }[]; dataKey: string; display: boolean; start: number; end: number };
 

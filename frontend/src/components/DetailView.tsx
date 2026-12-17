@@ -4,7 +4,7 @@ import { humanize } from "@/lib/format";
 import type { Read } from "@/lib/pages";
 import { typeLabel } from "@/lib/taxonomy";
 import { toChartRows } from "@/lib/trends";
-import { buildSummary, confidenceWord, isDisplayScale, labelTone, onDisplayScale, searchReadings } from "@/lib/words";
+import { buildSummary, confidenceWord, isDisplayScale, labelTone, onDisplayScale, plottable, searchReadings } from "@/lib/words";
 import { SearchChart, type SearchOption } from "./SearchChart";
 import { ErrorState } from "./States";
 import { Change, DataAge, Momentum, Status } from "./TrendBits";
@@ -28,10 +28,10 @@ export function DetailView({ trend: t, obs, posts, retryHref }: Props) {
   // Every search series with at least two real readings can be charted; the range picks among them.
   const options: SearchOption[] = (series ?? [])
     .filter((s) => s.signal_family === "search_interest" && s.points.filter((p) => p.value !== null).length >= 2)
-    .map((s) => {
+    .flatMap((s) => {
       const { rows, lines } = toChartRows([s]);
-      const times = rows.map((r) => r.t);
-      return { rows, dataKey: lines[0].key, display: isDisplayScale(s), start: Math.min(...times), end: Math.max(...times) };
+      const p = plottable(rows, lines[0].key); // edges are the first and last real values
+      return p ? [{ rows: p.rows, dataKey: lines[0].key, display: isDisplayScale(s), start: p.start, end: p.end }] : [];
     });
   const tone = t.current ? labelTone(t.current.label) : "flat";
 

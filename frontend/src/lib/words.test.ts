@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScoreSet, Series, TrendRow } from "./trends";
-import { pickForRange, RANGES, buildSummary, confidenceWord, inRange, isDisplayScale, labelWord, onDisplayScale, pickSearchSeries, rankBoard, searchAxis, topHashtags } from "./words";
+import { plottable, pickForRange, RANGES, buildSummary, confidenceWord, inRange, isDisplayScale, labelWord, onDisplayScale, pickSearchSeries, rankBoard, searchAxis, topHashtags } from "./words";
 
 const scores = (over: Partial<ScoreSet> = {}): ScoreSet => ({
   change_14d: 17.39,
@@ -197,5 +197,34 @@ describe("pickForRange: each range button shows the series that covers it", () =
   it("falls back to the longest series when nothing spans the range, and handles none", () => {
     expect(pickForRange([daily], days("1y"))).toBe(daily);
     expect(pickForRange([], 14)).toBeNull();
+  });
+});
+
+describe("plottable edges", () => {
+  const day = 86_400_000;
+  const t0 = Date.parse("2026-11-01");
+  it("trims trailing nulls so coverage ends at the last real value, keeping internal gaps", () => {
+    const rows = [
+      { t: t0, k: 10 },
+      { t: t0 + day, k: null },
+      { t: t0 + 2 * day, k: 12 },
+      { t: t0 + 40 * day, k: null },
+      { t: t0 + 58 * day, k: null },
+    ];
+    const p = plottable(rows, "k")!;
+    expect(p.end).toBe(t0 + 2 * day);
+    expect(p.rows.map((r) => r.k)).toEqual([10, null, 12]);
+  });
+  it("a November-only daily series no longer outranks weekly data ending in late December for 2W", () => {
+    const daily = plottable([{ t: t0, k: 1 }, { t: t0 + 29 * day, k: 2 }, { t: t0 + 58 * day, k: null }], "k")!;
+    const weekly = plottable([{ t: t0 - 300 * day, k: 5 }, { t: t0 + 58 * day, k: 6 }], "k")!;
+    const opts = [
+      { rows: daily.rows, dataKey: "k", display: true, start: daily.start, end: daily.end },
+      { rows: weekly.rows, dataKey: "k", display: true, start: weekly.start, end: weekly.end },
+    ];
+    expect(pickForRange(opts, 14)!.end).toBe(weekly.end);
+  });
+  it("returns null for fewer than two plotted values", () => {
+    expect(plottable([{ t: t0, k: 1 }, { t: t0 + day, k: null }], "k")).toBeNull();
   });
 });

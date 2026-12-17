@@ -29,25 +29,25 @@ test("no page shows providers, APIs or the sources page (D-016)", async ({ page 
   expect(res?.status()).toBe(404);
 });
 
-test("detail page explains the trend and charts search history with range buttons", async ({ page }) => {
+test("detail page explains the trend and its search chart switches with each range", async ({ page }) => {
+  // Dior Jeans is the known multi-series case (daily month + weekly history); the chart is mandatory.
   await page.goto("/");
-  await page.getByRole("table").getByRole("rowheader").first().getByRole("link").click();
+  await page.getByRole("table").getByRole("link", { name: "Dior Jeans", exact: true }).click();
   for (const name of ["Why it's trending", "Search history"]) {
     await expect(page.getByRole("heading", { name })).toBeVisible();
   }
   const ranges = page.getByRole("group", { name: "Chart range" });
-  if (await ranges.count()) {
-    await expect(ranges.getByRole("button", { name: "3M" })).toHaveAttribute("aria-pressed", "true");
-    for (const label of ["2W", "1M", "3M", "1Y", "All"]) await expect(ranges.getByRole("button", { name: label })).toBeVisible();
-    // The view really changes: a short range and the full history draw different point counts.
-    const chart = page.locator("[data-range]");
-    await ranges.getByRole("button", { name: "1M" }).click();
-    await expect(chart).toHaveAttribute("data-range", "1m");
-    const short = await chart.getAttribute("aria-label");
-    await ranges.getByRole("button", { name: "All" }).click();
-    await expect(chart).toHaveAttribute("data-range", "all");
-    expect(await chart.getAttribute("aria-label")).not.toBe(short);
-  }
+  await expect(ranges.getByRole("button", { name: "3M" })).toHaveAttribute("aria-pressed", "true");
+  for (const label of ["2W", "1M", "3M", "1Y", "All"]) await expect(ranges.getByRole("button", { name: label })).toBeVisible();
+  const chart = page.locator("[data-range]");
+  await ranges.getByRole("button", { name: "1M" }).click();
+  await expect(chart).toHaveAttribute("data-range", "1m");
+  const short = Number((await chart.getAttribute("aria-label"))!.match(/(\d+) points/)![1]);
+  await ranges.getByRole("button", { name: "All" }).click();
+  await expect(chart).toHaveAttribute("data-range", "all");
+  const all = Number((await chart.getAttribute("aria-label"))!.match(/(\d+) points/)![1]);
+  expect(short).toBeGreaterThan(1);
+  expect(all).toBeGreaterThan(short);
   await expect(page.getByRole("navigation", { name: "Chart period" })).toHaveCount(0);
 });
 

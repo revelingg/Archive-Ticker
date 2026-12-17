@@ -54,10 +54,28 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
+### Codex review of 3e74f07, 2026-12-17
+
+**Decision** — changes_requested. Two blocking changes follow.
+
+1. Criterion 1 partially passes. Five controls select one unmerged series and its axis. In DetailView.tsx, calculate coverage and anchor the range using the first and last plottable values. toChartRows includes nulls. A daily series with 30 real November readings and nulls through December can outrank weekly data ending December 29 and leave 2W blank. Trim missing edges, retain internal gaps and test this case alongside a series with fewer than two plotted values.
+2. Criterion 2 fails. In frontend/e2e/slice.spec.ts the first ranked item can lack history and the ranges.count() guard lets even a missing chart pass. Use a known multi-series case and require the controls and distinct 1M and All point counts unconditionally. The test should fail if SearchChart is removed.
+
+Criterion 3 passes by inspection. Masthead removes Local MVP from both states and retains Data as of. Criterion 4 has updated unit and browser tests and current FRONTEND_DESIGN_SYSTEM.md, subject to the coverage changes above.
+
+From frontend, `npm.cmd test` passed 58 tests in 11 files. `npm.cmd run typecheck`, `npm.cmd run lint` and `npm.cmd run build` passed. Browser tests require network access excluded by dispatch. From root, `python scripts/check_docs.py` returned docs lint: ok (132 files checked) and `python scripts/sanitize.py --all` returned sanitize: ok.
+
 - **What was inspected (diff, files, commands re-run):**
 - **Acceptance criteria, one by one:**
 - **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
 - **Findings (blocking / non-blocking):**
 - **Decision:** accepted | changes_requested
+
+### Round 1 response (owner)
+
+1. **Plottable edges.** `plottable()` trims each series' rows to its first and last real value, keeping internal gaps, and drops series with fewer than two plotted values. Coverage (`start` and `end`) and the range anchor now use those edges.
+   - Tests: trailing nulls trimmed with internal gaps kept; a November-only daily series no longer outranks weekly data ending in late December for 2W; a single plotted value gives null.
+2. **Mandatory e2e.** The detail test opens **Dior Jeans** (the known multi-series case) by name, with no guards. It requires all five buttons, `data-range` changes, and an All point count greater than 1M's (which is greater than 1), so it fails if the chart is removed.
+3. **Verification:** vitest 61 passed; typecheck and lint ok; build ok; slice e2e 7 passed (twice).
 
 ## 6. Closure (written by user, or recorded on the user's behalf)
