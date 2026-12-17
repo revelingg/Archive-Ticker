@@ -1,6 +1,6 @@
 # Archive Ticker: frontend
 
-> **Status:** M5 slice UI, reworked as a market board per D-016 (FE-005, in review); M2 catalog · see [docs/ROADMAP.md](../docs/ROADMAP.md) and [docs/FRONTEND_DESIGN_SYSTEM.md](../docs/FRONTEND_DESIGN_SYSTEM.md).
+> **Status:** M5 slice UI, reworked as a market board per D-016 (FE-005, accepted); M2 catalog · see [docs/ROADMAP.md](../docs/ROADMAP.md) and [docs/FRONTEND_DESIGN_SYSTEM.md](../docs/FRONTEND_DESIGN_SYSTEM.md).
 
 This is a Next.js 16 app (App Router, Cache Components) with TypeScript and Tailwind 4.
 Read `AGENTS.md` first: this Next.js version differs from older ones, and its docs are
