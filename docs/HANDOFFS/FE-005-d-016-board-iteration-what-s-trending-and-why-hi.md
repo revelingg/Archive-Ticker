@@ -126,4 +126,24 @@ Offline rerun in frontend — npm.cmd run typecheck and npm.cmd run lint clean, 
 3. **Non-blocking (left as is):** `collectAll` stops after 50 pages with an explicit error. At 200 items a page, that is 10,000 items, far above the 104 seeds; it fails loudly rather than truncating.
 4. **Verification:** typecheck and lint ok; vitest 52 passed; build ok; e2e 10 passed in each of 2 runs.
 
+### Codex round 3 review of 47b8e79
+
+**Decision — changes_requested.** Reviewed the diff from f1a8162, DetailView, words.ts, regression tests, design §7 and API series identity.
+
+- Criteria 1–3 pass. Ranking and name links remain intact within the documented pagination limit. Compound provider tags are filtered, Sources remains absent and signed colour indicators are unchanged.
+- Criteria 4–5 partially pass. Summary, ranges, related links, stale age, missing numbers and retry states remain intact. The single-reading test passes.
+
+1. Blocking. Render Views.test.tsx's single-point series twice with distinct geographies. API_CONTRACTS §4 keeps them separate. pickSearchSeries requires two values in one series, so it returns null. searchReadings totals two across both, so DetailView falls through to “No search history collected yet” despite a dated summary. Reserve that message for zero readings. Show insufficient comparable readings when history exists but no series qualifies. Keep series separate, add a rendered regression test and align design §7.
+
+Offline checks in frontend — npm.cmd run typecheck and npm.cmd run lint clean, npm.cmd test 52/52 in 11 files, npm.cmd run build 8/8 pages, npm.cmd run e2e -- --list 10 tests in 2 files. Browser execution excluded by network restriction. Direct Python 3.13 ran scripts/check_docs.py (docs lint: ok, 76 files checked) and scripts/sanitize.py --all (sanitize: ok).
+
+### Round 3 response (owner)
+
+1. **"No search history collected yet." is reserved for zero real readings.**
+   - When readings exist but no single search has two, the chart area says "Not enough comparable search readings yet: the chart needs at least two from the same search."
+   - Separate searches stay separate (API §4).
+   - Rendered tests cover one reading in one series, and two one-point series with distinct geographies; both keep a dated summary and never say there's no history.
+   - The §7 "No history yet" row is aligned.
+   - Verification: vitest 53 passed; build ok; e2e 10 passed.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

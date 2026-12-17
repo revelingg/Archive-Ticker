@@ -111,7 +111,33 @@ describe("DetailView", () => {
     render(<DetailView trend={trend} obs={{ ok: true, data: { series: [one] } }} posts={okPosts} retryHref="/index/x" />);
     expect(screen.getByText(/Search history goes back to November 2026/)).toBeTruthy();
     const history = screen.getByRole("region", { name: "Search history" });
-    expect(within(history).getByText(/Only one search reading so far/)).toBeTruthy();
+    expect(within(history).getByText(/Not enough comparable search readings yet/)).toBeTruthy();
+    expect(within(history).queryByText(/No search history collected/)).toBeNull();
+  });
+
+  it("with two one-point series (separate searches), never says no history was collected", () => {
+    const point = (geography: string, at: string): components["schemas"]["Series"] => ({
+      source: { id: "s", name: "internal" },
+      metric_name: "trends_interest_index",
+      signal_family: "search_interest",
+      unit: "index",
+      geography,
+      language: null,
+      methodology_version: "v0",
+      window_seconds: null,
+      points: [{ measured_at: at, value: 30, quality_status: "measured", value_nature: "normalized", collected_at: at }],
+    });
+    render(
+      <DetailView
+        trend={trend}
+        obs={{ ok: true, data: { series: [point("US", "2026-10-01T00:00:00Z"), point("GB", "2026-11-01T00:00:00Z")] } }}
+        posts={okPosts}
+        retryHref="/index/x"
+      />,
+    );
+    expect(screen.getByText(/Search history goes back to October 2026/)).toBeTruthy();
+    const history = screen.getByRole("region", { name: "Search history" });
+    expect(within(history).getByText(/Not enough comparable search readings yet/)).toBeTruthy();
     expect(within(history).queryByText(/No search history collected/)).toBeNull();
   });
 });

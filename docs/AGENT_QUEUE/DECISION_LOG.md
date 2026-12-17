@@ -148,3 +148,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-17T00:13:40Z | BE-011 | awaiting_approval → ready | claude (delegated) | Fits the approved roadmap: a correctness fix to M4 scoring found in the owner walkthrough (D-016); the owner needs accurate logic before funding collection. |
 | 2026-12-17T00:14:53Z | FE-005 | under_review → changes_requested | codex | Section 5: paginate all trends, filter provenance tags, ground summary claims and preserve partial failure retries. Align state docs. |
 | 2026-12-17T00:19:22Z | FE-005 | under_review → changes_requested | codex | Section 5 round 2: filter compound provider tags and distinguish one valued search point from absent history. |
+| 2026-12-17T00:22:19Z | FE-005 | under_review → changes_requested | codex | Section 5 round 3: two separate one-point series still produce a false no-history message. Reserve absence for zero readings. |

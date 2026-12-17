@@ -96,9 +96,9 @@ export function DetailView({ trend: t, obs, posts, retryHref }: Props) {
           <SearchChart rows={chart.rows} dataKey={chart.lines[0].key} rising={tone === "flat" ? null : tone === "up"} />
         ) : (
           <p className="text-sm text-ink-muted">
-            {searchReadings(series ?? []) === 1
-              ? "Only one search reading so far: the chart needs at least two."
-              : "No search history collected yet."}
+            {searchReadings(series ?? []) === 0
+              ? "No search history collected yet."
+              : "Not enough comparable search readings yet: the chart needs at least two from the same search."}
           </p>
         )}
       </section>
