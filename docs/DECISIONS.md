@@ -407,3 +407,13 @@ supersedes the old one rather than editing it.
 - **Follow-ups:**
   - **LLM-assisted search expansion.** It will plan searches from the seeds plus the knowledge base. This is M6 and needs the AI provider and key decision (O5).
   - **Scoring fix.** Weekly-only search history should support a comparison instead of returning `insufficient_data`.
+
+## D-017: OpenAI is the AI provider for the search and expansion engine (2026-12-17)
+
+- **Decided by:** the user: "also use open ai api for the ai providor of our search engine".
+- **Context:** M6 (discovery) plans searches from the seeds plus the knowledge base (D-015) and expands them with an LLM (D-010, D-012, D-014). Search terms currently come from each seed's configured aliases and keywords; no LLM is used yet.
+- **Decisions:**
+  1. **Provider.** The OpenAI API powers the LLM-assisted search planner and expander. Its key is `OPENAI_API_KEY` in the owner's local `.env`, and is never committed or pasted into chat. The model is configurable (`OPENAI_MODEL`); the M6 card chooses a cost-efficient default and verifies it at implementation time.
+  2. **Budget.** A monthly cap, `OPENAI_MONTHLY_BUDGET_USD`, is enforced in-app like the Apify guard. The owner also sets the same limit in the OpenAI dashboard.
+  3. **Role.** The LLM proposes search terms and candidate entities from the seeds and the knowledge base. Measured observations still decide trends; LLM output is never shown as data.
+- **Supersedes:** the O5 assumption of `ANTHROPIC_API_KEY` in ROADMAP.md.

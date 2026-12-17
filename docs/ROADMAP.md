@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-16 (FE-005). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-17 (D-017). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -200,7 +200,7 @@ charges (`reconcile`).
 
 | Milestone | Outcome | Gates |
 |---|---|---|
-| M6 Discovery | **Smart alias and keyword research** (D-010, raised priority), expanded by D-012 to item categories, learned named items, and **creative directors with dated, source-verified tenures** across all seeded designers. **Discovery-first (D-014):** collection starts from seeds only, and brand × item candidates are extracted from posts and rising searches, then promoted through review. Design: [DISCOVERY.md](DISCOVERY.md) (radar, focus and deep-dive tiers). Plus AI-assisted designer discovery with a review queue | Owner action O5 (an AI key, paid) |
+| M6 Discovery (OpenAI-assisted, D-017) | **Smart alias and keyword research** (D-010, raised priority), expanded by D-012 to item categories, learned named items, and **creative directors with dated, source-verified tenures** across all seeded designers. **Discovery-first (D-014):** collection starts from seeds only, and brand × item candidates are extracted from posts and rising searches, then promoted through review. Design: [DISCOVERY.md](DISCOVERY.md) (radar, focus and deep-dive tiers). Plus AI-assisted designer discovery with a review queue | Owner action O5 (an AI key, paid) |
 | M7 Watchlists and alerts | Watch, in-app alerts | n/a |
 | M8 More sources | A second and third source, one at a time | Owner approval of each provider |
 | M9 Hardening and SaaS readiness | Authentication, deployment, backups, CI, rate limits | Escalated: release, security, cost |
@@ -247,7 +247,7 @@ your local `.env` using the variable names shown.
 |---|---|---|---|---|
 | O0 | Google Trends 5-year exports | **Done** 2026-12-15 (disabled fallback pending approval, initial backfill via Apify) | Free | `data/imports/trends_csv/` |
 | **O6** | **Create an Apify account, choose a plan, set a monthly spend limit in the Apify console, and put the API token in `.env`** | **M3a real runs** (development can start without it) | About $18-54/month before extras at full scale. Reserve free credit for verification | `APIFY_API_TOKEN`, `APIFY_MONTHLY_BUDGET_USD` |
-| O5 | AI provider key, *if* approved (P4) and you approve the spend; set a monthly limit | M6 (smart alias research) | Paid | `ANTHROPIC_API_KEY` |
+| **O5** | **OpenAI API key (D-017): create a key, set a monthly spend limit in the OpenAI dashboard, put both in `.env`** | **M6: the LLM-assisted search planner** | Paid; the cap is your choice | `OPENAI_API_KEY`, `OPENAI_MONTHLY_BUDGET_USD` |
 | ~~O1, O2, O4~~ | ~~Google Trends API, Reddit app, YouTube key~~ | Not needed (D-011: Apify instead) | n/a | n/a |
 
 **Apify cost estimate (slice: 2 entities, one query each).** These use the free-tier

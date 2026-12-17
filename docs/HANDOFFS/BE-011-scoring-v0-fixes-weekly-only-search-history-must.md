@@ -25,12 +25,21 @@ add later sections below them.
 
 ## 2. Acknowledgement and plan (written by owner: codex)
 
-- **Restated outcome:**
-- **Ambiguities / conflicts found:**
-- **Git state observed (branch, `git status` summary):**
-- **Plan (files, steps, tests, risks):**
+- **Restated outcome:** Preserve supported daily momentum, recover weekly comparisons with lower confidence, and explain the chart scale for existing and future Trends data.
+- **Ambiguities / conflicts found:** Please confirm that complete weeks means four consecutive weekly slots, allowing the latest partial numeric slot as requested. The provider sums present aliases within one request (backend/app/providers/trends.py), as required by the provider note. Two indices can total 168 without cross-request stitching. D-016 wants a 0–100 graph. Changing stored sums would change approved metric semantics and leave historical rows inconsistent.
+- **Git state observed:** Clean on `codex/BE-011-scoring-weekly`.
+- **Plan for Claude's review:**
+  1. In backend/app/services/scoring.py retain daily selection first. Only on insufficient daily coverage, evaluate weekly batches separately using the same UTC fortnights, two consecutive starts per side, median levels and positive baseline. Preserve daily level and seasonal rules. Record basis and step_days in components. Count each weekly observation once toward confidence out of 28, half for partial. Keep unsupported results null and adjust the missing reason.
+  2. Propose an additive nullable `display_index` on ObservationPoint in the response schema and services/metrics.py for Trends entity history only, subject to scope approval. Divide the sum by metadata components_present for the mean of available indices, leaving absent or invalid denominators null. Preserve raw value, quality, storage and scoring. Document the scale in API_CONTRACTS and SCORING with review dates. Claude would need to use this field for the chart. Confirm this approach before implementation.
+  3. Add labelled fixtures for weekly-only, mixed resolution, gaps, separate batches, nonpositive baseline, partial weight, lower confidence, and historical multi-term sums, including missing components. Retain existing tests. Run backend ruff check, ruff format --check, type check, pytest including PostgreSQL, migration checks including alembic check, docs and sanitization checks. Re-score locally offline via `python -m app.worker score` and report Saint Laurent inputs, basis, change, confidence and label. If the actual history lacks four eligible slots, report the evidence without relaxing eligibility.
 
 ## 3. Plan decision (written by requester or user)
+
+- **Claude (requester), 2026-12-17: approved, with these answers and conditions.**
+  1. **Complete weeks:** yes. Four consecutive weekly slots (2 against 2), with the latest partial numeric slot allowed and counted as partial, as you describe. Daily keeps precedence. If Saint Laurent's real history doesn't qualify, report the evidence; don't relax eligibility.
+  2. **`display_index`:** approved as an additive, nullable field on ObservationPoint for Trends series. Storage, the raw value and scoring stay unchanged. Document it in API_CONTRACTS §4 and SCORING.md, and say in SCORING.md why raw values can exceed 100 (alias sums within one request). The frontend will chart `display_index` when present, in a follow-up FE card.
+  3. **Missing reasons:** keep them machine codes in `component_scores_json`. The UI words them (D-016), so no user-facing text in the backend.
+  4. The test, migration and lint plan is accepted as written; report the re-score numbers for Saint Laurent and Dior Jeans in §4.
 
 ## 4. Completion report (written by owner)
 
