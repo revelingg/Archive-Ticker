@@ -119,7 +119,8 @@ the user to switch agents for routine handoffs.
     Commit first. Codex stops on uncommitted changes it did not make, and a clean
     tree keeps Codex's diff reviewable on its own.
   - The previous dispatch must have made progress.
-  - Fewer than 3 change-request rounds. After 3, escalate instead of looping.
+  - Fewer than 3 change-request rounds. After 3, escalate instead of looping. A user
+    de-escalation logged after the latest change request grants exactly one more round.
 - **While Codex runs, Claude edits nothing.** Run the dispatcher in the background
   and wait for it to finish.
 - **Record.** Every run is logged on the card: exit code, duration, status change,

@@ -10,7 +10,8 @@ Safety rails:
 - Sandbox is always `workspace-write` (no network, writes confined to the repo). Never
   `danger-full-access`, never the bypass flags, never `--trust`.  # sanitize: allow (documents the prohibition)
 - Refuses when Codex has nothing to do on the task, when the previous dispatch made no
-  progress, after MAX_REVIEW_ROUNDS change-request rounds (escalate instead), or when
+  progress, after MAX_REVIEW_ROUNDS change-request rounds (escalate instead; a user de-escalation
+  logged after the latest change request grants one more round), or when
   the working tree has ANY uncommitted change. Codex is told to stop on changes it did
   not make, so Claude commits (queue files included) before every dispatch.
 - Each run is logged on the card. Codex's final message and stderr are kept in
@@ -139,7 +140,10 @@ def main() -> None:
                   "(log a decision note saying what you fixed), then retry explicitly with --force, or escalate.")
     # Review rounds: count only real under_review -> changes_requested transitions.
     rounds = sum(1 for f, t, _ in entries if f == "under_review" and t == "changes_requested")
-    if rounds >= MAX_REVIEW_ROUNDS:
+    # Past the limit, only a user de-escalation logged after the latest change request grants one more round.
+    last_cr = max((i for i, (f, t, _) in enumerate(entries) if f == "under_review" and t == "changes_requested"), default=-1)
+    granted = any(n.startswith("DE-ESCALATION:") for _, _, n in entries[last_cr + 1:])
+    if rounds >= MAX_REVIEW_ROUNDS and not granted:
         q.die(f"{a.id}: {rounds} change-request rounds already. Escalate to the user instead of looping.")
     dirty = git_dirty()
     if dirty:
