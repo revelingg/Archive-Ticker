@@ -125,8 +125,9 @@ Use a loopback DATABASE_URL without query parameters or PostgreSQL service,
 hostaddr or options overrides. Each run migrates and seeds a new
 `at_e2e_<uuid>` database. Check http://127.0.0.1:8010/api/v1/health before
 starting a separate Next server with `API_BASE_URL=http://127.0.0.1:8010`.
-Keep read-only specs on the normal stack. Stop the launcher with Ctrl+C
-to remove its database. A forced kill can leave an orphan that later runs ignore.
+Keep read-only specs on the normal stack. For automation, add `--stop-on-eof`, keep
+a pipe open to stdin, then close it and await launcher exit before teardown.
+Ctrl+C or Windows Ctrl+Break also stops the server and removes its database. A forced kill can leave an orphan that later runs ignore.
 For offline API checks use `pytest -m "not postgres"` with the in-memory test
 fixture and `alembic upgrade head --sql` for SQL generation. Run the full suite
 before acceptance. Run `pytest -m "not postgres" tests/test_plans__fixture.py`

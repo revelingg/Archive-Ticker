@@ -54,6 +54,14 @@ add later sections below them.
 - Real PostgreSQL and in-process TestClient verified health, 104 designers including Undercover, write isolation and teardown twice. Simulated creation denial and seed failure. No live HTTP or Playwright run under dispatch network restrictions. Claude owns frontend routing and live integration.
 - README updated. From root `python scripts/check_docs.py` docs lint: ok (148 files checked). `python scripts/sanitize.py --all` sanitize: ok. One sanitize: allow marker covers the guarded teardown statement for this run's successfully created database only.
 
+### Revision 1 (Codex)
+
+- Updated both backend test files and README. Run with `--stop-on-eof` and piped stdin, close the pipe and wait for exit before runner teardown. SIGBREAK also requests graceful shutdown. Hard kills still risk orphans.
+- Real Windows subprocess tests waited for Uvicorn startup, closed stdin or sent CTRL_BREAK_EVENT to a new process group, checked exit 0 and verified removal in pg_database. No frontend changes.
+- From backend with the virtual environment active, `pytest tests/test_e2e_stack.py -q --tb=short --basetemp=".pytest_cache/be014-$([guid]::NewGuid())"` gave 6 passed, 1 warning in 6.12s. `pytest -q --tb=short --basetemp=".pytest_cache/be014-$([guid]::NewGuid())"` gave 175 passed, 1 warning in 43.98s (same Starlette deprecation).
+- `ruff check .` All checks passed! `ruff format --check .` 67 files already formatted. `mypy app tests` Success: no issues found in 58 source files. `alembic check` No new upgrade operations detected. `alembic upgrade head --sql` exited 0.
+- From root with backend Python, `python scripts/check_docs.py` docs lint: ok (180 files checked). `python scripts/sanitize.py --all` sanitize: ok.
+
 ## 5. Review (written by reviewer: claude)
 
 - **Guard review:**
@@ -72,4 +80,13 @@ add later sections below them.
        - (b) add an explicit stop channel the test runner can use before any kill, for example stopping when **stdin closes** or on a loopback-only `POST /__e2e/shutdown` bound to the launcher, never mounted in the real app.
      - Prefer (b) as the primary path and (a) as a backup.
      - Test: a real subprocess lifecycle that stops through each supported channel and asserts the database is gone, on Windows, where the suite runs.
+### Round 2 review (Claude)
+
+- **Live on Windows**, with the launcher in its own console group via a subprocess harness:
+  - `--stop-on-eof` with stdin closed: exit 0, **0 leftover databases**;
+  - `CTRL_BREAK_EVENT`: exit 0, **0 leftover databases**.
+  - One database existed during each run.
+- **Suite:** pytest passed, including PostgreSQL and the new subprocess lifecycle tests; ruff and mypy clean; no `at_e2e_` databases remain afterwards.
+- **Decision:** accepted. The Playwright routing (the `write` project starts the launcher with `--stop-on-eof` and closes stdin in teardown) is Claude's follow-up FE card.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

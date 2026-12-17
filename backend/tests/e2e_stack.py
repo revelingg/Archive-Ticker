@@ -4,8 +4,11 @@ import argparse
 import os
 import re
 import signal
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
+from threading import Thread
+from types import FrameType
 from uuid import uuid4
 
 import uvicorn
@@ -95,10 +98,30 @@ def stack() -> Iterator[str]:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8010)
-    port = parser.parse_args().port
-    signal.signal(signal.SIGTERM, signal.default_int_handler)
-    try:
-        with stack():
-            uvicorn.run(app, host="127.0.0.1", port=port)
-    except KeyboardInterrupt:
-        pass
+    parser.add_argument(
+        "--stop-on-eof", action="store_true", help="Stop when the runner closes stdin"
+    )
+    options = parser.parse_args()
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=options.port))
+
+    def stop(signum: int, frame: FrameType | None) -> None:
+        server.should_exit = True
+
+    def watch_input() -> None:
+        try:
+            while os.read(0, 4096):
+                pass
+        finally:
+            server.should_exit = True
+
+    # Uvicorn replays captured signals after restoring these handlers.
+    signal.signal(signal.SIGINT, stop)
+    signal.signal(signal.SIGTERM, stop)
+    if sys.platform == "win32":
+        signal.signal(signal.SIGBREAK, stop)
+    if options.stop_on_eof:
+        Thread(target=watch_input, daemon=True).start()
+    with stack() as name:
+        print(name, flush=True)
+        if not server.should_exit:
+            server.run()

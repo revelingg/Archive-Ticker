@@ -177,3 +177,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-17T08:07:34Z | BE-014 | awaiting_approval → ready | claude (delegated) | Fits approved scope: test hygiene preventing writes to the owner DB (owner approved the cleanup 2026-12-17). |
 | 2026-12-17T08:08:42Z | BE-014 | plan_proposed → in_progress | claude | Plan approved: fail closed without CREATE DATABASE; recognisable at_e2e_ prefix, no sweeping; loopback port 8010. |
 | 2026-12-17T08:13:20Z | BE-014 | under_review → changes_requested | claude | Isolation verified live (write to throwaway, real DB untouched), but Windows Ctrl+Break exits code 3 without cleanup (orphan left, dropped by Claude). Need SIGBREAK handling + explicit stop channel (stdin close or launcher-only shutdown route) with Windows subprocess tests. |
+| 2026-12-17T08:16:47Z | BE-014 | under_review → accepted | claude | Both stop channels exit 0 with no leftover DB on Windows; suite green. |
+| 2026-12-17T08:16:48Z | BE-014 | accepted → completed | claude (delegated) | Closed under D-005; Playwright wiring next (FE). |

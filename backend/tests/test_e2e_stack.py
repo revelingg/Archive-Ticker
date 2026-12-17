@@ -1,5 +1,10 @@
 """Synthetic catalog writes confined to disposable test databases."""
 
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import e2e_stack as launcher
@@ -85,3 +90,51 @@ def test_two_runs() -> None:
             assert len(client.get(base + "?q=Fixture").json()["items"]) == 1
         assert_removed(name)
     assert len(names) == 2
+
+
+@pytest.mark.postgres
+@pytest.mark.parametrize(
+    "channel",
+    ["stdin", "break"]
+    if sys.platform == "win32"
+    else ["stdin", "interrupt", "terminate"],
+)
+def test_launcher_shutdown(channel: str, tmp_path: Path) -> None:
+    log = tmp_path / "launcher.log"
+    flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
+    with (
+        log.open("w") as output,
+        subprocess.Popen(
+            [sys.executable, "-m", "tests.e2e_stack", "--port", "0", "--stop-on-eof"],
+            stdin=subprocess.PIPE,
+            stdout=output,
+            stderr=output,
+            creationflags=flags,
+        ) as child,
+    ):
+        assert child.stdin is not None
+        try:
+            deadline = time.monotonic() + 30
+            while "Uvicorn running on" not in log.read_text():
+                assert child.poll() is None and time.monotonic() < deadline, (
+                    log.read_text()
+                )
+                time.sleep(0.05)
+            name = next(
+                line
+                for line in log.read_text().splitlines()
+                if line.startswith("at_e2e_")
+            )
+            if channel == "stdin":
+                child.stdin.close()
+            elif sys.platform == "win32":
+                child.send_signal(signal.CTRL_BREAK_EVENT)
+            else:
+                child.send_signal(
+                    signal.SIGINT if channel == "interrupt" else signal.SIGTERM
+                )
+            assert child.wait(timeout=15) == 0, log.read_text()
+        finally:
+            child.stdin.close()
+            child.wait(timeout=15)
+    assert_removed(name)
