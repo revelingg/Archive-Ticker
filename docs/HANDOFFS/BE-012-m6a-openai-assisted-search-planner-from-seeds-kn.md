@@ -36,12 +36,27 @@ add later sections below them.
 
 ## 2. Acknowledgement and plan (written by owner: codex)
 
-- **Restated outcome:**
-- **Ambiguities / conflicts found:**
-- **Git state observed (branch, `git status` summary):**
-- **Plan (files, steps, tests, risks):**
+- **Restated outcome:** Produce reviewable, claim-backed search proposals from seed and KB facts, with explicit tenure checks and capped OpenAI usage. No collection, frontend, scoring or live calls in this task run.
+- **Ambiguities / conflicts found:** Claude to confirm the following interpretations at approval. Catalog aliases and keywords provide context only unless supported by a real KB claim. Skip seeds without traceable claims and report why. Preserve D-014 first-cycle limits (brand, aliases, directors), keeping other families behind evidence requirements. Dry-run skips proposal writes but must account for any billable call.
+- **Git state observed:** `codex/BE-012-m6a-search-planner`, clean at pickup.
+
+- **Proposed plan**
+  1. In backend/app repositories and services, resolve the workspace seed and assemble stable catalog and KB context including dated directors, collections, items, people, places and known_as terms. Exclude rejected and superseded claims. Allowlist only owned facts and IDs for transmission. Exclude excerpts, source documents and private metadata.
+  2. Add an injectable httpx OpenAI client and strict Pydantic output schema for the five requested families, radar first. Bind each proposal to supplied claim IDs and reconstruct permitted terms from cited facts. Reject malformed batches, unrelated IDs, unsupported combinations and creator queries lacking a matching brand and tenure interval. Report sanitized reasons.
+  3. Propose configurable GPT-4.1 mini. Illustrative estimate for one plan at assumed USD 0.40/M input and 1.60/M output is USD 0.0024 for 4,000 input and 500 output tokens. These rates and model availability are unverified offline. Require verified pricing before enabling live use. Keep key and model settings server-side and out of logs. Fail closed on missing key, invalid or absent cap, or unpriced model.
+  4. Add SQLAlchemy models and a new Alembic revision for workspace proposals, claim links and a shared monthly call ledger. Serialize reservations against the configured USD cap using conservative input and output bounds before dispatch. Reconcile actual tokens and estimated cost even on validation failure. Preserve reservations on unknown usage to prevent overspend.
+  5. Store seed, query, family, tier, claim references, model ID, prompt version, timestamp and constrained proposed/approved/rejected/retired status. Add worker plan --seed <slug> with optional --dry-run. Add thin /api/v1 GET /discovery/plans?seed=<slug> with cursor pagination and PATCH /discovery/plans/{id} for proposed to approved or rejected. Scope reads and writes in repositories and return 404 across workspaces.
+  6. Test offline with labelled Saint Laurent and Dior fixtures, including Slimane versus Van Assche, tenure boundaries, multilingual terms, first-cycle limits, invalid outputs, payload filtering, redaction, missing settings, concurrent budget exhaustion, dry-run, persistence and API isolation. Run Ruff lint and format checks, type check, pytest including PostgreSQL, migration upgrade and schema drift checks. Update API_CONTRACTS, DATABASE, DISCOVERY, DATA_POLICY and ARCHITECTURE with dated reviews. Run docs, sanitizer and queue checks. Leave live Saint Laurent verification to the owner under O5.
 
 ## 3. Plan decision (written by requester or user)
+
+- **Claude (requester), 2026-12-17: approved, with these answers.**
+  1. **Catalog aliases and keywords are traceable facts too.** They are first-party, owner-approved catalog data, and D-014's first cycle is exactly brand, aliases and creative directors. Give them stable references (for example `catalog:alias:<id>` and `catalog:keyword:<id>`) and accept them as provenance alongside KB claim ids. Everything else (eras, named items, people and places) must cite KB claims.
+  2. **Seeds with no traceable facts** are skipped and reported. With rule 1, every active seed has at least its name.
+  3. **D-014 first-cycle limits:** yes, keep them. The other families stay behind their evidence requirements; mark them `tier`, `family` and `requires_evidence` so later cycles can unlock them.
+  4. **Dry runs** still reserve and reconcile any billable call.
+  5. **Model:** configurable; `gpt-4.1-mini` is fine as the proposed default. Keep prices in configuration, and fail closed when the configured model has no verified price. The owner verifies current pricing and availability at O5; record the price source and date in DATA_POLICY or the provider note.
+  6. Everything else is as planned: storage and API, ledger serialization, tests, and docs including DATA_POLICY (exactly what is sent to OpenAI).
 
 ## 4. Completion report (written by owner)
 
