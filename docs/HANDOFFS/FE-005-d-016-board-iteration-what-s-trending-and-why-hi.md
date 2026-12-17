@@ -64,6 +64,20 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
+### Codex review of 233ed82 against 14af32f
+
+**Decision — changes_requested.** Reviewed the Board, Index, detail, summary, chart, styles, route removal, tests and D-016.
+
+1. Partial. Names link directly and dossier buttons are gone. In frontend/src/app/page.tsx, BoardContent requests only 200 trends and ignores page.next_cursor. Follow every cursor before ranking, counting and selecting movers. Surface a later page failure with retry. Test a second page containing the largest mover.
+2. Partial. Sources route and navigation are gone. In frontend/src/lib/words.ts, topHashtags passes arbitrary tags such as #googletrends into the summary. Exclude provider, API and metric identifiers before selecting tags. Test mixed-case names and ordinary fashion tags.
+3. Pass by inspection. Change uses signed arrows and green/red tokens.
+4. Partial. Summary, four ranges and related links replace the tabs. In buildSummary, firstSearch counts null observations and the fallback claims nothing was collected even with social data. Use actual valued points, distinguish missing search history from missing data overall, and avoid asserting incomplete weeks or a next-scan recovery without evidence. Test null-only and social-only inputs.
+5. Partial. Missing numbers, stale ages and primary retry paths remain. Detail converts failed observations and evidence to empty lists and Board silently drops failed reports. Preserve successful sections, suppress unsupported absence claims and give each failed read a view-preserving retry. Test partial failures alongside the backend-down case.
+
+Docs checked against D-016. Update FRONTEND_DESIGN_SYSTEM §7 to match DataAge's actual stale wording and reconcile its provider failure display with §6.
+
+Offline checks in frontend — npm.cmd run typecheck and npm.cmd run lint exited cleanly, npm.cmd test passed 40 tests across 9 files, npm.cmd run build generated 8/8 pages. npm.cmd run e2e -- --list discovered 10 tests. Browser execution requires network requests to the local stack and was excluded by dispatch. Using installed Python directly because the python alias failed, python scripts/check_docs.py returned docs lint: ok (76 files checked) and python scripts/sanitize.py --all returned sanitize: ok.
+
 - **What was inspected (diff, files, commands re-run):**
 - **Acceptance criteria, one by one:**
 - **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
