@@ -200,3 +200,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-19T15:35:16Z | BE-015 | under_review → changes_requested | claude | Radar Trends path passes; D-019 (owner, today) makes social niche-first: remove per-seed social dispatch from collection_cycle (Trends only), keep providers for the niche collector; test no social runs. |
 | 2026-12-19T15:38:11Z | BE-015 | under_review → accepted | claude | Trends-only scheduled collection verified; 179 tests; checks clean. |
 | 2026-12-19T15:38:11Z | BE-015 | accepted → completed | claude (delegated) | Closed under D-005; niche collector next. |
+| 2026-12-19T15:38:59Z | BE-016 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-19: 'ur simply scraping a fashion niche and seeing what designer is currently popping in the space' and 'social media posts should contribute to the score' (D-019). |
