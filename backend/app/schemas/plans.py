@@ -37,7 +37,7 @@ class Batch(BaseModel):
 
 class Decision(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    status: Literal["approved", "rejected"]
+    status: Literal["approved", "rejected", "retired"]
 
 
 class Plan(Choice):

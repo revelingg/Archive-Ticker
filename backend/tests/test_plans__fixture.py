@@ -47,7 +47,7 @@ def options() -> Options:
 @pytest.fixture
 def engine(db: sa.Connection) -> MagicMock:
     if db.dialect.name == "sqlite":
-        for table in (repo.nodes, repo.claims, repo.calls, repo.p):
+        for table in (repo.nodes, repo.claims, repo.calls):
             table.create(db)
     brand = stable_id("Dior")
     db.execute(
@@ -190,6 +190,19 @@ def test_review(
         )
     finally:
         app.dependency_overrides.pop(current_context)
+    items = client.get(path, params={"seed": "dior"}).json()["items"]
+    assert all(
+        i["status"] == ("proposed" if i["requires_evidence"] else "approved")
+        for i in items
+    )
+    auto = next(i for i in items if i["status"] == "approved")
+    assert (
+        client.patch(path + "/" + auto["id"], json={"status": "rejected"}).json()[
+            "status"
+        ]
+        == "rejected"
+    )
+    item = next(i for i in items if i["status"] == "proposed")
     url = path + "/" + item["id"]
     assert client.patch(url, json={"status": "approved"}).json()["status"] == "approved"
     assert client.patch(url, json={"status": "rejected"}).status_code == 409

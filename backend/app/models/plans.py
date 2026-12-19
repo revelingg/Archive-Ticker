@@ -20,6 +20,9 @@ def register_plans(metadata: sa.MetaData) -> None:
         field("prompt_version"),
         field("created_at", sa.DateTime(timezone=True)),
         field("status"),
+        field("auto_policy", sa.Text, True),
+        sa.Column("empty_cycles", sa.Integer, nullable=False, server_default="0"),
+        field("retirement_reason", sa.Text, True),
         sa.CheckConstraint(
             "status IN ('proposed','approved','rejected','retired')",
             name="ck_search_plans_status",

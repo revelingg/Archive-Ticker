@@ -441,3 +441,34 @@ supersedes the old one rather than editing it.
        - Listings are collected in scheduled batches and kept for **up to 48 hours**, so users have time to browse.
        - Pages and user refreshes read from that cache in segments and never trigger a paid run.
        - Each listing shows when it was last checked. Expired, sold or unverified listings are hidden, and auctions disappear at their deadline.
+
+## D-019: Niche-first social discovery; the score combines search, social and market signals; local English–Japanese retrieval model (2026-12-19)
+
+- **Decided by:** the user:
+  - "ur not social searching for every designer ur searching social media period and seeing what the latest talk is about ... simply scraping a fashion niche and seeing what designer is currently popping in the space what items are gaining value";
+  - "social media posts should contribute to the score thats what this entire thing is about. it should be an evaluation from google trends + marketplaces + social media discussions";
+  - "yes u can adopt the local model for english and jp".
+- **Decisions:**
+  1. **Social collection is niche-first, not per seed.**
+     - The engine samples the archive-fashion niche as a whole, starting from `#archivefashion` and related niche queries (DISCOVERY §8), on each platform, every cycle.
+     - It then **recognises** which designers, people, items and seasons are being discussed, using the seeds and the KB (aliases, Japanese names, product codes and tenures) for entity resolution.
+     - Seeds are recognition targets, not social search terms. Per-seed social searches are retired as the default.
+     - Google Trends stays per seed (radar, D-018).
+  2. **Social discussion contributes to the score.**
+     - Each entity's **niche share** (its share of the niche sample, window against window, on comparable recent samples) becomes a scored social component, once its sampling is validated: coverage, a stability floor and repost and alias handling.
+     - This supersedes SCORING.md's rule that social components stay null.
+     - Until validation passes, the component is computed and shown as low-confidence, never hidden as zero.
+  3. **The score is a composite of three signal families:**
+     - **search interest** (Google Trends);
+     - **social discussion** (niche share);
+     - **market** (marketplace signals: asking-price movement for a canonical item, listing activity, and sold or unavailable transitions where a source reports them).
+     - The market component measures **value and availability movement**, which is what "items gaining value" means. It's labelled as market data and never presented as proof of sales or demand on its own.
+     - Weights, confidence and missing-component handling go in SCORING.md.
+     - This refines the ARCHITECTURE §11 and SOURCING §1 evidence rule: marketplace data can enter the score as its own *market* component, but it is never relabelled as demand.
+  4. **Phasing.**
+     - Scoring v1 is search plus social (niche share). Market joins as soon as marketplace collection runs, which un-parks marketplace **collection for scoring**, under D-018's sourcing parameters: per-source terms review, the $19 Starter plan and the 48-hour cache.
+     - The user-facing sourcing experiences (Witch Hunt and Auto Sourcer) stay parked until the board is working.
+  5. **Retrieval model:** adopt the local multilingual E5 model for English and Japanese retrieval (D-018 scope). The production indexing details (vectors keyed by claim, model revision and input digest; benchmarks) go to a backend card.
+- **Budget note (estimate):**
+  - A niche sample of about 500 recent and 100 popular posts per platform per weekly window costs roughly $1.6 (Instagram) plus $2.2 (TikTok), about $3.8 a week or about $16 a month at the 2026-12-15 prices.
+  - That fits the $19 Starter plan, with Trends on top, only if run weekly or less. The cadence is checked against the guard before scheduling.

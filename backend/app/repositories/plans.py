@@ -163,6 +163,7 @@ def save(
     version: str,
 ) -> None:
     for choice in choices:
+        automatic = choice.tier == "radar" and not choice.requires_evidence
         db.execute(
             p.insert().values(
                 **choice.model_dump(),
@@ -170,7 +171,8 @@ def save(
                 id=uuid4(),
                 seed_id=seed,
                 created_at=datetime.now(UTC),
-                status="proposed",
+                status="approved" if automatic else "proposed",
+                auto_policy="radar-v1" if automatic else None,
                 model=model,
                 prompt_version=version,
             )
@@ -212,10 +214,19 @@ def read(
 
 
 def decide(db: sa.Connection, w: UUID, uid: UUID, status: str) -> Plan:
+    allowed = p.c.status == "proposed"
+    if status == "retired":
+        allowed = p.c.status.in_(("approved", "proposed"))
+    elif status == "rejected":
+        allowed = sa.or_(
+            allowed, sa.and_(p.c.status == "approved", p.c.auto_policy.is_not(None))
+        )
     changed = db.execute(
         p.update()
-        .where(p.c.workspace_id == w, p.c.id == uid, p.c.status == "proposed")
-        .values(status=status)
+        .where(p.c.workspace_id == w, p.c.id == uid, allowed)
+        .values(
+            status=status, retirement_reason="manual" if status == "retired" else None
+        )
     )
     items = read(db, w, uid=uid)
     if not items:

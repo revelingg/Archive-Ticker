@@ -1,6 +1,6 @@
 """Workspace-scoped collection writes and account-wide Apify reservations."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
@@ -14,6 +14,7 @@ from app.models import tables as t
 from app.providers.social import SOURCES, Snapshot
 from app.providers.trends import Batch, Point
 from app.repositories.catalog import resolve_context
+from app.repositories.radar import Inputs, radar
 from app.repositories.seed import hashtag
 
 e, a, s, r = t.entities, t.entity_aliases, t.data_sources, t.ingestion_runs
@@ -36,12 +37,24 @@ class Job:
     kind: str = ""
     provider_run_id: str | None = None
 
+    inputs: Inputs = field(default_factory=dict)
+
+    def provenance(self, term: str | None = None) -> dict[str, list[str]]:
+        ids = (
+            self.inputs[term]
+            if term and self.inputs
+            else [uid for group in self.inputs.values() for uid in group]
+        )
+        return {"plan_ids": ids} if ids else {}
+
     @property
     def request(self) -> dict[str, object]:
         data: dict[str, object] = {
             "entity_id": str(self.entity),
             "backfill": self.backfill,
         }
+        if self.inputs:
+            data["plan_inputs"] = self.inputs
         if self.kind:
             data.update(actor=self.kind, term=self.terms[0])
         if self.provider_run_id:
@@ -83,6 +96,7 @@ def reserve(
     budget: Decimal,
     dry: bool = False,
     kind: str = "",
+    inputs: Inputs | None = None,
 ) -> Job:
     w = resolve_context(db).workspace_id
     if not dry:
@@ -93,20 +107,29 @@ def reserve(
     except ValueError:
         match = e.c.slug == target
     entity = db.execute(select(e).where(e.c.workspace_id == w, match)).one()
-    terms = (
-        []
-        if kind
-        else [
-            entity.canonical_name,
-            *db.scalars(
-                select(a.c.alias)
-                .join(e, a.c.entity_id == e.c.id)
-                .where(e.c.workspace_id == w, e.c.id == entity.id)
-                .order_by(a.c.normalized_alias)
-            ),
-        ]
-    )
-    if kind:
+    if inputs:
+        terms = list(inputs)
+        if inputs not in radar(db, target).batches(kind):
+            gate = "plan_changed"
+        elif kind.startswith("ig_") and not terms[0].isalnum():
+            gate = "invalid_hashtag"
+        elif not all(term.strip() for term in terms):
+            gate = "invalid_query"
+    else:
+        terms = (
+            []
+            if kind
+            else [
+                entity.canonical_name,
+                *db.scalars(
+                    select(a.c.alias)
+                    .join(e, a.c.entity_id == e.c.id)
+                    .where(e.c.workspace_id == w, e.c.id == entity.id)
+                    .order_by(a.c.normalized_alias)
+                ),
+            ]
+        )
+    if kind and not inputs:
         cfg = t.entity_social_settings
         settings = db.execute(
             select(cfg).where(cfg.c.workspace_id == w, cfg.c.entity_id == entity.id)
@@ -186,6 +209,7 @@ def reserve(
         not kind and "succeeded" not in statuses,
         reason,
         kind,
+        inputs=inputs or {},
     )
     if not dry:
         db.execute(
@@ -331,6 +355,7 @@ def persist(db: Connection, job: Job, batch: Batch, points: list[Point]) -> int:
             value_nature="normalized",
             quality_status=p.quality,
             metadata_json={
+                **job.provenance(p.term),
                 "components_present": p.present,
                 "components_total": p.total,
             },
@@ -459,7 +484,11 @@ def persist_social(db: Connection, job: Job, snapshot: Snapshot) -> int:
                 **scope,
                 **{
                     **metric,
-                    "metadata_json": {**metric["metadata_json"], "record_ids": ids},
+                    "metadata_json": {
+                        **metric["metadata_json"],
+                        **job.provenance(),
+                        "record_ids": ids,
+                    },
                 },
                 entity_id=job.entity,
                 id=uuid4(),

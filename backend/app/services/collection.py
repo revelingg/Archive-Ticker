@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from contextlib import AbstractContextManager
+from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
@@ -24,8 +25,36 @@ from app.repositories.collection import (
     settle_stale,
     stale,
 )
+from app.repositories.radar import Inputs, Radar
 
 Transaction = Callable[[], AbstractContextManager[Connection]]
+
+
+@dataclass
+class Cycle:
+    plan: Radar
+    seen: set[str] = field(default_factory=set)
+    failed: set[str] = field(default_factory=set)
+    capped: bool = False
+
+
+def scheduled(
+    transaction: Transaction, options: Options, source: str, target: str, cycle: Cycle
+) -> None:
+    for kind in SOURCES.get(source, ("",)):
+        batches = cycle.plan.batches(kind)
+        if not batches:
+            print(f"skipped: {target} {source} no eligible terms")
+        for inputs in batches:
+            result = _one(
+                transaction, options, source, target, False, None, kind, inputs, cycle
+            )
+            print(result, flush=True)
+            if not result.startswith("succeeded:"):
+                for ids in inputs.values():
+                    cycle.failed.update(ids)
+            if cycle.capped:
+                return
 
 
 def collect(
@@ -57,6 +86,8 @@ def _one(
     dry: bool,
     path: Path | None,
     kind: str,
+    inputs: Inputs | None = None,
+    cycle: Cycle | None = None,
 ) -> str:
     def remember(run: str) -> None:
         with transaction() as db:
@@ -78,12 +109,15 @@ def _one(
             options.apify_monthly_budget_usd,
             dry,
             kind,
+            inputs,
         )
     if dry and kind:
         return f"dry-run: {kind}, {job.reason or 'ready'}"
     if dry:
         return f"dry-run: {len(job.terms)} terms, {'backfill' if job.backfill else 'refresh'}, {job.reason or 'ready'}"
     if job.reason:
+        if cycle and job.reason == "rate_limited":
+            cycle.capped = True
         return "skipped: " + job.reason
     try:
         if isinstance(adapter, Social):
@@ -91,12 +125,22 @@ def _one(
             with transaction() as db:
                 count = persist_social(db, job, snapshot)
                 finish(db, job, client.cost, count, count)
+            if cycle and client.cost is None:
+                cycle.failed.update(job.provenance().get("plan_ids", []))
+            if cycle and any(m["metric_value"] is not None for m in snapshot.metrics):
+                cycle.seen.update(job.provenance().get("plan_ids", []))
             return f"succeeded: {count} observations"
         batch = adapter.collect(job.terms, job.backfill)
         points = adapter.normalize(batch)
         with transaction() as db:
             count = persist(db, job, batch, points)
             finish(db, job, batch.cost, count, len(points))
+        if cycle:
+            if count == 0 or batch.cost is None:
+                cycle.failed.update(job.provenance().get("plan_ids", []))
+            for point in points:
+                if point.term and point.value is not None:
+                    cycle.seen.update(job.inputs[point.term])
         return f"succeeded: {count} observations"
     except Exception as exc:  # noqa: BLE001 - record failures without exposing provider payloads
         reason = (

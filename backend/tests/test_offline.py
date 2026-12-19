@@ -29,6 +29,12 @@ def test_baseline_sql() -> None:
             assert f"ALTER TABLE search_plans ADD COLUMN {added};" in sql
             assert "ALTER TABLE search_plans ALTER COLUMN tenures DROP DEFAULT;" in sql
             ddl = ddl.replace(definition + ", ", "")
+            for column in ("auto_policy", "empty_cycles", "retirement_reason"):
+                definition = str(
+                    CreateColumn(table.c[column]).compile(dialect=dialect())
+                )
+                assert f"ALTER TABLE search_plans ADD COLUMN {definition};" in sql
+                ddl = ddl.replace(definition + ", ", "")
         if table.name == "discovery_evidence":
             definition = str(CreateColumn(table.c.is_rising).compile(dialect=dialect()))
             assert f"ALTER TABLE discovery_evidence ADD COLUMN {definition};" in sql

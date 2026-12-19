@@ -1102,21 +1102,26 @@ def test_collection_cycle(
     db: Connection, monkeypatch: pytest.MonkeyPatch, options: Options
 ) -> None:
     steps: list[tuple[str, str]] = []
-    targets = [TARGET, "fixture-other"]
+    targets = [TARGET, "dior"]
     monkeypatch.setattr(worker, "engine", lambda: FixtureEngine(db))
     monkeypatch.setattr(
         worker, "reconcile", lambda *args: steps.append(("reconcile", ""))
     )
     monkeypatch.setattr(worker, "monitored", lambda db: targets)
     monkeypatch.setattr(
-        worker, "collect", lambda *args: steps.append((args[2], args[3]))
+        worker, "scheduled", lambda *args: steps.append((args[2], args[3]))
     )
     monkeypatch.setattr(worker, "score", lambda db: steps.append(("score", "")))
     worker.collection_cycle(options)
     assert steps == [
         ("reconcile", ""),
         *((SOURCE, target) for target in targets),
-        *((source, target) for target in targets for source in worker.SOURCES),
+        *(
+            (source, target)
+            for source in worker.SOURCES
+            for target in targets
+            if worker.radar(db, target).social
+        ),
         ("score", ""),
     ]
 
@@ -1146,3 +1151,144 @@ def test_reseed_social_defaults(db: Connection) -> None:
     seed(db)
     assert db.scalar(tag) == "customtag"
     assert db.scalar(select(sources.c.enabled).where(legacy)) is False
+
+
+def test_scheduled_radar(
+    db: Connection, options: Options, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.repositories.plans import decide, p, save
+    from app.repositories.seed import WORKSPACE
+    from app.schemas.plans import Choice
+
+    seed_id = stable_id("Dior Jeans")
+    cfg = t.entity_social_settings
+    assert list(worker.radar(db, TARGET).trends) == [
+        "Dior Jeans",
+        "Dior Denim",
+        "Dior Denim Jeans",
+    ]
+
+    def choice(term: str, gated: bool = False) -> Choice:
+        return Choice(
+            query=term,
+            family="name",
+            tier="radar",
+            requires_evidence=gated,
+            claim_ids=[],
+            tenures=[],
+        )
+
+    terms = [f"Fixture {i}" for i in range(6)]
+    save(
+        db,
+        WORKSPACE,
+        seed_id,
+        [*map(choice, terms), choice("Dior Denim", True), choice("Fixture 0")],
+        "fixture",
+        "test",
+    )
+    plan = worker.radar(db, TARGET)
+    assert len(plan.instagram["fixture0"]) == 2
+    assert plan.tiktok == plan.trends
+    db.execute(cfg.delete().where(cfg.c.entity_id == seed_id))
+    assert not worker.radar(db, TARGET).social
+    monkeypatch.setattr(worker, "engine", lambda: FixtureEngine(db))
+    monkeypatch.setattr(worker, "monitored", lambda db: [TARGET])
+    monkeypatch.setattr(worker, "run_score", lambda: None)
+    calls: list[list[str]] = []
+    mode = "empty"
+
+    def run(self: Client, actor: str, inputs: dict) -> tuple[str, dict, Decimal]:
+        group = inputs["searchTerms"][0].split(", ")
+        calls.append(group)
+        self.cost = D(".1")
+        if mode == "fail":
+            raise ValueError("fixture failure")
+        values = [7 if term == terms[0] and mode == "hit" else 0 for term in group]
+        return (
+            str(uuid4()),
+            {
+                "interestOverTime_timelineData": [
+                    {
+                        "time": 1704067200,
+                        "value": values,
+                        "hasData": [True] * len(group),
+                    }
+                ]
+            },
+            self.cost,
+        )
+
+    monkeypatch.setattr(Client, "run", run)
+    options.apify_monthly_budget_usd = D(".60")
+
+    def streak() -> int:
+        return int(
+            db.execute(
+                select(p.c.empty_cycles).where(p.c.query == terms[0]).limit(1)
+            ).scalar_one()
+        )
+
+    worker.collection_cycle(options)
+    assert calls == [terms[:5]] and streak() == 0
+    assert db.scalar(select(func.count()).select_from(o)) == 6
+    links = [m["plan_ids"] for m in db.scalars(select(o.c.metadata_json))]
+    assert plan.trends[terms[0]] in links and max(map(len, links)) == 6
+    options.apify_monthly_budget_usd = D("10")
+    worker.collection_cycle(options)
+    assert calls[1:] == [terms[:5], terms[5:]] and streak() == 1
+    mode = "fail"
+    worker.collection_cycle(options)
+    assert streak() == 1
+    mode = "hit"
+    worker.collection_cycle(options)
+    assert streak() == 0
+    mode = "empty"
+    worker.collection_cycle(options)
+    assert (
+        db.scalar(
+            select(func.count())
+            .select_from(p)
+            .where(p.c.retirement_reason == "empty_cycles")
+        )
+        == 5
+    )
+    for uid in db.scalars(select(p.c.id).where(p.c.query == terms[0])).all():
+        decide(db, WORKSPACE, uid, "retired")
+    worker.record_cycle(db, plan, set(), set(), 1)
+    assert streak() == 1
+    assert list(worker.radar(db, TARGET).trends) == ["Dior Jeans", "Dior Denim Jeans"]
+
+
+def test_radar_social(
+    db: Connection, social_options: Options, social_http: list[dict]
+) -> None:
+    from app.repositories.plans import save
+    from app.repositories.seed import WORKSPACE
+    from app.schemas.plans import Choice
+
+    choices = [
+        Choice(
+            query=term,
+            family="name",
+            tier="radar",
+            requires_evidence=False,
+            claim_ids=[],
+            tenures=[],
+        )
+        for term in ("Fixture Denim", "FixtureDenim")
+    ]
+    save(db, WORKSPACE, stable_id("Dior Jeans"), choices, "fixture", "test")
+    cycle = worker.Cycle(worker.radar(db, TARGET))
+    ids = cycle.plan.instagram["fixturedenim"]
+    social_options.apify_monthly_budget_usd = D("10")
+    for source in worker.SOURCES:
+        worker.scheduled(FixtureEngine(db).begin, social_options, source, TARGET, cycle)
+    assert len(social_http) == 4
+    assert social_http[0]["hashtags"] == ["fixturedenim"]
+    assert [row["searchQueries"][0] for row in social_http[2:]] == [
+        c.query for c in choices
+    ]
+    assert set(ids) == cycle.seen and not cycle.failed
+    assert any(m["plan_ids"] == ids for m in db.scalars(select(o.c.metadata_json)))
+    assert all(req["plan_inputs"] for req in db.scalars(select(r.c.request_json)))

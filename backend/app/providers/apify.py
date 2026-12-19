@@ -20,6 +20,7 @@ class Options(BaseSettings):
         env_ignore_empty=True,
         hide_input_in_errors=True,
     )
+    radar_empty_cycles: int = Field(default=3, gt=0)
     apify_live: bool = False
     worker_schedule_enabled: bool = False
     apify_api_token: SecretStr = Field(default=SecretStr(""), repr=False)

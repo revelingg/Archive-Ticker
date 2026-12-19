@@ -1,6 +1,6 @@
 # API contracts
 
-> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-17 (BE-012). Owner: Claude drafts, Codex validates (specification §16.3).
+> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-19 (BE-015). Owner: Claude drafts, Codex validates (specification §16.3).
 > It is based on the HLD's Core REST API ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md)),
 > the D-007 reconciliation, the field names in [DATABASE.md](DATABASE.md) v6, and the data
 > needs and Phase 0D gaps in [FRONTEND_DESIGN_SYSTEM.md](FRONTEND_DESIGN_SYSTEM.md) §6.
@@ -321,8 +321,11 @@ catalog references), tenures, model, prompt_version, created_at and status.
 Each entry in tenures contains claim_id, tenure_from, from_precision,
 tenure_to and to_precision. Dates use YYYY-MM-DD with year, month or day
 precision. Both end fields may be null. The array is empty without intervals.
-PATCH /api/v1/discovery/plans/{id} accepts only {"status":"approved"} or
-{"status":"rejected"} and returns the updated item. Only proposed records
-can change. Other statuses return 409, inaccessible or absent IDs return 404,
+PATCH /api/v1/discovery/plans/{id} accepts a status of approved, rejected
+or retired and returns the updated item. Proposed records accept all three.
+Approved records can be retired. Automatic approvals also accept rejection.
+New radar queries without evidence requirements start approved. Evidence-gated
+queries start proposed and remain excluded even after approval.
+Other transitions return 409, inaccessible or absent IDs return 404,
 invalid inputs return 422 and invalid cursors return 400. Approval never
 executes searches or overrides evidence requirements.

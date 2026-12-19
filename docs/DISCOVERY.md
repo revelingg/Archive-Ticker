@@ -1,6 +1,6 @@
 # Discovery engine: from seeds to trends
 
-> **Status:** M6a planner implemented (offline; live plan pending O5 credits); plan-driven collection, tiers and the niche trigger are future or experimental · Last reviewed: 2026-12-19 (D-018).
+> **Status:** M6a planner implemented (offline; live plan pending O5 credits); M6b radar implemented offline, higher tiers and niche trigger pending · Last reviewed: 2026-12-19 (BE-015).
 
 This document explains how Archive Ticker finds what is trending, starting only from its
 seeds. The owner's direction is in D-012, D-013 and D-014: discovery starts from the
@@ -12,10 +12,10 @@ seeds, uses sub-30-day windows, and runs a biweekly cycle.
   - **M4 scoring** (14-day against 14-day momentum, with the weekly fallback from BE-011).
   - **The M6a planner (BE-012, offline):** it reads catalog names, aliases and keywords and KB claims, proposes
     searches with claim provenance and dated tenures, and enforces the OpenAI budget.
+  - M6b scheduled radar and query retirement.
 - **Not yet built:**
-  - plan-driven collection by tier (M6b; the worker still collects a fixed source list for every seed);
+  - focus and deep-dive collection;
   - candidate extraction and the review queue (§5);
-  - query retirement;
   - a live OpenAI plan (pending O5 credits).
 - **Experimental:** the niche trigger (§8).
 
@@ -181,7 +181,7 @@ window or seed eligibility in [SCORING.md](SCORING.md).
 | A niche *matched-share* measure for social momentum (topic share of the niche sample, window against window) | Social and video components stay **null** until comparable, untruncated, time-ordered samples are documented (SCORING.md) | Whether the niche sample, once its coverage is validated, can satisfy that requirement |
 | A floor of 300 posts per window | No social floor is defined, because social isn't scored | Calibrate the floor's stability and uncertainty before using it for any label |
 | Weekly niche windows | 14-day against 14-day momentum (D-014) | Keep 14 against 14 for scores; weekly windows only for leads, unless the owner changes D-014 |
-| Radar searches running automatically within the caps | BE-012 stores plans as `proposed` for review | **Decided: run automatically (D-018).** Implementation is M6b |
+| Radar searches running automatically within the caps | M6b schedules eligible approvals | Automatic within budget (D-018) |
 
 ## M6a planner
 
@@ -201,3 +201,26 @@ Prefer first-cycle eligibility and creator attribution on ties. Only named KB
 collections supply name_era choices.
 Keywords, name_era, named_item and language_variant choices carry
 requires_evidence=true. All use tier radar. Review does not spend Apify credits.
+
+## M6b scheduled radar
+
+New radar proposals without evidence requirements receive automatic approval
+under radar-v1. Historical decisions stand. Each cycle checks monitored seeds
+in the workspace. Equivalent approved queries share one input and retain all
+plan IDs. Rejected, retired and evidence-gated terms are excluded, including
+from fallback. Without eligible approvals, Trends uses the canonical name and
+aliases. The worker reports a skip when nothing remains.
+
+Trends runs first in groups of up to five. Only seeds with existing social
+settings also use Instagram hashtags and TikTok searches, with configured
+inputs as fallback. Seeding creates settings for every seeded entity, so this
+condition can include all monitored seeds. Each Actor launch requires budget
+admission. A budget refusal stops launches and preserves completed writes.
+The scheduler never generates plans or calls OpenAI.
+
+RADAR_EMPTY_CYCLES is a positive integer (default 3). A complete cycle with
+no non-null term or social measurement increments the query streak once.
+Group totals cannot rescue an empty term. A measurement resets the streak.
+Failures, skips, pending billing and replayed Trends deliveries leave the
+affected streak unchanged. A budget interruption skips all streak updates.
+At the threshold the worker retires the query with reason empty_cycles.

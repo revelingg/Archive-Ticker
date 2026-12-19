@@ -58,6 +58,7 @@ def empty_db(request: pytest.FixtureRequest) -> Iterator[Connection]:
                 t.workspaces,
                 t.workspace_members,
                 t.entities,
+                t.metadata.tables["search_plans"],
                 t.entity_social_settings,
                 t.entity_aliases,
                 t.entity_relationships,

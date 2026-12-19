@@ -1,6 +1,6 @@
 # Archive Ticker database
 
-> **Status:** v7, M4, KB-1 and M6a · Last reviewed: 2026-12-17 (BE-013). Owner: Codex.
+> **Status:** v7, M4, KB-1 and M6a · Last reviewed: 2026-12-19 (BE-015). Owner: Codex.
 
 [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
@@ -535,7 +535,7 @@ Escalate destructive changes and releases before execution (D-005).
    methods, retained fields, deletion procedures and redistribution rights per
    provider before enablement under [DATA_POLICY.md](DATA_POLICY.md).
 
-### Planner storage (0007–0008)
+### Planner storage (0007–0009)
 
 search_plans links workspace_id and seed_id to entities. Each UUID identifies
 one query with family, tier, requires_evidence, JSON claim_ids, model,
@@ -543,6 +543,14 @@ prompt_version, created_at and constrained status (proposed, approved,
 rejected or retired). References are snapshots of catalog IDs and KB claim UUIDs.
 Revision 0008 adds non-null JSON tenures with one interval and precision per
 director claim. Earlier proposals have an empty array.
+Revision 0009 stores auto_policy (radar-v1 for new automatic approvals),
+empty_cycles (initially zero) and nullable retirement_reason (manual or
+empty_cycles). Historical statuses stay intact. Scheduled ingestion_runs
+store plan_inputs in request_json, mapping each provider term to plan UUID
+strings (empty for fallback). Observation metadata_json carries plan_ids for
+the individual term or all contributing terms on a comparison aggregate.
+These JSON snapshots survive billing settlement and later plan decisions.
+
 planner_calls is a shared UTC monthly ledger keyed by call UUID. It stores
 created_at, model and USD reserved or settled. Both token counts remain NULL
 until settlement. Confirmed refusals settle both counts and USD at zero. A PostgreSQL SHARE ROW EXCLUSIVE table lock serializes

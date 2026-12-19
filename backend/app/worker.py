@@ -10,7 +10,8 @@ from app.core.database import engine
 from app.providers.apify import Options
 from app.providers.social import SOURCES
 from app.repositories.collection import collection_cadence, monitored, redact
-from app.services.collection import collect, reconcile
+from app.repositories.radar import radar, record_cycle
+from app.services.collection import Cycle, collect, reconcile, scheduled
 from app.services.score_job import score
 
 
@@ -24,13 +25,20 @@ def collection_cycle(options: Options) -> None:
     reconcile(engine().begin, options)
     with engine().begin() as db:
         targets = monitored(db)
-    for target in targets:
-        print(
-            collect(engine().begin, options, "apify_google_trends", target), flush=True
-        )
-    for target in targets:
-        for source in SOURCES:
-            print(collect(engine().begin, options, source, target), flush=True)
+        cycles = {target: Cycle(radar(db, target)) for target in targets}
+    for source in ("apify_google_trends", *SOURCES):
+        for target, cycle in cycles.items():
+            if source in SOURCES and not cycle.plan.social:
+                continue
+            scheduled(engine().begin, options, source, target, cycle)
+            if cycle.capped:
+                run_score()
+                return
+    with engine().begin() as db:
+        for cycle in cycles.values():
+            record_cycle(
+                db, cycle.plan, cycle.seen, cycle.failed, options.radar_empty_cycles
+            )
 
     run_score()
 

@@ -61,23 +61,40 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Summary** ? New eligible radar saves receive radar-v1 approval. Scheduled runs recheck inputs, batch Trends at five, deduplicate social inputs and preserve plan IDs in run and observation JSON. The budget guard stops dispatch before another launch. Retirement counts complete cycles without a non-null measurement. Failed, pending, replayed and interrupted work cannot advance the affected streak.
+- **Files and diff** ? See `git diff` and `git status --short`. Include new backend/alembic/versions/0009_radar.py and backend/app/repositories/radar.py. Modified plan model, repository and schema, collection service and repository, worker, Apify options, .env.example, tests and docs. No deletions.
+- **Checks** ? With backend/.venv/Scripts on PATH, from backend:
+  - `ruff check` ? All checks passed!
+  - `ruff format --check` ? 69 files already formatted
+  - `mypy app tests` ? Success: no issues found in 59 source files
+  - Initial `pytest -q --tb=short` ? 1 failed, 166 passed, 1 warning, 12 errors in 46.55s. Extended test_baseline_sql to check all three ALTERs. Used a fresh local temp directory for Windows PermissionError.
+  - `pytest -q --tb=short --basetemp ".pytest_cache/be015-$([guid]::NewGuid())"` ? 179 passed, 1 warning in 47.84s including PostgreSQL. Starlette warns about deprecated TestClient httpx support.
+  - `alembic current` before edits ? 0008 (head). `alembic upgrade head --sql > $null` ? exit 0. Ran the Alembic check API against PostgreSQL in a rolled-back transaction to preserve the existing database at 0008. Output was "No new upgrade operations detected." Reproduce with:
+```python
+from app.core.database import engine
+from alembic.config import Config
+from alembic import command
+with engine().connect() as db:
+    db.begin()
+    cfg=Config("alembic.ini")
+    cfg.attributes["connection"]=db
+    command.upgrade(cfg,"head")
+    command.check(cfg)
+    db.rollback()
+```
+- **Scope and review notes** ? Synthetic provider tests only. No paid or live provider runs. The old PATCH schema lacked retirement. It now accepts retirement of proposed or approved plans and rejection of automatic approvals, preserving the 409 on re-review of manual approvals. Excluded terms take precedence across repeated proposals. NULL quality placeholders count as empty. No scoring changes.
+- **Follow-up before live scheduling** ? The approved social gate uses entity_social_settings existence. seed.py creates rows for every seeded entity, so all monitored seeds may qualify. This gate alone does not guarantee a small social subset. Verify coverage and costs before live use. Apply 0009 before running updated services.
+- **Docs updated** ? DISCOVERY, ARCHITECTURE section 11, DATABASE, API_CONTRACTS and .env.example. From root, `python scripts/check_docs.py` ? docs lint: ok (197 files checked). `python scripts/sanitize.py --all` ? sanitize: ok. No markers added.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
-
+- **Re-run:** pytest 179 passed, including PostgreSQL; `alembic upgrade head` (0009) on the dev DB, then `alembic check` clean.
+- **Radar Trends path:** auto-approval on new saves, per-seed terms batched at five with plan IDs preserved, budget stop, and retirement counting only complete successful cycles. **Passes.**
+- **Decision: changes_requested (one item, a scope change from the owner after the plan).**
+  1. **Blocking: switch off per-seed social collection (D-019, recorded today).**
+     - The owner decided that social collection is **niche-first**: sample the archive-fashion niche and *recognise* designers and items, never run social searches per seed.
+     - Your own follow-up shows the current gate (`entity_social_settings` exists) would qualify every seeded entity, which is the roughly $80-per-cycle risk against the $19 test budget.
+     - Make scheduled cycles collect **Trends only** from approved radar plans. Social and video collection must not run per seed.
+     - Keep the social providers and normalisation in place, since the niche collector (the next card) reuses them, but don't dispatch them from `collection_cycle`.
+     - Update DISCOVERY, ARCHITECTURE §11 and `.env.example` to match. Add a test that a scheduled cycle with social settings present launches no social or video runs.
 ## 6. Closure (written by user, or recorded on the user's behalf)
