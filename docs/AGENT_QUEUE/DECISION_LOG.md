@@ -201,3 +201,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-19T15:38:11Z | BE-015 | under_review → accepted | claude | Trends-only scheduled collection verified; 179 tests; checks clean. |
 | 2026-12-19T15:38:11Z | BE-015 | accepted → completed | claude (delegated) | Closed under D-005; niche collector next. |
 | 2026-12-19T15:38:59Z | BE-016 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-19: 'ur simply scraping a fashion niche and seeing what designer is currently popping in the space' and 'social media posts should contribute to the score' (D-019). |
+| 2026-12-19T15:40:01Z | BE-016 | plan_proposed → in_progress | claude | Plan approved: shortfalls reported (no paid sorts or broadening), coverage-unproven means partial, default tags archivefashion/archivedesigner/designervintage (tunable), NULL for empty denominators. |

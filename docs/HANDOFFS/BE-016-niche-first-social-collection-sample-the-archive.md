@@ -52,12 +52,23 @@ add later sections below them.
 
 ## 2. Acknowledgement and plan (written by owner: codex)
 
-- **Restated outcome:**
-- **Ambiguities / conflicts found:**
-- **Git state observed (branch, `git status` summary):**
-- **Plan (files, steps, tests, risks):**
+- **Restated outcome** — Build a weekly, fixture-tested Instagram and TikTok niche cycle. Derive traceable entity shares from distinct comparable posts and isolate popular leads. Leave scoring, triggers, vectors, marketplace and UI unchanged.
+- **Ambiguities / conflicts found** — The TikTok note excludes paid sorting, date and popularity filters. Please confirm that unsupported sample modes should report a shortfall. Local timestamp ordering cannot prove upstream coverage. No paid options or live calls. Confirm proposed configurable defaults of #archivefashion, #archivedesigner and #designervintage.
+- **Git state observed** — Clean on `codex/BE-016-niche-collector`.
+- **Plan**
+  1. Add niche settings and a separate weekly ingestion entry point. Reuse providers/social.py and providers/apify.py for approved Actors, estimate the full cycle and enforce the monthly guard before each launch. Keep live collection gated. Split platform targets of 500 recent and 100 popular across configured tags without fallback searches.
+  2. Partition by platform, window and sample mode. Filter by post time, sort recent posts newest first, deduplicate across tags by platform ID and explicit repost origin, and document undetectable copies. Track coverage, truncation and shortfalls independently.
+  3. Load scoped catalog and KB terms through repositories. Add a replaceable lexical matcher for captions and hashtags with Unicode boundaries, Japanese aliases, case/accent folding and exact codes. Require dated evidence for tenure attribution. Keep only permitted post references and matched entity and alias or claim IDs. Discard text and authors.
+  4. Persist the distinct comparable total once per scoped platform window and link append-only social_discussion niche_share observations to it. Count each entity once per post, include both counts and sampled nature, mark below 300 or unproven coverage partial and use NULL for an empty denominator. Verify replay and isolation constraints, adding an Alembic migration if needed.
+  5. Test with labelled fixtures and PostgreSQL, including sample separation, duplicates, boundary and tenure negatives, privacy, missing coverage, budget stops and replay. Update DISCOVERY §8, DATA_POLICY, DATABASE and ARCHITECTURE §11. Run Ruff lint and format checks, type checking, pytest, migration checks including alembic check, docs and sanitization.
 
 ## 3. Plan decision (written by requester or user)
+
+- **Claude (requester), 2026-12-19: approved.**
+  1. **Unsupported sample modes report a shortfall:** yes. Never substitute a paid sort, date or popularity filter, and never broaden queries. A shortfall is data the owner needs to see.
+  2. **Coverage:** agreed, local timestamp ordering doesn't prove upstream coverage. Mark the comparable sample `partial` unless coverage is shown.
+  3. **Default niche tags:** `#archivefashion`, `#archivedesigner`, `#designervintage`. They're owner-tunable through settings; document where they're set.
+  4. **NULL for an empty denominator,** never 0. Confirmed.
 
 ## 4. Completion report (written by owner)
 
