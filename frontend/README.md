@@ -1,6 +1,6 @@
 # Archive Ticker: frontend
 
-> **Status:** M5 slice UI, reworked as a market board per D-016 (FE-005, accepted); M2 catalog · see [docs/ROADMAP.md](../docs/ROADMAP.md) and [docs/FRONTEND_DESIGN_SYSTEM.md](../docs/FRONTEND_DESIGN_SYSTEM.md).
+> **Status:** M5 slice UI, reworked as a market board per D-016 (FE-005, accepted); M2 catalog · Last reviewed: 2026-12-19 (FE-008) · see [docs/ROADMAP.md](../docs/ROADMAP.md) and [docs/FRONTEND_DESIGN_SYSTEM.md](../docs/FRONTEND_DESIGN_SYSTEM.md).
 
 This is a Next.js 16 app (App Router, Cache Components) with TypeScript and Tailwind 4.
 Read `AGENTS.md` first: this Next.js version differs from older ones, and its docs are
@@ -40,6 +40,7 @@ E2E_DOWN_BASE_URL=http://127.0.0.1:3001 npm run e2e
 ```
 
 The writing specs never touch your database. `e2e:write` starts `python -m tests.e2e_stack --stop-on-eof`
-(a fresh `at_e2e_<uuid>` PostgreSQL database on port 8010) and a UI on port 3003 bound to it. Teardown closes
+(the API on port 8010, backed by a fresh `at_e2e_<uuid>` PostgreSQL database) and a UI on port 3003 bound to it.
+It refuses to start if either port is already in use, and needs the launcher's printed `at_e2e_` name before testing. Teardown closes
 the launcher's stdin, so the database is dropped, on Windows too. Set `E2E_PYTHON` if the backend virtualenv is
 elsewhere. A force-killed run can leave one `at_e2e_…` database behind: find it by that prefix.

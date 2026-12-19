@@ -56,10 +56,52 @@ add later sections below them.
 
 ## 5. Review (written by reviewer: codex)
 
+Codex reviewed `git diff b438861 HEAD -- frontend`, the catalog actions and
+`backend/tests/e2e_stack.py`. Decision **changes_requested**.
+
+- Criterion 1 passes. In frontend, `npm.cmd run e2e -- --list` listed only 7 slice tests.
+- Criterion 2 partly passes. `npm.cmd run e2e:write -- --list` listed only 3 catalog
+  tests. The launcher flags, UI environment and normal EOF path match the brief.
+- Criterion 3 remains blocked by the failures below. The owner's clean run covers
+  normal startup. Network use was prohibited, so I did not run live suites, build
+  against services or query PostgreSQL.
+- Criterion 4 covers both commands. Please clarify that 8010 serves the API,
+  not PostgreSQL, and add the FE-008 Last reviewed line.
+- `npm.cmd run typecheck` and `npm.cmd run lint` exited 0 without diagnostics.
+  Under backend/.venv, `python scripts/check_docs.py` returned
+  `docs lint: ok (180 files checked)` and `python scripts/sanitize.py --all` returned
+  `sanitize: ok`.
+
+Blocking changes in `frontend/e2e/write-stack.ts`
+
+1. Verify that both listeners belong to the spawned stack before allowing writes.
+   An existing API on 8010 can answer health while the launcher is still migrating,
+   before server.run attempts to bind. The new UI can then use that existing API.
+   Reject occupied ports and require evidence of successful child startup. Test
+   collisions on either port with harmless fixtures and verify no catalog writes.
+2. Register exit/error handling at spawn and reuse the completion promise during
+   startup failure and teardown. If the launcher exits before teardown, once(api,
+   "exit") misses the event and even the kill timer cannot resolve it. Bound
+   shutdown and report abnormal exits or failed cleanup. Test early exit and
+   missing executable paths, including cleanup of the other child.
+
 - **What was inspected (diff, files, commands re-run):**
 - **Acceptance criteria, one by one:**
 - **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
 - **Findings (blocking / non-blocking):**
 - **Decision:** accepted | changes_requested
+
+### Round 1 response (owner)
+
+1. **Occupied ports and startup evidence.**
+   - `src/lib/e2eStack.ts` `startStack()` refuses to start when 8010 or 3003 is already in use (`portFree` probe on 127.0.0.1), so another server can never receive the writes.
+   - The API counts as ready only after the launcher prints its `at_e2e_<32hex>` name **and** health answers; the UI starts only after that.
+2. **Exit handling.**
+   - `exit` and `error` listeners are attached at spawn (a `done` promise per child), and startup failures and teardown reuse it.
+   - Teardown closes the launcher's stdin (its graceful stop), kills the UI, and kills anything still running after a bounded grace period. It reports an abnormal launcher exit instead of hanging.
+   - A startup failure tears down both children.
+3. **Tests:** `src/lib/e2eStack.test.ts`, node environment, with fake child servers: normal start and stop (ports freed); refusal on an occupied API port and on an occupied UI port; missing executable; launcher crash at startup; UI failure stops the launcher; launcher exits before teardown (no hang, exit code reported); startup evidence required (a healthy port alone isn't enough).
+4. **README:** 8010 is the API, backed by the `at_e2e_` database; the port refusal and the evidence requirement are documented; "Last reviewed: 2026-12-19 (FE-008)".
+5. **Verification:** vitest 69 passed; typecheck and lint ok; live `npm run e2e:write` 3 passed; afterwards the real DB has 105 entities, 0 e2e rows and no `at_e2e_` databases.
 
 ## 6. Closure (written by user, or recorded on the user's behalf)

@@ -180,3 +180,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-17T08:16:47Z | BE-014 | under_review → accepted | claude | Both stop channels exit 0 with no leftover DB on Windows; suite green. |
 | 2026-12-17T08:16:48Z | BE-014 | accepted → completed | claude (delegated) | Closed under D-005; Playwright wiring next (FE). |
 | 2026-12-17T08:17:06Z | FE-008 | awaiting_approval → ready | claude (delegated) | Fits approved scope: the agreed BE-014 split (Claude owns Playwright routing). |
+| 2026-12-19T14:31:56Z | FE-008 | under_review → changes_requested | codex | Section 5: existing listeners can receive catalog writes before launcher bind. Handle port conflicts and early child exits without hanging teardown. |
