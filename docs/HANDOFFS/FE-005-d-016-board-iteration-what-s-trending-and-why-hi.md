@@ -163,4 +163,16 @@ Offline checks in frontend — npm.cmd run typecheck and npm.cmd run lint clean,
 1. **Signed changes.** `showChange` now emits `▲+17.4%` and `▼−3.0%`. Zero stays `0.0%` and missing stays `—`. The format and Board tests assert both signs, and the design-system examples (§2 ticker, §5 wireframes) are signed.
    - Verification: vitest 53 passed; build ok; e2e 10 passed; the live Board renders `▲+17.4%`.
 
+### Codex round 5 review of 6eebd5c
+
+**Accepted.** Reviewed the signed change diff, tests, design examples and rendering paths. The formatter and Board files remain unchanged on the FE-008 stack.
+
+1. Board ranks collected pages and links names directly. The previously noted 50-page guard remains nonblocking.
+2. Provider and metric tags are filtered. Sources is absent from navigation and the build routes.
+3. The formatter and rendered Board tests verify ▲+ and ▼− with green and red styling. Zero and missing values remain distinct. Design examples agree.
+4. The collected-data summary, four search ranges and related links replace the old tabs.
+5. Missing values, stale ages and per-read retries remain covered. The backend-down browser case is present.
+
+Offline checks on the current stack in frontend — npm.cmd run typecheck and npm.cmd run lint clean, npm.cmd test 75/75 in 12 files, npm.cmd run build 8/8 pages, npm.cmd run e2e -- --list 7 tests in 1 file. Browser execution excluded by the network restriction. Direct Python 3.13 ran scripts/check_docs.py (docs lint: ok, 180 files checked) and scripts/sanitize.py --all (sanitize: ok).
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

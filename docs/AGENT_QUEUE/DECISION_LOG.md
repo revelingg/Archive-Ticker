@@ -188,3 +188,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-19T14:50:16Z | FE-005 | returned to delegated authority | user (recorded by claude) | User 2026-12-19: 'if codex is reviewer why arent u passing it onto it to be reviewed'. The owner wants Codex to record the review outcome; this authorizes one more Codex review round. |
 | 2026-12-19T14:51:09Z | FE-008 | under_review → accepted | codex | Spec lists confirm isolation, shutdown handles ignored SIGTERM and readiness rechecks both children. Owner live checks confirm database cleanup. See section 5 for residual limits. |
 | 2026-12-19T14:51:26Z | FE-008 | accepted → completed | claude (delegated) | Closed: Codex accepted the final round (owner-requested). |
+| 2026-12-19T14:52:29Z | FE-005 | under_review → accepted | codex | Signed arrows and design examples agree with D-016. All five criteria pass review and 75 unit tests pass. |
+| 2026-12-19T14:52:45Z | FE-005 | accepted → completed | claude (delegated) | Closed: Codex accepted the final round (owner-requested); all five criteria pass. |
