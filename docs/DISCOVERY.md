@@ -1,6 +1,6 @@
 # Discovery engine: from seeds to trends
 
-> **Status:** M6a planner implemented, expansion proposed · Last reviewed: 2026-12-17 (BE-012).
+> **Status:** M6a planner implemented (offline; live plan pending O5 credits); plan-driven collection, tiers and the niche trigger are future or experimental · Last reviewed: 2026-12-19 (DOC-012).
 
 This document explains how Archive Ticker finds what is trending, starting only from its
 seeds. The owner's direction is in D-012, D-013 and D-014: discovery starts from the
@@ -138,6 +138,38 @@ the engine find what is moving?
   - "dior glitter jeans" was the top rising query.
 - **Conclusion:** creator seeds and query expansion are what make discovery work. The
   brand seed alone missed the trend.
+
+## 8. Experimental: niche sampling and the investigation trigger (not accepted behaviour)
+
+The owner's local prototype explores discovery inside the **archive-fashion niche**, starting from
+`#archivefashion`. It is recorded here as **experimental lead generation**. It doesn't change any score, label,
+window or seed eligibility in [SCORING.md](SCORING.md).
+
+- **Two kinds of sample, kept apart:**
+  - a *comparable* recent sample, used to measure change: the exploratory target is about 500 unique eligible
+    posts per platform per weekly window, with a provisional floor of 300;
+  - a *popular* sample of about 100 videos, used only to find leads.
+- **One viral video is a lead, not a trend.**
+- **The investigation trigger:** within a rolling 7 days, five **distinct** qualifying videos discussing one
+  canonical topic on one platform flag that topic for investigation, with the evidence IDs attached.
+- **Guards before any rollout:**
+  - resolve aliases to the canonical topic upstream;
+  - treat reposts with new IDs as the same evidence;
+  - suppress repeat triggers for the same evidence;
+  - calibrate "viral" against the niche, not against raw view counts;
+  - never broaden queries to general fashion to fill a quota; report shortfalls instead.
+- **What a trigger produces:** a candidate for baseline comparison. It creates no paid work, makes no trend
+  declaration and adds nothing to the board automatically. Whether flagged topics enter the review queue
+  automatically is **hypothetical** until the owner decides.
+
+### Open conflicts with accepted scoring (for owner review; nothing changed)
+
+| Proposal | Accepted rule today | Decision needed |
+|---|---|---|
+| A niche *matched-share* measure for social momentum (topic share of the niche sample, window against window) | Social and video components stay **null** until comparable, untruncated, time-ordered samples are documented (SCORING.md) | Whether the niche sample, once its coverage is validated, can satisfy that requirement |
+| A floor of 300 posts per window | No social floor is defined, because social isn't scored | Calibrate the floor's stability and uncertainty before using it for any label |
+| Weekly niche windows | 14-day against 14-day momentum (D-014) | Keep 14 against 14 for scores; weekly windows only for leads, unless the owner changes D-014 |
+| Radar searches running automatically within the caps | BE-012 stores plans as `proposed` for review | The owner's question "why approve searches?" is open. Auto-run is **hypothetical** until decided |
 
 ## M6a planner
 

@@ -1,6 +1,6 @@
 # Fashion knowledge base
 
-> **Status:** KB-1 implemented (D-015). Discovery integration and semantic retrieval remain planned · Last reviewed: 2026-12-15 (BE-010).
+> **Status:** KB-1 implemented (D-015). Discovery integration and semantic retrieval remain planned · Last reviewed: 2026-12-19 (DOC-012).
 
 A persistent, structured research system shared by Claude, Codex and the Archive
 Ticker application. It holds what is *known* about each designer: its history, people,
@@ -153,6 +153,14 @@ News is **catalyst intelligence, not measurement**.
 - **Semantic retrieval:** `pgvector` embeddings of our own-words summaries and of
   permitted excerpts only. Choosing an embedding model (local or paid) is an owner
   decision (P4 and O5).
+- **Experimental candidate (not adopted):** a local prototype tested fused full-text and cosine retrieval, using a
+  local multilingual E5 model (384 dimensions) over planner-eligible facts. It found an owner-taught item by its
+  Japanese alias and by its product code. The model choice, durable vectors keyed by claim, model revision and
+  input digest, and production indexing all stay **open** (P4 and O5). This is separate from D-017, which covers
+  only the LLM that plans searches.
+- **Similarity is never verification.** A retrieval match is a lead. Only cited claims verify facts.
+- **Retrieval serves both engines:** the trend engine (query planning and entity resolution) and the parked
+  sourcing engine (identifying listed garments). See [ARCHITECTURE.md](ARCHITECTURE.md) §11.
 - **RAG:** the query generator and analysis retrieve claims and catalysts with their
   citations. Generated text must cite claims and never invent measurements.
 - **MCP server:** read tools (search entities, get entity, claims, and relationships

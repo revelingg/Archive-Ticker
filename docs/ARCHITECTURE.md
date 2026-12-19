@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** M4 and KB-1 backend + M5 slice frontend · Last reviewed: 2026-12-17 (BE-012). Compose runs
+> **Status:** M4 and KB-1 backend + M5 slice frontend · Last reviewed: 2026-12-19 (DOC-012). Compose runs
 > PostgreSQL and the catalog API; the frontend runs as a local Node app. The worker runs separately with scheduling off by default. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
@@ -187,3 +187,50 @@ repositories.plans. It commits a shared budget reservation before HTTP,
 settles usage separately and stores validated proposals in one transaction.
 Catalog routes read and review workspace proposals without contacting OpenAI.
 The scheduler and collection jobs do not consume plans.
+
+## 11. Two engines, one knowledge layer (DOC-012)
+
+The product has **two engines** over **one shared knowledge layer**. They answer different questions and must not
+borrow each other's evidence:
+
+```
+          ┌──────────────────────────── shared PostgreSQL ────────────────────────────┐
+          │ Fashion knowledge (durable): designers, people, dated tenures, aliases,   │
+          │ seasons, items, product codes, cited claims (KB-1, D-015)                  │
+          └───────────────▲──────────────────────────────────────────▲───────────────┘
+                          │ facts, terms, tenures                     │ identification
+   ┌──────────────────────┴───────────┐  emerging topics  ┌───────────┴────────────────────┐
+   │ TREND ENGINE                     │ ────────────────► │ SOURCING ENGINE (parked)        │
+   │ observations → scores → board    │                   │ listings → availability →       │
+   │ "what is moving, and why"        │                   │ matching ("where to get it")    │
+   └──────────────────────────────────┘                   └────────────┬────────────────────┘
+                                                                        │
+                                                        expiring inventory store (separate)
+```
+
+- **Evidence separation.** Demand comes only from search and social observations. Marketplace supply, asking
+  prices and a listing disappearing **never** prove social momentum or a completed sale.
+- **Durable versus expiring data.** Knowledge rows are cited and versioned. Inventory rows are temporary, refreshed
+  and expire ([SOURCING.md](SOURCING.md)).
+- **Customer copy.** It never shows internal claim IDs, unverified research leads or provider names (D-016).
+
+| Experience | Engine | Status | Evidence |
+|---|---|---|---|
+| Trend board ("what's trending and why") | Trend | **Delivered** | FE-004 to FE-007 (board, detail, Google Trends chart); BE-009 and BE-011 scoring; D-016 |
+| Fashion knowledge store | Shared | **Delivered** | BE-010 importer and store; about 8.5k cited claims imported |
+| Search planner (seeds + KB → searches, with provenance and budget) | Trend | **Delivered offline; live pending** | BE-012 and BE-013; no live OpenAI plan yet (O5 credits) |
+| Plan-driven collection (tiers: radar, focus, deep dive) | Trend | **Future (M6b)** | Gap: the worker collects a fixed source list for every monitored seed and does not read plans |
+| Niche discovery trigger (archive-fashion sampling) | Trend | **Experimental** | Local prototype only; a lead generator, not a score ([DISCOVERY.md](DISCOVERY.md) §8) |
+| Multilingual retrieval (lexical + vector) | Shared | **Experimental** | Local prototype (multilingual E5); model not adopted ([KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) §7) |
+| Witch Hunt (find a requested garment, optional size and price) | Sourcing | **Future, parked** | Owner decision of 2026-12-19: marketplace work waits for the trend board |
+| Auto Sourcer (match emerging demand to inventory) | Both | **Future, parked** | Needs the sourcing engine and the trend engine's emerging topics |
+| Personalised feed and alerts | Both | **Future (M7+)** | Ranks shared results privately; preferences are never shared |
+
+**Verified M6 gaps,** staged as future tasks:
+
+1. Collection doesn't consume approved plans.
+2. There's no tiering.
+3. Retirement of queries that keep returning nothing isn't implemented.
+4. Candidate extraction and the review queue (DISCOVERY §5) aren't built.
+5. There's no live OpenAI plan yet.
+

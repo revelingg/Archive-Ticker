@@ -108,6 +108,32 @@ these conditions during drafting.
 
 ## 4. Completion report (written by owner)
 
+- **ARCHITECTURE.md §11 "Two engines, one knowledge layer":**
+  - a diagram; the evidence-separation, durable-versus-expiring and customer-copy rules;
+  - a feature table that marks each experience delivered, experimental or future and cites its evidence (FE-004 to FE-007, BE-009 to BE-013, the owner's 2026-12-19 parking decision).
+  - **Verified M6 gaps** (read against `backend/app/worker.py`, `services/plans.py` and `schemas/plans.py`):
+    1. `collection_cycle` collects a fixed `SOURCES` list for every monitored seed and never reads `search_plans`;
+    2. there's no tiering (the planner only produces `tier="radar"`);
+    3. no retirement of queries that keep returning nothing;
+    4. no candidate extraction or review queue (DISCOVERY §5);
+    5. no live OpenAI plan (O5 credits).
+- **New docs/SOURCING.md (parked, indexed in docs/README.md):**
+  - the evidence rules (supply isn't demand, unknown isn't available, asking isn't paid);
+  - shared collection keys, coalescing concurrent requests, never a paid job on page load;
+  - one row per source and listing ID linked to canonical entities; private filters;
+  - enrichment reused by content revision; a central budget;
+  - **a two-user example** (simultaneous cache miss, one coalesced job, private filters over shared rows, price-only update, failed refresh hiding expired rows, auction deadline);
+  - the lifecycle table and the open owner decisions.
+  - Private research details are omitted: no actor list or lab paths.
+- **DISCOVERY.md §8 (experimental, not accepted):**
+  - niche sampling (comparable recent sample against a popular lead sample); the 5-distinct-video, 7-day investigation trigger as lead generation only, with its guards;
+  - an "Open conflicts with accepted scoring" table: matched share against null social components, the 300 floor, weekly against 14v14 windows, and radar auto-run against `proposed` plans. Nothing changed; all are marked hypothetical.
+- **KNOWLEDGE_BASE.md §7:** the experimental retrieval candidate (local multilingual E5, not adopted, separate from D-017), "similarity is never verification", retrieval serving both engines.
+- **ROADMAP.md:** an M6b plan-driven collection row; M7 extended with the personalised feed; a "Sourcing engine (parked)" row; a list of 4 open owner decisions. The M6 to M9 order is unchanged.
+- **Checks:** `check_docs` ok (32 files); sanitize and queue validate run in the commit hook.
+- **Unresolved discrepancies, named:** all four DISCOVERY §8 conflicts await the owner. No accepted behaviour, contract, schema or score was changed.
+
+
 - **Summary:**
 - **Files created / modified / deleted:**
 - **Diff (or how to view it):**

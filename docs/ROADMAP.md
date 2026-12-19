@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-17 (D-017). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-19 (DOC-012). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -201,9 +201,18 @@ charges (`reconcile`).
 | Milestone | Outcome | Gates |
 |---|---|---|
 | M6 Discovery (OpenAI-assisted, D-017) | **Smart alias and keyword research** (D-010, raised priority), expanded by D-012 to item categories, learned named items, and **creative directors with dated, source-verified tenures** across all seeded designers. **Discovery-first (D-014):** collection starts from seeds only, and brand × item candidates are extracted from posts and rising searches, then promoted through review. Design: [DISCOVERY.md](DISCOVERY.md) (radar, focus and deep-dive tiers). Plus AI-assisted designer discovery with a review queue | Owner action O5 (an AI key, paid) |
-| M7 Watchlists and alerts | Watch, in-app alerts | n/a |
+| M6b Plan-driven collection | Collect from planned searches by tier (radar, focus, deep dive); retire queries that keep returning nothing; niche lead trigger once validated (DISCOVERY §8) | O5 credits; Apify budget; the open decisions below |
+| M7 Watchlists, alerts and personalised feed | Watch, in-app alerts; a private ranking of shared results (preferences never shared) | n/a |
 | M8 More sources | A second and third source, one at a time | Owner approval of each provider |
 | M9 Hardening and SaaS readiness | Authentication, deployment, backups, CI, rate limits | Escalated: release, security, cost |
+| Sourcing engine (**parked**) | Witch Hunt and Auto Sourcer on shared, expiring inventory ([SOURCING.md](SOURCING.md)); two engines, one knowledge layer ([ARCHITECTURE.md](ARCHITECTURE.md) §11) | Owner: unpark after the trend board works; marketplace rights, budgets and retention |
+
+**Open owner decisions from DOC-012:**
+
+1. Should radar searches run automatically within the caps, or wait for approval (BE-012 stores them as `proposed`)?
+2. Can the niche sample's matched share become a scored social signal (DISCOVERY §8 conflicts)?
+3. Which embedding model to adopt (the local multilingual E5 is a candidate) (P4)?
+4. Which marketplace actors, budgets and inventory retention to use when sourcing is unparked.
 
 ## First slice: proposal for owner approval
 
