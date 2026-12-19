@@ -27,7 +27,8 @@ npm run typecheck      # tsc
 npm run lint           # eslint
 npm test               # vitest unit and component tests
 npm run build && npm start
-npm run e2e            # Playwright, against a running UI and API; writes "E2E Test Label …" rows
+npm run e2e            # read-only Playwright specs, against the running local UI and API
+npm run e2e:write      # catalog (writing) specs on a disposable API + database (BE-014); needs `npm run build`
 ```
 
 The failure test needs a second UI instance whose backend is unreachable. Without it,
@@ -38,5 +39,7 @@ API_BASE_URL=http://127.0.0.1:9 npm start -- -p 3001 &   # a UI with no backend
 E2E_DOWN_BASE_URL=http://127.0.0.1:3001 npm run e2e
 ```
 
-The e2e suite creates clearly labelled `E2E Test Label …` entities and `undercover e2e …`
-keywords in the local database. Delete them afterwards if you want a clean catalog.
+The writing specs never touch your database. `e2e:write` starts `python -m tests.e2e_stack --stop-on-eof`
+(a fresh `at_e2e_<uuid>` PostgreSQL database on port 8010) and a UI on port 3003 bound to it. Teardown closes
+the launcher's stdin, so the database is dropped, on Windows too. Set `E2E_PYTHON` if the backend virtualenv is
+elsewhere. A force-killed run can leave one `at_e2e_…` database behind: find it by that prefix.

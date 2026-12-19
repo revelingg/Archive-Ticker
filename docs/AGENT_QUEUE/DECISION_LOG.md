@@ -179,3 +179,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-17T08:13:20Z | BE-014 | under_review → changes_requested | claude | Isolation verified live (write to throwaway, real DB untouched), but Windows Ctrl+Break exits code 3 without cleanup (orphan left, dropped by Claude). Need SIGBREAK handling + explicit stop channel (stdin close or launcher-only shutdown route) with Windows subprocess tests. |
 | 2026-12-17T08:16:47Z | BE-014 | under_review → accepted | claude | Both stop channels exit 0 with no leftover DB on Windows; suite green. |
 | 2026-12-17T08:16:48Z | BE-014 | accepted → completed | claude (delegated) | Closed under D-005; Playwright wiring next (FE). |
+| 2026-12-17T08:17:06Z | FE-008 | awaiting_approval → ready | claude (delegated) | Fits approved scope: the agreed BE-014 split (Claude owns Playwright routing). |
