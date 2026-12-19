@@ -87,7 +87,8 @@ def delta(group: list[RowMapping], score: ScoreSet, days: int) -> float | None:
         (
             r.velocity_score
             for r in group
-            if utc(r.time_window_end) <= score.window_end - days * DAY
+            if r.score_version == score.score_version
+            and utc(r.time_window_end) <= score.window_end - days * DAY
         ),
         None,
     )
@@ -109,18 +110,22 @@ def rows(repo: Catalog, cutoff: datetime) -> list[tuple[TrendRow, RowMapping]]:
         data = current.component_scores_json
         search = data[SEARCH]
         ids = set()
-        if data["weights"] or score.popularity is not None:
+        if SEARCH in data["weights"] or score.popularity is not None:
             ids.add(search["source_id"])
         if search["season"]:
             ids.add(search["season"]["source_id"])
 
+        signals = [SEARCH] if ids else []
+        if "social_discussion" in data["weights"]:
+            signals.append("social_discussion")
+            ids.update(data["social_discussion"]["platforms"])
         row = TrendRow(
             entity=catalog.summary(entity),
             scores=score,
             change_7d=delta(group, score, 7),
             change_14d=score.change_14d,
             change_30d=delta(group, score, 30),
-            contributing_signals=[SEARCH] if ids else [],
+            contributing_signals=signals,
             contributing_sources=[
                 Source(id=sources[key].id, name=sources[key].name)
                 for key in sorted(ids)
@@ -166,7 +171,7 @@ def detail(repo: Catalog, entity: UUID, period: str) -> TrendDetail:
         current=score_set(row) if row else None,
         history=[
             score_set(r)
-            for r in reversed(group)
+            for r in sorted(group, key=lambda r: (r.time_window_end, r.score_version))
             if utc(r.time_window_end) >= now - int(period[:-1]) * DAY
         ],
         components=row.component_scores_json if row else {},

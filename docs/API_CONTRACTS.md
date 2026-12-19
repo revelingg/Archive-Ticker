@@ -1,6 +1,6 @@
 # API contracts
 
-> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-19 (BE-015). Owner: Claude drafts, Codex validates (specification §16.3).
+> **Status:** v1, **agreed** (Claude and Codex, API-001) · Last reviewed: 2026-12-19 (BE-017). Owner: Claude drafts, Codex validates (specification §16.3).
 > It is based on the HLD's Core REST API ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md)),
 > the D-007 reconciliation, the field names in [DATABASE.md](DATABASE.md) v6, and the data
 > needs and Phase 0D gaps in [FRONTEND_DESIGN_SYSTEM.md](FRONTEND_DESIGN_SYSTEM.md) §6.
@@ -106,8 +106,14 @@ entity's score and never merge into its series.
 - **Current:** among the entity's comparable scores, take the row with the latest
   `window_end`. Ties break by the latest `calculated_at`, then by the highest `id`. A recalculation
   of an older window never becomes current.
-- **History:** one row per window, chosen by the same rule, ordered by `window_end`
-  ascending.
+- **History:** one row per version and window, chosen by the same rule, ordered by `window_end`
+  ascending, then version ascending. Prefer v1 for current, falling back
+  to v0 only when v1 is absent. Never compute deltas across versions.
+  In v1, components.search_interest and components.social_discussion
+  expose change (symmetric), percent_change (ordinary), weight, sample_size,
+  quality and reason when available. Social platforms are keyed by source ID.
+  A null change excludes that family. Missing reasons include basis_changed
+  and market is reserved with weight 0 and reason not_collected.
 - **`change_7d` and `change_30d`:** current `velocity` minus the velocity of the
   comparable score with the latest `window_end` at or before current `window_end − 7d`
   (or `− 30d`). The result is `null` when there is no such score or when either
@@ -196,7 +202,7 @@ point per `measured_at`**:
 | `GET /trends/{entity_id}` **[slice]** | `period=7d|30d|90d` (history range, default 30d) | `{ entity: EntitySummary, current: ScoreSet|null, history: [ScoreSet], components: object (from component_scores_json), explanation_summary: str|null, related: [EntitySummary], freshness: Freshness }` |
 | `GET /trends/{entity_id}/evidence` | paginated. sort: `-published_at` (default), `-collected_at` | page of `EvidenceItem` |
 
-See [Scoring v0](SCORING.md) for units, thresholds and report ranking.
+See [Scoring v1](SCORING.md) for units, thresholds and report ranking.
 `change_14d` repeats the ScoreSet comparison on each TrendRow.
 `change_7d` and `change_30d` follow the score selection rules in §4. Trends are keyed by
 entity in the MVP. Trend evidence resolves the current score's ranked post and verified
@@ -308,7 +314,7 @@ return 404, malformed UUIDs, dates or limits 422, and invalid cursors 400.
 2. **Discovery evidence:** the `discovery_evidence` link table was added (DB-003, accepted).
    Trend evidence needs no new table.
 3. **Seed labelling:** `entities.origin` was added (DB-003) and is exposed on EntitySummary.
-4. **Scores:** nullability is fixed now. Bounds and units follow [Scoring v0](SCORING.md).
+4. **Scores:** nullability is fixed now. Bounds and units follow [Scoring v1](SCORING.md).
 5. **Pagination:** keyset cursors, with the rules in §3.
 
 ## Discovery plan review (M6a)

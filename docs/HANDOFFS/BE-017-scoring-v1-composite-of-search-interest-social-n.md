@@ -56,23 +56,28 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Summary** - v1 combines search with comparable weekly niche shares, reserves market, and exposes per-platform evidence and missing reasons. Trend reads include v0 history and isolate deltas by version. Social-only rows participate in filters, freshness and reports.
+- **Files and diff** - See `git diff` and `git status --short`. Modified backend repositories/scores.py, services/{score_job,scoring,score_reads,trends}.py, tests/test_scoring__fixture.py and the docs below. No files added or deleted.
+- **Verification** - From backend with python resolving to .venv/Scripts/python.exe (system alias inaccessible), final results:
+  - `python -m ruff check` - All checks passed!
+  - `python -m ruff format --check` - 73 files already formatted
+  - `python -m mypy app tests` - Success: no issues found in 62 source files
+  - `python -m pytest -q --tb=short --basetemp=".venv/pytest-$([guid]::NewGuid())"` - 184 passed, 1 warning in 47.94s including PostgreSQL. Starlette TestClient httpx deprecation. Default pytest temp access failed initially. Fixed a duplicate retry key in the synthetic fixture and reran the suite.
+  - `python -m alembic upgrade head --sql > $null` - exit 0. `python -m alembic check` - No new upgrade operations detected.
+- **Tests and limitations** - No tests skipped. Synthetic fixtures only. Live coverage remains unverified. As with search, observations collected after the last successful run finish wait for the next successful cycle. This can include the last platform persisted after niche run finalization.
+- **Decisions and follow-up** - Partial confidence capped at 69 to stay below high. Current prefers v1 with v0 fallback. History retains both versions for a shared window. No collection or schema changes. UI wording and tag changes remain separate.
+- **Docs updated** - SCORING, DISCOVERY, API_CONTRACTS and ARCHITECTURE. From root with backend virtual environment, `python scripts/check_docs.py` - docs lint: ok (213 files checked). `python scripts/sanitize.py --all` - sanitize: ok. No allow markers added.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
-
+- **Re-run:** pytest 184 passed, including PostgreSQL; `alembic check` clean.
+- **Live:**
+  - I rebuilt the api container and ran `python -m app.worker score`; both entities are now `v1`, with labels unchanged (Dior Jeans stable +17.39%, Saint Laurent stable −0.82%).
+  - `missing_signals` is [market, social_discussion], with reasons `not_collected` and `missing_weeks`; weights are {search_interest: 1.0}.
+- **Confidence check:** Dior Jeans is 33.93, which is 100 × mean(search coverage 0.679, social 0), per §2 step 4. The band moves from low (v0: 22.6) to **medium** with no new evidence, because v1 averages two families where v0 used a different factor. This is within the approved plan and defensible (68% search coverage); it's noted so the UI wording stays honest.
+- **Frontend follow-ups (Claude's FE card):**
+  - wording for `market` (`not_collected`), which today would read as "scans to compare";
+  - a sentence on the social niche share and `basis_changed` / `missing_weeks` reasons;
+  - v1 version labels.
+- **Decision:** accepted.
 ## 6. Closure (written by user, or recorded on the user's behalf)

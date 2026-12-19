@@ -37,20 +37,34 @@ def subjects(repo: Catalog, keyword: bool) -> list[UUID]:
 
 def inputs(repo: Catalog, end: datetime) -> list[RowMapping]:
     newer = o.alias()
+    replacement_run = r.alias()
     query = (
-        select(o)
+        select(o, r.c.warnings_json)
         .join(r, r.c.id == o.c.ingestion_run_id)
         .where(
             o.c.workspace_id == repo.workspace_id,
             r.c.workspace_id == repo.workspace_id,
             r.c.status == "succeeded",
             r.c.finished_at <= end,
-            o.c.measured_at < end,
+            (o.c.measured_at < end)
+            | ((o.c.metric_name == "niche_share") & (o.c.measured_at == end)),
             o.c.collected_at <= end,
+            (o.c.metric_name != "niche_share")
+            | (
+                o.c.entity_id.is_not(None)
+                & o.c.keyword_id.is_(None)
+                & (o.c.data_source_id == r.c.data_source_id)
+                & (o.c.metric_unit == "fraction")
+            ),
             ~select(newer.c.id)
+            .join(replacement_run, replacement_run.c.id == newer.c.ingestion_run_id)
             .where(
                 newer.c.workspace_id == repo.workspace_id,
                 newer.c.supersedes_id == o.c.id,
+                replacement_run.c.workspace_id == repo.workspace_id,
+                replacement_run.c.status == "succeeded",
+                replacement_run.c.finished_at <= end,
+                newer.c.collected_at <= end,
             )
             .exists(),
         )

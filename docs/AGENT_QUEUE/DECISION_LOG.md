@@ -206,3 +206,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-19T15:47:47Z | BE-016 | accepted → completed | claude (delegated) | Closed under D-005. Tag pool (seed hashtags + outfit tags, rotation, ambiguity guard) next, pending owner budget choice. |
 | 2026-12-19T15:48:33Z | BE-017 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-19: 'social media posts should contribute to the score ... evaluation from google trends + marketplaces + social media discussions' (D-019). |
 | 2026-12-19T15:49:50Z | BE-017 | plan_proposed → in_progress | claude | Plan approved: 60/40 partial weights, niche-v1 floor 300, platform-equal averaging, medium cap; explicit basis_changed reason for the coming tag-pool change. |
+| 2026-12-19T15:57:12Z | BE-017 | under_review → accepted | claude | 184 tests; live v1 re-score verified; confidence change explained; frontend wording follow-up noted. |
+| 2026-12-19T15:57:31Z | BE-017 | accepted → completed | claude (delegated) | Closed under D-005: accepted after live v1 re-score; frontend wording follow-up noted. |

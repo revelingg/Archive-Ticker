@@ -8,7 +8,7 @@ from sqlalchemy import Connection, RowMapping
 from app.repositories import scores
 from app.repositories.catalog import Catalog, resolve_context
 from app.services.metrics import utc
-from app.services.scoring import DAY, DRIVER_LIMIT, VERSION, analyze, calculate
+from app.services.scoring import DAY, DRIVER_LIMIT, VERSION, analyze, calculate, niche
 
 
 def drivers(
@@ -57,6 +57,10 @@ def score(db: Connection) -> int:
     grouped: dict[tuple[bool, UUID], list[RowMapping]] = defaultdict(list)
     seen = set()
     for row in scores.inputs(repo, end):
+        if row.metric_name == "niche_share":
+            if row.entity_id and not row.keyword_id:
+                grouped[False, row.entity_id].append(row)
+            continue
         key = (
             row.keyword_id or row.entity_id,
             row.keyword_id is not None,
@@ -98,6 +102,13 @@ def score(db: Connection) -> int:
                 list(results.values()),
                 float(previous) if previous is not None else None,
                 refs,
+                niche(grouped[keyword, id], end)
+                if not keyword
+                else {
+                    "change": None,
+                    "quality": "insufficient",
+                    "reason": "not_applicable",
+                },
             )
             latest = next(
                 (p for p in history[id] if utc(p.time_window_end) == end), None

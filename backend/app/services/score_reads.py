@@ -7,7 +7,7 @@ from app.repositories import scores
 from app.repositories.catalog import Catalog
 from app.schemas.catalog import Freshness, ScoreSet
 from app.services.metrics import utc
-from app.services.scoring import DAY, SEARCH, VERSION
+from app.services.scoring import DAY, SEARCH, SOCIAL, VERSION
 
 GRACE = 1.5
 
@@ -17,12 +17,17 @@ def histories(
 ) -> dict[UUID, list[RowMapping]]:
     """Keep only the newest calculation per comparable window, newest window first."""
     result: dict[UUID, list[RowMapping]] = {}
-    for row in scores.history(repo, VERSION, cutoff, ids=ids):
-        if row.time_window_end - row.time_window_start != 14 * DAY:
-            continue
-        group = result.setdefault(row.entity_id, [])
-        if not group or group[-1].time_window_end != row.time_window_end:
-            group.append(row)
+    for version in (VERSION, "v0"):
+        for row in scores.history(repo, version, cutoff, ids=ids):
+            if row.time_window_end - row.time_window_start != 14 * DAY:
+                continue
+            group = result.setdefault(row.entity_id, [])
+            if (
+                not group
+                or group[-1].score_version != version
+                or group[-1].time_window_end != row.time_window_end
+            ):
+                group.append(row)
     return result
 
 
@@ -53,6 +58,11 @@ def freshness(row: RowMapping, sources: dict[str, RowMapping]) -> Freshness:
         not data["collected"] or season["current"]["collected"] > data["collected"]
     ):
         data = {**season["current"], "source_id": season["source_id"]}
+    components = row.component_scores_json
+    if SOCIAL in components["weights"]:
+        for source_id, platform in components[SOCIAL]["platforms"].items():
+            if not data["collected"] or platform["collected"] > data["collected"]:
+                data = {**platform, "source_id": source_id}
     source = sources.get(data.get("source_id", ""))
     if not source or not data["collected"]:
         return Freshness()

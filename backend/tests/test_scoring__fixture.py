@@ -41,7 +41,7 @@ def test_windows() -> None:
     partial = compare(old + [sample(i, 20, True) for i in range(1, 15)], END)
     assert partial["quality"] == "partial"
     result = calculate(partial, [partial], 60, [])
-    assert result["confidence_score"] == 25 and result[
+    assert result["confidence_score"] == 37.5 and result[
         "acceleration_score"
     ] == pytest.approx(20 / 3)
     assert label(55, None, None) == "rising" and label(45, None, None) == "fading"
@@ -198,7 +198,7 @@ def test_scored_api(db: Connection, client: TestClient) -> None:
     assert detail["current"]["popularity"] is None
     assert detail["components"]["peer_count"] == 1
     assert detail["components"]["popularity_reason"] == "insufficient_peers"
-    assert "social: sample coverage unverified" in detail["explanation_summary"]
+    assert "missing_weeks" in detail["explanation_summary"]
     assert client.get(path + "?period=14d").status_code == 400
     assert (
         client.get(f"{BASE}/entities/{job.entity}").json()["latest_scores"]
@@ -347,7 +347,7 @@ def test_weekly_fallback() -> None:
     result = calculate(data, [], None, [])
     assert data["basis"] == "weekly" and data["step_days"] == 7
     assert result["component_scores_json"]["change_14d"] == pytest.approx(200 / 3)
-    assert result["confidence_score"] == pytest.approx(100 * 3.5 / 84)
+    assert result["confidence_score"] == pytest.approx(100 * 3.5 / 56)
     mixed = analyze(weeks + daily, END)
     assert mixed["basis"] == "daily"
     assert (
@@ -372,3 +372,141 @@ def test_alias_scale() -> None:
     for count in (None, False, 0, -1, "2", 1):
         assert _display_index(metric, 168, {"components_present": count}) is None
     assert _display_index(metric, 70, {}) is None
+
+
+def test_social_windows() -> None:
+    from types import SimpleNamespace
+    from typing import Any
+
+    from app.services.scoring import niche
+
+    def weeks(source: int, new: int, size: int = 400) -> list[Any]:
+        return [
+            SimpleNamespace(
+                id=i,
+                data_source_id=source,
+                signal_family="social_discussion",
+                metric_name="niche_share",
+                time_window_end=END - (1 + i * 7) * DAY,
+                time_window_start=END - (8 + i * 7) * DAY,
+                collected_at=END,
+                methodology_version="niche-v1",
+                quality_status="measured",
+                metric_value=(10 if i >= 2 else new) / size,
+                warnings_json=[{"tags": ["fixture"], "coverage": True}],
+                metadata_json={"sample_size": size, "mentions": 10 if i >= 2 else new},
+            )
+            for i in range(4)
+        ]
+
+    def search(new: int) -> dict[str, Any]:
+        return compare([sample(i, 10 if i > 14 else new) for i in range(1, 29)], END)
+
+    for a, b in [(10, 20), (20, 10), (20, 20)]:
+        result = calculate(search(a), [], None, [], niche(weeks(1, b, 100), END))
+        assert result["trend_label"] == "rising"
+        assert result["component_scores_json"]["weights"] == pytest.approx(
+            {"search_interest": 0.6, "social_discussion": 0.4}
+        )
+        assert result["confidence_score"] == 69
+    rows = weeks(1, 20)
+    validated = niche(rows, END)
+    assert validated["percent_change"] == 100
+    assert calculate(search(5), [], None, [], validated)["velocity_score"] == 50
+    assert calculate(search(10), [], None, [], validated)["confidence_score"] == 100
+    assert niche(rows + weeks(2, 5, 100), END)["change"] == 0
+    assert niche(weeks(1, 0), END)["change"] == -200
+    assert niche(rows[1:], END)["reason"] == "missing_weeks"
+    assert niche(rows + weeks(2, 10)[1:], END)["reason"] == "basis_changed"
+    rows[0].metadata_json["sample_size"] = 800
+    assert niche(rows, END)["platforms"]["1"]["current"] == 40 / 1200
+    rows[0].warnings_json[0]["tags"] = ["different"]
+    assert niche(rows, END)["reason"] == "basis_changed"
+    rows[0].warnings_json = []
+    assert niche(rows, END)["reason"] == "unknown_basis"
+    rows = weeks(1, 20)
+    for r in rows[2:]:
+        r.metadata_json["mentions"] = 0
+    assert niche(rows, END)["reason"] == "nonpositive_baseline"
+    rows[0].metadata_json["sample_size"] = 0
+    assert niche(rows, END)["reason"] == "empty_sample"
+
+
+def test_niche_score(db: Connection, client: TestClient) -> None:
+    from app.repositories import niche, scores
+    from app.repositories.catalog import Catalog
+
+    now = datetime.now(UTC)
+    end = now.replace(hour=0, minute=0, second=0, microsecond=0) - now.weekday() * DAY
+    for index, i in enumerate([3, 2, 1, 0, 0]):
+        job = reserve(
+            db,
+            "apify_tiktok",
+            "dior-jeans",
+            "ready",
+            Decimal(0),
+            Decimal(1),
+            kind="tiktok",
+        )
+        entity = job.entity
+        assert entity
+        posts = {
+            str(k): {entity: ["fixture"]} if k == 0 or (i < 2 and k == 1) else {}
+            for k in range(4)
+        }
+        if index == 3:
+            posts["1"] = {}
+        niche.persist(
+            db,
+            job,
+            end - i * 7 * DAY,
+            {entity: []},
+            {entity},
+            posts,
+            ["fixture"],
+            False,
+        )
+        if index == 3:
+            db.execute(
+                t.observations.update()
+                .where(t.observations.c.ingestion_run_id == job.run)
+                .values(collection_key="fixture-first")
+            )
+        finish(db, job, Decimal(0))
+    context = resolve_context(db)
+    repo = Catalog(db, context.workspace_id, context.user_id)
+    assert not scores.inputs(repo, now)
+    assert score(db) > 0 and score(db) == 0
+    row = client.get(BASE + "/trends?signal_family=social_discussion").json()["items"][
+        0
+    ]
+    assert row["scores"]["confidence"] == 25 and row["scores"]["score_version"] == "v1"
+    assert (
+        row["freshness"]["last_collected_at"] and len(row["contributing_sources"]) == 1
+    )
+    assert client.get(BASE + "/reports/moving-now").json()["watch"]
+    s = t.trend_scores
+    original = dict(
+        db.execute(select(s).where(s.c.entity_id == entity)).mappings().one()
+    )
+    db.execute(
+        s.insert().values(
+            **{
+                **original,
+                "id": uuid4(),
+                "score_version": "v0",
+                "time_window_end": original["time_window_end"] - 14 * DAY,
+                "time_window_start": original["time_window_start"] - 14 * DAY,
+            }
+        )
+    )
+    detail = client.get(f"{BASE}/trends/{entity}").json()
+    assert [r["score_version"] for r in detail["history"]] == ["v0", "v1"]
+    assert detail["components"]["weights"] == {"social_discussion": 1}
+    assert detail["components"]["social_discussion"]["percent_change"] == 100
+    assert (
+        client.get(BASE + "/trends?signal_family=social_discussion").json()["items"][0][
+            "change_7d"
+        ]
+        is None
+    )

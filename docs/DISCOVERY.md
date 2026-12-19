@@ -1,6 +1,6 @@
 # Discovery engine: from seeds to trends
 
-> **Status:** M6a planner implemented (offline; live plan pending O5 credits); M6b radar implemented offline, higher tiers and niche trigger pending · Last reviewed: 2026-12-19 (BE-016).
+> **Status:** M6a planner implemented (offline; live plan pending O5 credits); M6b radar implemented offline, higher tiers and niche trigger pending · Last reviewed: 2026-12-19 (BE-017).
 
 This document explains how Archive Ticker finds what is trending, starting only from its
 seeds. The owner's direction is in D-012, D-013 and D-014: discovery starts from the
@@ -171,7 +171,7 @@ independently. The lexical matcher can be replaced for future retrieval.
 Each entity's niche_share divides distinct matched posts by all distinct
 eligible posts on its platform. Below 300 is partial, as is any unproven
 coverage, including both current adapters. Local sorting cannot establish
-coverage. Empty samples yield NULL. Scoring remains pending.
+coverage. Empty samples yield NULL. See [Scoring v1](SCORING.md) for the four-week comparison and partial weights.
 
 ### Experimental investigation trigger
 
@@ -195,15 +195,6 @@ window or seed eligibility in [SCORING.md](SCORING.md).
 - **What a trigger produces:** a candidate for baseline comparison. It creates no paid work, makes no trend
   declaration and adds nothing to the board automatically. Whether flagged topics enter the review queue
   automatically is **hypothetical** until the owner decides.
-
-### Open conflicts with accepted scoring (for owner review; nothing changed)
-
-| Proposal | Accepted rule today | Decision needed |
-|---|---|---|
-| A niche *matched-share* measure for social momentum (topic share of the niche sample, window against window) | Social and video components stay **null** until comparable, untruncated, time-ordered samples are documented (SCORING.md) | Whether the niche sample, once its coverage is validated, can satisfy that requirement |
-| A floor of 300 posts per window | No social floor is defined, because social isn't scored | Calibrate the floor's stability and uncertainty before using it for any label |
-| Weekly niche windows | 14-day against 14-day momentum (D-014) | Keep 14 against 14 for scores; weekly windows only for leads, unless the owner changes D-014 |
-| Radar searches running automatically within the caps | M6b schedules eligible approvals | Automatic within budget (D-018) |
 
 ## M6a planner
 

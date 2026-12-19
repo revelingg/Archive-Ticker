@@ -1,4 +1,4 @@
-"""Deterministic v0 comparisons within a single normalization batch."""
+"""Deterministic v1 search and sampled niche comparisons."""
 
 from calendar import monthrange
 from collections import defaultdict
@@ -12,17 +12,18 @@ from sqlalchemy.engine import RowMapping
 
 from app.services.metrics import utc
 
-VERSION = "v0"
+VERSION = "v1"
 DAY = timedelta(days=1)
 SEARCH = "search_interest"
-WEIGHTS = {SEARCH: 1, "social_discussion": 1, "video_attention": 1}
+SOCIAL = "social_discussion"
+FLOOR = 300
 MIN_COVERAGE = 0.5
 MIN_PEERS = 5
 PARTIAL_WEIGHT = 0.5
 RISING, FADING, PEAK = 55, 45, 80
 MEDIUM, HIGH = 30, 70
 SEASONAL_BAND = 5
-SOCIAL_REASON = "social: sample coverage unverified"
+
 DRIVER_LIMIT = 10
 
 
@@ -219,11 +220,129 @@ def analyze(rows: list[RowMapping], end: datetime) -> dict[str, Any]:
     return result
 
 
+def niche(rows: list[RowMapping], end: datetime) -> dict[str, Any]:
+    """Pool two weeks at a time within each comparable platform."""
+    boundary = (
+        end.replace(hour=0, minute=0, second=0, microsecond=0) - end.weekday() * DAY
+    )
+    weeks: dict[datetime, dict[str, RowMapping]] = {
+        boundary - i * 7 * DAY: {} for i in reversed(range(4))
+    }
+    for row in rows:
+        if (
+            row.signal_family != SOCIAL
+            or row.metric_name != "niche_share"
+            or not row.time_window_end
+        ):
+            continue
+        at = utc(row.time_window_end)
+        if at in weeks and at - utc(row.time_window_start) == 7 * DAY:
+            weeks[at].setdefault(str(row.data_source_id), row)
+    result: dict[str, Any] = {
+        "change": None,
+        "quality": "insufficient",
+        "platforms": {},
+        "coverage": 0,
+        "window_end": boundary.isoformat(),
+    }
+
+    def missing(reason: str) -> dict[str, Any]:
+        return {**result, "reason": reason}
+
+    if not all(weeks.values()):
+        return missing("missing_weeks")
+    if any(w.keys() != weeks[boundary].keys() for w in weeks.values()):
+        return missing("basis_changed")
+    for source in sorted(weeks[boundary]):
+        points = [w[source] for w in weeks.values()]
+        bases = set()
+        partial = False
+        for point in points:
+            meta = point.metadata_json
+            summary = next(
+                (
+                    x
+                    for x in point.warnings_json or []
+                    if isinstance(x, dict) and "tags" in x
+                ),
+                {},
+            )
+            tags = summary.get("tags")
+            if (
+                not isinstance(tags, list)
+                or not tags
+                or not all(isinstance(t, str) and t for t in tags)
+            ):
+                return missing("unknown_basis")
+            if not isinstance(summary.get("floor", FLOOR), int):
+                return missing("unknown_basis")
+            bases.add(
+                (
+                    point.methodology_version,
+                    frozenset(tags),
+                    summary.get("floor", FLOOR),
+                )
+            )
+            size = meta.get("sample_size")
+            mentions = meta.get("mentions")
+            if size == 0:
+                return missing("empty_sample")
+            if (
+                not isinstance(size, int)
+                or not isinstance(mentions, int)
+                or not 0 <= mentions <= size
+                or point.metric_value is None
+                or point.quality_status not in ("partial", "measured")
+            ):
+                return missing("invalid_sample")
+            partial |= (
+                size < FLOOR
+                or point.quality_status == "partial"
+                or summary.get("coverage") is not True
+                or bool(summary.get("truncated"))
+            )
+        if len(bases) != 1:
+            return missing("basis_changed")
+        method, _, floor = bases.pop()
+        if method != "niche-v1" or floor != FLOOR:
+            return missing("unknown_basis")
+        pairs = [points[:2], points[2:]]
+        sizes = [sum(p.metadata_json["sample_size"] for p in pair) for pair in pairs]
+        counts = [sum(p.metadata_json["mentions"] for p in pair) for pair in pairs]
+        old, new = [n / d for n, d in zip(counts, sizes)]
+        result["platforms"][source] = {
+            "baseline": old,
+            "current": new,
+            "counts": counts,
+            "sample_sizes": sizes,
+            "input_ids": [str(p.id) for p in points],
+            "collected": max(utc(p.collected_at) for p in points).isoformat(),
+            "quality": "partial" if partial else "measured",
+            "change": change(new, old),
+            "percent_change": 100 * (new - old) / old if old else None,
+        }
+    platforms = list(result["platforms"].values())
+    if any(p["change"] is None for p in platforms):
+        return missing("nonpositive_baseline")
+    partial = any(p["quality"] == "partial" for p in platforms)
+    return {
+        **result,
+        "change": sum(p["change"] for p in platforms) / len(platforms),
+        "percent_change": sum(p["percent_change"] for p in platforms) / len(platforms),
+        "sample_size": sum(sum(p["sample_sizes"]) for p in platforms),
+        "quality": "partial" if partial else "measured",
+        "coverage": 0.5 if partial else 1,
+        "confidence_band": "low" if partial else "high",
+        "reason": "partial_sample" if partial else None,
+    }
+
+
 def calculate(
     data: dict[str, Any],
     peers: list[dict[str, Any]],
     previous: float | None,
     drivers: list[str],
+    social: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     levels = [
         p["level"]
@@ -235,39 +354,69 @@ def calculate(
         if len(levels) >= MIN_PEERS and data["level"] is not None
         else None
     )
-    eligible = {SEARCH: data} if data["change"] is not None else {}
-    total = sum(WEIGHTS[k] for k in eligible)
-    weights = {k: WEIGHTS[k] / total for k in eligible}
+    social = social or {
+        "change": None,
+        "quality": "insufficient",
+        "reason": "missing_weeks",
+    }
+    partial = social["quality"] == "partial"
+    families = {SEARCH: data, SOCIAL: social}
+    eligible = {k: v for k, v in families.items() if v["change"] is not None}
+    raw = {SEARCH: 1.0, SOCIAL: 2 / 3 if partial else 1.0}
+    total = sum(raw[k] for k in eligible)
+    weights = {k: raw[k] / total for k in eligible}
     delta = (
         sum(weights[k] * v["change"] for k, v in eligible.items()) if eligible else None
     )
     velocity = 50 + delta / 4 if delta is not None else None
     confidence = (
-        100 * sum(v["coverage"] for v in eligible.values()) / len(WEIGHTS)
-        if eligible
-        else None
+        50 * sum(v["coverage"] for v in eligible.values()) if eligible else None
     )
+    if partial and confidence is not None:
+        confidence = min(confidence, HIGH - 1)
     acceleration = (
         velocity - previous if previous is not None and velocity is not None else None
     )
     trend = label(velocity, previous, popularity)
-    missing = {k: SOCIAL_REASON for k in WEIGHTS if k != SEARCH}
-    if not eligible:
+    missing = {"market": "not_collected"}
+    if SOCIAL not in eligible:
+        missing[SOCIAL] = social["reason"]
+    if SEARCH not in eligible:
         missing[SEARCH] = "insufficient_coverage_or_nonpositive_baseline"
-    reasons = ", ".join(dict.fromkeys(missing.values()))
+    reasons = ", ".join(f"{key}: {value}" for key, value in missing.items())
     movement = (
         f"{delta:+.2f}% over prior 14 days"
         if delta is not None
         else "no supported comparison"
     )
     components = {
-        "search_interest": data if delta is not None else {**data, "season": None},
-        "social_discussion": None,
-        "video_attention": None,
-        "missing_reasons": {
-            k: ("sample_coverage_unverified" if k != SEARCH else v)
-            for k, v in missing.items()
+        SEARCH: {
+            **data,
+            "season": data.get("season") if SEARCH in eligible else None,
+            "weight": weights.get(SEARCH, 0),
+            "reason": missing.get(SEARCH),
+            "sample_size": sum(data["counts"]),
+            "percent_change": 100
+            * (data["current"] - data["baseline"])
+            / data["baseline"]
+            if SEARCH in eligible
+            else None,
         },
+        SOCIAL: {
+            "sample_size": None,
+            "percent_change": None,
+            **social,
+            "weight": weights.get(SOCIAL, 0),
+        },
+        "market": {
+            "change": None,
+            "weight": 0,
+            "reason": "not_collected",
+            "sample_size": None,
+            "quality": "unavailable",
+        },
+        "video_attention": None,
+        "missing_reasons": missing,
         "weights": weights,
         "change_14d": delta,
         "drivers": drivers,

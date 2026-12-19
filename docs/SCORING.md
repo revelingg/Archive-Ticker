@@ -1,6 +1,6 @@
-# Trend scoring v0
+# Trend scoring v1
 
-> **Status:** M4 implementation under review. Last reviewed: 2026-12-17 (BE-011). Owner: Codex.
+> **Status:** Search and niche composite under review. Last reviewed: 2026-12-19 (BE-017). Owner: Codex.
 
 ## Inputs and windows
 
@@ -30,24 +30,37 @@ Compare their medians with the same positive baseline rule. The latest numeric
 partial week qualifies. Each weekly date contributes 1/28 to coverage, half
 that for partial. Level remains daily. Search components record `basis`
 (daily or weekly) and `step_days` (1 or 7). Component `missing_reasons` uses
-`insufficient_coverage_or_nonpositive_baseline` or `sample_coverage_unverified`.
+`insufficient_coverage_or_nonpositive_baseline`.
 
 An entity sum can exceed 100 because several aliases each have a 0-100
 index within one request. Charts use `display_index`, the sum divided by
 `components_present` when valid (API contracts section 4). Scoring uses the sum.
 
-Social discussion and video attention need comparable time-ordered samples
-with documented untruncated coverage of both windows and like per-record metrics.
-The current aggregates cannot verify this. Both components stay null with
-`social: sample coverage unverified`. Neither relevance feeds, hashtag totals
-nor sample size establish coverage. Recent posts may still explain a move.
-Other signal families have no v0 weight.
+## Social discussion (D-019)
+
+Only catalog entities use niche_share. Take four consecutive seven-day
+windows ending on the latest Monday at 00:00 UTC by t. Keep the newest
+collection per platform and week, breaking ties by highest observation ID.
+Require identical platform sets and, within each platform, identical tag
+sets and methodology. The niche-v1 weekly floor is 300 posts. A changed
+basis gives `basis_changed` until four comparable weeks exist. Other exclusions
+are `unknown_basis`, `missing_weeks`, `empty_sample`, `invalid_sample` and
+`nonpositive_baseline`. Keywords use `not_applicable`.
+
+For each platform divide summed mentions by summed sample sizes in each
+fortnight. Require a positive baseline on every platform. A current zero
+is valid. Average symmetric changes equally across platforms. Store ordinary
+percent_change separately, also averaged equally. Platform entries include
+input IDs, pooled counts, sample sizes, shares and quality. A partial week,
+shortfall below 300, truncation or unverified coverage makes the family
+partial (low confidence). Both current adapters have unverified coverage.
+Post counts alone never establish coverage. Video remains evidence only.
 
 ## Scores and labels
 
 All thresholds and weights in `app/services/scoring.py` are provisional
 configuration for review after several real cycles. Version changes must preserve
-comparability within each version. The active score_version is `v0`.
+comparability within each version. The active score_version is `v1`.
 
 - Popularity is 100 times the fraction of eligible workspace peers at or below
   this 30-day level, including self. Compare the same subject kind, source, unit,
@@ -58,15 +71,20 @@ comparability within each version. The active score_version is `v0`.
   Trends scales are relative to each batch. This ranks index strength within
   each subject's own range and cannot establish absolute audience size.
 - For each eligible family compute 200 times (current minus baseline) divided by
-  (current plus baseline). Give search, discussion and video weight 1 each and
+  (current plus baseline). Give search and social weight 1 each,
+  reducing partial social to 2/3 (60/40 with search), then
   renormalize over eligible families. The weighted symmetric percentage is
   change_14d. Velocity is 50 plus change_14d divided by 4, on a 0 to 100 scale.
 - Acceleration subtracts the latest comparable velocity ending at or before
   t-14d. The 7d early warning and 30d delta use the corresponding 7d and 30d
   cutoffs. Each requires both velocities.
-- Confidence is 100 times mean coverage across all three families. Eligible
+- Confidence is 100 times mean coverage across search and social. Eligible
   daily coverage is (measured dates + 0.5 times partial dates) divided by 28.
-  Missing families contribute no coverage. Search alone can reach 33.33.
+  Missing families contribute no coverage. Search alone can reach 50.
+  Social contributes coverage 1 if validated or 0.5 if partial. Partial
+  social alone scores 25 and caps overall confidence at 69. Market has
+  null change, zero weight and reason `not_collected`. It is excluded from
+  confidence. Missing families appear in missing_signals.
   Low is below 30, medium starts at 30 and high starts at 70.
 - Without a comparison the label is insufficient_data and change, velocity,
   acceleration, confidence and band are null. Level has its own support test.
@@ -75,7 +93,7 @@ comparability within each version. The active score_version is `v0`.
 
 ## Seasonal context
 
-Seasonal context is null without a supported headline 14-day comparison.
+Seasonal context is null without a supported search 14-day comparison.
 Require a valid sample at least 13 calendar months old and supported paired
 windows in one daily or weekly batch. Choose the newest eligible batch.
 Compare against 52 weeks earlier to align weekdays. Weekly points count seven
