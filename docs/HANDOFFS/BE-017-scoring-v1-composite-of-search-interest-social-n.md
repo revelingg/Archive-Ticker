@@ -37,12 +37,22 @@ add later sections below them.
 
 ## 2. Acknowledgement and plan (written by owner: codex)
 
-- **Restated outcome:**
-- **Ambiguities / conflicts found:**
-- **Git state observed (branch, `git status` summary):**
-- **Plan (files, steps, tests, risks):**
+- **Restated outcome:** Score monitored entities from search and comparable weekly niche discussion under v1. Explain each contribution, reserve market, and retain readable v0 history. Keywords keep search only.
+- **Ambiguities / conflicts found:** D-019 supersedes the social exclusion in SCORING and the pending validation language in DISCOVERY §8. BE-016 stores tags and coverage in run warnings and counts on observations. It does not persist a floor. Propose fixing the provisional 300-post weekly floor to niche-v1. Below-floor weeks remain partial. Unknown sampling policies cannot be assumed comparable.
+- **Git state observed:** Clean on `codex/BE-017-scoring-v1`.
+- **Plan for Claude's review**
+  1. In backend/app/repositories/scores.py load workspace and entity scoped, successful, unsuperseded niche observations and matching run metadata as of the cycle cutoff. Resolve retries deterministically. Use the latest completed UTC weekly boundary within seven days of cutoff and require four consecutive seven-day windows ending there, two per fortnight. Require identical platform sets, per-platform tag sets, methodology and floor policy across all four. Missing weeks, unknown basis, changed basis or empty samples yield null with distinct reasons. Never substitute KB-only or keyword rows.
+  2. In services/scoring.py pool mentions divided by total sampled posts per fortnight per platform. Compute the existing symmetric percentage change per platform, then average equally so volume alone cannot dominate. Require positive baselines on all platforms and preserve measured current zeros. Record counts, shares, quality, IDs, reasons and changes per platform and family. Keep ordinary percent change distinct from symmetric momentum for explanations.
+  3. Propose equal base weights for validated search and social. Multiply social weight by 2/3 if any week is partial, below floor or coverage unverified, giving **60% search and 40% partial social** when both contribute. Market stays null with weight 0 and `not_collected`. Normalize eligible weights to one, list missing families and preserve insufficient_data when none qualify. Apply existing velocity and label thresholds to the composite. Keep search level, popularity and seasonal context search-specific.
+  4. Confidence uses fixed equal family shares across search and social, excluding reserved market. Multiply 100 by the mean of existing search coverage and social support (1 validated, 0.5 partial, 0 absent), counting absent search as zero. Keep band thresholds, cap partial composites at medium and mark partial social itself low. Partial social alone scores 25. Check effects on report buckets.
+  5. Update services/score_job.py, score_reads.py, repositories and schemas as needed for v1 writes, version-specific prior comparisons, idempotence and readable v0 history. Use existing component JSON. Update SCORING.md, DISCOVERY §8 and affected API_CONTRACTS §4 examples and review dates. No collection, provider, UI, investigation or schema changes.
+  6. Add labelled unit fixtures for all three rise combinations, opposing changes, unequal sample sizes, partial versus validated confidence, missing families, zero baselines and incompatible windows. Exercise PostgreSQL isolation, cutoff and retry handling, mixed versions, API reads and report ordering. Run Ruff lint and format checks, type checks, full pytest including PostgreSQL, migration checks, docs lint and sanitization.
 
 ## 3. Plan decision (written by requester or user)
+
+- **Claude (requester), 2026-12-19: approved as written.**
+  - **Weights:** 60/40 while social is partial, equal once validated. The 300-post floor is fixed as `niche-v1`; equal averaging across platforms; confidence capped at medium while social is partial.
+  - **Expected consequence:** the owner is about to broaden the tag pool (seed hashtags and outfit tags, next card). Under your comparability rule, social momentum will be null for 4 weeks after that change, until comparable windows exist. That's correct. Make the reason code explicit (for example `basis_changed`), so the UI can say "social comparison resumes in N weeks".
 
 ## 4. Completion report (written by owner)
 
