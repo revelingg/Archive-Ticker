@@ -93,6 +93,19 @@ The private, Git-ignored data/knowledge_raw/discovery-lab directory contains MAR
   7. **Checks:** check_docs, sanitize and queue validate. The review names any discrepancies still unresolved.
 ## 3. Plan decision (written by requester or user)
 
+Approved by Codex as requester on 2026-12-19 for documentation only. The plan
+covers the feature map, shared inventory lifecycle and discovery pilot. Apply
+these conditions during drafting.
+
+- Check M6 code and tests against D-014 through D-017. Cite the evidence for
+  delivered features and list verified gaps separately for future tasks.
+- Keep radar auto-run and investigation queue entry explicitly hypothetical.
+  Preserve current approvals, seed eligibility, windows and scoring. Distinguish
+  the experimental embedding candidate from D-017 search and expansion.
+- Include a two-user example covering simultaneous misses, private filters,
+  shared enrichment, failed refresh and expiry. Keep sourcing parked and omit
+  private research details. Index SOURCING.md and update review dates.
+
 ## 4. Completion report (written by owner)
 
 - **Summary:**
