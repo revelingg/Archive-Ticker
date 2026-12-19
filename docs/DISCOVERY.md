@@ -1,6 +1,6 @@
 # Discovery engine: from seeds to trends
 
-> **Status:** M6a planner implemented (offline; live plan pending O5 credits); plan-driven collection, tiers and the niche trigger are future or experimental · Last reviewed: 2026-12-19 (DOC-012).
+> **Status:** M6a planner implemented (offline; live plan pending O5 credits); plan-driven collection, tiers and the niche trigger are future or experimental · Last reviewed: 2026-12-19 (D-018).
 
 This document explains how Archive Ticker finds what is trending, starting only from its
 seeds. The owner's direction is in D-012, D-013 and D-014: discovery starts from the
@@ -181,7 +181,7 @@ window or seed eligibility in [SCORING.md](SCORING.md).
 | A niche *matched-share* measure for social momentum (topic share of the niche sample, window against window) | Social and video components stay **null** until comparable, untruncated, time-ordered samples are documented (SCORING.md) | Whether the niche sample, once its coverage is validated, can satisfy that requirement |
 | A floor of 300 posts per window | No social floor is defined, because social isn't scored | Calibrate the floor's stability and uncertainty before using it for any label |
 | Weekly niche windows | 14-day against 14-day momentum (D-014) | Keep 14 against 14 for scores; weekly windows only for leads, unless the owner changes D-014 |
-| Radar searches running automatically within the caps | BE-012 stores plans as `proposed` for review | The owner's question "why approve searches?" is open. Auto-run is **hypothetical** until decided |
+| Radar searches running automatically within the caps | BE-012 stores plans as `proposed` for review | **Decided: run automatically (D-018).** Implementation is M6b |
 
 ## M6a planner
 

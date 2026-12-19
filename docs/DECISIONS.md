@@ -417,3 +417,27 @@ supersedes the old one rather than editing it.
   2. **Budget.** A monthly cap, `OPENAI_MONTHLY_BUDGET_USD`, is enforced in-app like the Apify guard. The owner also sets the same limit in the OpenAI dashboard.
   3. **Role.** The LLM proposes search terms and candidate entities from the seeds and the knowledge base. Measured observations still decide trends; LLM output is never shown as data.
 - **Supersedes:** the O5 assumption of `ANTHROPIC_API_KEY` in ROADMAP.md.
+
+## D-018: Searches run automatically; English and Japanese retrieval; sourcing parameters for when unparked (2026-12-19)
+
+- **Decided by:** the user, answering the DOC-012 open decisions:
+  - "Should searches run automatically within your budget caps? Yes";
+  - "Realistically we only need english and japanese";
+  - "marketplaces should really be all of them that we have access to in apify";
+  - "for testing purposes the standard apify $19 plan works";
+  - on listing retention, "maybe a day or 2 until the next refresh or maybe even a couple of days to give users time to really browse ... cache in batch but display in segments so when users refresh they refresh within cache and can still save api credits".
+- **Decisions:**
+  1. **Radar searches run automatically within the caps.**
+     - Planner proposals in the radar tier are approved automatically and collected on the schedule, subject to the Apify and OpenAI budget guards.
+     - There's no per-search approval step. Newly discovered items are flagged as new on the board instead of waiting for sign-off.
+     - Focus and deep-dive tiers stay evidence-gated (D-014). This supersedes BE-012's default of storing plans as `proposed` for manual review.
+  2. **Retrieval languages are English and Japanese.**
+     - Multilingual retrieval only needs to cover English and Japanese terms.
+     - The local multilingual E5 candidate (KNOWLEDGE_BASE §7) covers both. Adopting it is recommended but not yet confirmed (P4).
+  3. **Sourcing parameters, for when it's unparked** (sourcing stays parked until the trend board works):
+     - **Marketplaces:** every marketplace reachable through Apify, so searching works across all of them in one place. Each source still needs its own check of platform terms, rights and data quality before activation (DATA_POLICY). Sources whose terms forbid automated access (for example Grailed, as noted) stay off until that's resolved.
+     - **Budget:** the Apify Starter plan ($19 a month, including $19 of usage) for single-user testing. Production budgets come later.
+     - **Retention: collect in batches, serve from cache.**
+       - Listings are collected in scheduled batches and kept for **up to 48 hours**, so users have time to browse.
+       - Pages and user refreshes read from that cache in segments and never trigger a paid run.
+       - Each listing shows when it was last checked. Expired, sold or unverified listings are hidden, and auctions disappear at their deadline.

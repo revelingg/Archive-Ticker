@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status:** Active · Last reviewed: 2026-12-19 (DOC-012). Only verified work is marked
+> **Status:** Active · Last reviewed: 2026-12-19 (D-018). Only verified work is marked
 > done. Phase definitions are in [SPECIFICATION.md](SPECIFICATION.md) §17.
 
 **Goal:** a local, single-owner MVP first ([MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md),
@@ -207,12 +207,12 @@ charges (`reconcile`).
 | M9 Hardening and SaaS readiness | Authentication, deployment, backups, CI, rate limits | Escalated: release, security, cost |
 | Sourcing engine (**parked**) | Witch Hunt and Auto Sourcer on shared, expiring inventory ([SOURCING.md](SOURCING.md)); two engines, one knowledge layer ([ARCHITECTURE.md](ARCHITECTURE.md) §11) | Owner: unpark after the trend board works; marketplace rights, budgets and retention |
 
-**Open owner decisions from DOC-012:**
+**Owner decisions from DOC-012** (resolved in D-018 except where noted):
 
-1. Should radar searches run automatically within the caps, or wait for approval (BE-012 stores them as `proposed`)?
-2. Can the niche sample's matched share become a scored social signal (DISCOVERY §8 conflicts)?
-3. Which embedding model to adopt (the local multilingual E5 is a candidate) (P4)?
-4. Which marketplace actors, budgets and inventory retention to use when sourcing is unparked.
+1. Radar searches run automatically within the caps: **yes** (D-018).
+2. Whether the niche sample's matched share becomes a scored social signal: **open** (DISCOVERY §8).
+3. Embedding model: English and Japanese only (D-018). The local multilingual E5 is recommended; adoption awaits confirmation (P4).
+4. Sourcing, when unparked: every Apify-reachable marketplace, after a per-source terms review; the Apify Starter plan ($19 a month) for testing; a 48-hour batch cache served in segments (D-018).
 
 ## First slice: proposal for owner approval
 

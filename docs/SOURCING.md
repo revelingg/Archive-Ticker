@@ -1,6 +1,6 @@
 # Sourcing engine and shared inventory
 
-> **Status:** Design only, **parked** (owner decision 2026-12-19: marketplace work waits until the trend board works; no paid collection authorised) · Last reviewed: 2026-12-19 (DOC-012).
+> **Status:** Design only, **parked** (owner decision 2026-12-19: marketplace work waits until the trend board works; no paid collection authorised) · Last reviewed: 2026-12-19 (D-018).
 > Read with [ARCHITECTURE.md](ARCHITECTURE.md) §11 (two engines), [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) and [DATA_POLICY.md](DATA_POLICY.md).
 
 The sourcing engine finds marketplace listings, checks they are still available, and matches them to canonical
@@ -53,14 +53,15 @@ Collection is **shared**, while preferences are **private**:
 | Fresh | Shown with its age. Re-checked in the background before it ages out |
 | Aging | Background refresh within its allowed lifetime |
 | Expired, sold or unverified | Hidden. Never shown as available |
-| Removed | Temporary rows are dropped after their retention period. No permanent listing archive has been approved |
+| Removed | Temporary rows are dropped after 48 hours (D-018). No permanent listing archive has been approved |
 
-## 4. Open decisions (owner)
+## 4. Decided parameters (D-018) and what stays open
 
-These need your decision before any sourcing work resumes:
-
-- **Which marketplaces:** candidate Apify actors were researched privately. Each needs its own review of commercial
-  rights, terms, data quality and cost before activation.
-- **Collection budgets and schedules.**
-- **Retention periods for temporary inventory:** the lab's 15-minute read window is provisional.
-- **When to unpark:** after the trend board is working.
+- **Marketplaces:** every marketplace reachable through Apify, so search covers them all in one place. Each source
+  still passes its own review of terms, rights and data quality before activation. Sources whose terms forbid
+  automated access stay off.
+- **Budget:** the Apify Starter plan ($19 a month) for single-user testing. Production budgets are open.
+- **Retention:** listings are collected in scheduled batches and **kept up to 48 hours**. User refreshes read from
+  the cache in segments and never launch a paid run. Each listing shows when it was last checked. Expired, sold or
+  unverified listings are hidden.
+- **Still open:** when to unpark (after the trend board works), and the refresh cadence within the 48-hour window.
