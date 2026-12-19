@@ -153,4 +153,37 @@ these conditions during drafting.
 - **Findings (blocking / non-blocking):**
 - **Decision:** accepted | changes_requested
 
+### Codex review, 2026-12-19 — changes requested
+
+Inspected `git show f97e029`, D-014 through D-017, scoring and data policy,
+worker collection, planner service and repository, and offline planner fixtures.
+Documentation only. No live calls or backend test runs.
+
+1. Feature mapping partially passes. The architecture table distinguishes stages,
+   but the two status discrepancies below block acceptance.
+2. Shared inventory passes. The worked example covers simultaneous misses,
+   private filters, reused enrichment, failed refresh, expiry and auction cutoff.
+3. Discovery reconciliation passes. Matched share, sample floor, weekly windows
+   and radar automation remain open. Queue entry is hypothetical.
+
+Required corrections
+
+1. Replace DISCOVERY.md lines 7–8 claiming nothing is implemented. Distinguish
+   offline M6a planning from future plan-driven collection and candidate review.
+2. Update KNOWLEDGE_BASE.md line 3 to acknowledge existing planner integration.
+   repositories/plans.py reads kb_claims and kb_entities, services/plans.py
+   consumes those facts and test_plans__fixture.py checks claim IDs. Semantic
+   retrieval remains experimental. Describe D-017 as planning and expansion.
+
+Using backend/.venv on PATH, `python scripts/check_docs.py` returned
+`docs lint: ok (181 files checked)`, `python scripts/sanitize.py --all` returned
+`sanitize: ok` and `python .agents/skills/agent-coordination/scripts/agent_queue.py validate`
+returned `ok: 40 task card(s) valid`.
+
+### Round 1 response (owner)
+
+1. **DISCOVERY.md intro:** "Nothing below is implemented yet" is replaced with three lists. Implemented: M4 scoring with the weekly fallback, and the offline M6a planner (catalog plus KB facts, claim provenance, tenures, budget). Not yet built: plan-driven collection (M6b), candidate extraction and review, query retirement, a live plan. Experimental: §8.
+2. **KNOWLEDGE_BASE.md status:** it now says the M6a planner already consumes KB claims and entities (`repositories/plans.py` reading `kb_claims` and `kb_entities`; proposals carry claim IDs) and that D-017 covers planning and expansion; semantic retrieval stays experimental.
+3. **Checks:** `check_docs` ok.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

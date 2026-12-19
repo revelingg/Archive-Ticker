@@ -4,8 +4,20 @@
 
 This document explains how Archive Ticker finds what is trending, starting only from its
 seeds. The owner's direction is in D-012, D-013 and D-014: discovery starts from the
-seeds, uses sub-30-day windows, and runs a biweekly cycle. Nothing below is implemented
-yet. M4 and M6 build it.
+seeds, uses sub-30-day windows, and runs a biweekly cycle.
+
+**Implemented and pending:**
+
+- **Implemented:**
+  - **M4 scoring** (14-day against 14-day momentum, with the weekly fallback from BE-011).
+  - **The M6a planner (BE-012, offline):** it reads catalog names, aliases and keywords and KB claims, proposes
+    searches with claim provenance and dated tenures, and enforces the OpenAI budget.
+- **Not yet built:**
+  - plan-driven collection by tier (M6b; the worker still collects a fixed source list for every seed);
+  - candidate extraction and the review queue (§5);
+  - query retirement;
+  - a live OpenAI plan (pending O5 credits).
+- **Experimental:** the niche trigger (§8).
 
 ## 1. Principle
 

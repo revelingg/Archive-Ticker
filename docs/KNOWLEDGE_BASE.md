@@ -1,6 +1,6 @@
 # Fashion knowledge base
 
-> **Status:** KB-1 implemented (D-015). Discovery integration and semantic retrieval remain planned · Last reviewed: 2026-12-19 (DOC-012).
+> **Status:** KB-1 implemented (D-015). The M6a search planner already consumes KB claims and entities (BE-012: `repositories/plans.py` reads `kb_claims` and `kb_entities`, and proposals carry claim IDs). The LLM used for planning and expansion is OpenAI (D-017). Semantic (vector) retrieval remains experimental · Last reviewed: 2026-12-19 (DOC-012).
 
 A persistent, structured research system shared by Claude, Codex and the Archive
 Ticker application. It holds what is *known* about each designer: its history, people,
