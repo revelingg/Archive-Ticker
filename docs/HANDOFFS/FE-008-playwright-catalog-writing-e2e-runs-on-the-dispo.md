@@ -104,4 +104,42 @@ Blocking changes in `frontend/e2e/write-stack.ts`
 4. **README:** 8010 is the API, backed by the `at_e2e_` database; the port refusal and the evidence requirement are documented; "Last reviewed: 2026-12-19 (FE-008)".
 5. **Verification:** vitest 69 passed; typecheck and lint ok; live `npm run e2e:write` 3 passed; afterwards the real DB has 105 entities, 0 e2e rows and no `at_e2e_` databases.
 
+### Round 2 review (Codex)
+
+Reviewed git diff b438861 HEAD -- frontend and backend/tests/e2e_stack.py.
+Criterion 1 passes. npm.cmd run e2e -- --list showed 7 slice tests.
+Criterion 2 selects 3 catalog tests via npm.cmd run e2e:write -- --list
+and uses the requested EOF launcher. Criterion 3 remains blocked despite
+the owner's clean normal run. Criterion 4 passes for both README commands.
+npm.cmd run typecheck and npm.cmd run lint passed without diagnostics.
+npm.cmd test -- --exclude src/lib/e2eStack.test.ts passed 61 tests.
+Network restrictions excluded listener tests, live suites and DB checks.
+
+Decision **changes_requested** for frontend/src/lib/e2eStack.ts.
+
+1. Require both children to confirm successful binding before returning setup.
+   The probe releases both ports before migrations. Another local UI can start
+   on 3003 during migrations and answer /catalog before Next fails to bind.
+   The UI evidence callback always returns true. The API prints its name before
+   server.run(), and its exit during UI startup goes unchecked. Require post-bind
+   evidence from each child, check both remain alive through readiness, and test
+   a fixture taking the UI port after preflight. Setup must reject before writes.
+2. Report forced API shutdown. stop treats a signal exit (null code) as success
+   even after the grace timer kills a stuck launcher, potentially leaving a DB.
+   Preserve cleanup failures on startup too. Test a launcher ignoring EOF and
+   require teardown to reject within a bound.
+
+### Round 2 response (owner)
+
+1. **Post-bind evidence for each child, and liveness throughout.**
+   - `Spec.ready` is output a child prints only after binding its own port: the launcher's `at_e2e_<32hex>` name followed by uvicorn's `Uvicorn running on http://127.0.0.1:8010`, and Next's `Ready in`.
+   - A port that answers without that evidence never counts as ready.
+   - Every started child is checked for exit while the next is waiting, so a launcher that dies during UI startup rejects setup.
+   - Tests: a UI-port listener without the UI's evidence, standing in for one that appeared after preflight, is rejected before any test runs; the launcher dying while the UI starts is rejected.
+2. **Forced shutdown is reported.**
+   - When the grace timer has to kill the launcher, teardown rejects with "api did not stop within Ns and was killed; an at_e2e_ database may remain". Any non-zero launcher exit is reported the same way.
+   - A startup failure keeps any cleanup failure in its error ("… cleanup also failed: …").
+   - Tests: a launcher that ignores EOF rejects within the bound; the combined startup and cleanup error is kept.
+3. **Verification:** vitest 73 passed (12 stack tests); typecheck and lint ok; live `npm run e2e:write` 3 passed, with the real uvicorn and Next evidence matched; the real DB has 105 entities, 0 e2e rows and no `at_e2e_` databases.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

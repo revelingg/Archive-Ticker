@@ -3,27 +3,39 @@ import net from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { portFree, startStack, type Spec } from "./e2eStack";
 
-// Fake children: tiny node HTTP servers standing in for the launcher and the UI.
-const server = (port: number, opts: { name?: boolean; exitOnEof?: boolean; crash?: number; exitAfterMs?: number; code?: number }) => `
+// Fake children: tiny node HTTP servers standing in for the launcher and the UI. "BOUND" is printed only after
+// listen() succeeds (the real children print uvicorn's "running on" line and Next's "Ready in").
+type Fake = { name?: boolean; bound?: boolean; exitOnEof?: boolean; crash?: number; exitAfterMs?: number; code?: number; delayMs?: number };
+const server = (port: number, o: Fake) => `
 const http = require("http");
-${opts.crash !== undefined ? `process.exit(${opts.crash});` : ""}
-http.createServer((q, r) => { r.statusCode = 200; r.end("ok"); }).listen(${port}, "127.0.0.1", () => {
-  ${opts.name ? `console.log("at_e2e_" + "a".repeat(32));` : ""}
-  ${opts.exitAfterMs ? `setTimeout(() => process.exit(${opts.code ?? 2}), ${opts.exitAfterMs});` : ""}
-});
-${opts.exitOnEof ? `process.stdin.on("end", () => process.exit(0)); process.stdin.resume();` : ""}
+${o.crash !== undefined ? `process.exit(${o.crash});` : ""}
+${o.name ? `console.log("at_e2e_" + "a".repeat(32));` : ""}
+setTimeout(() => http.createServer((q, r) => { r.statusCode = 200; r.end("ok"); }).listen(${port}, "127.0.0.1", () => {
+  ${o.bound === false ? "" : `console.log("BOUND ${port}");`}
+  ${o.exitAfterMs ? `setTimeout(() => process.exit(${o.code ?? 2}), ${o.exitAfterMs});` : ""}
+}), ${o.delayMs ?? 0});
+${o.exitOnEof ? `process.stdin.on("end", () => process.exit(0));` : ""}
+process.stdin.resume();
 `;
 
 let next = 40100 + Math.floor(Math.random() * 500);
 const ports = () => [next++, next++];
-const spec = (name: string, port: number, body: string, cmd = process.execPath): Spec => ({ name, cmd, args: ["-e", body], port });
+const spec = (name: string, port: number, body: string, cmd = process.execPath): Spec => ({
+  name,
+  cmd,
+  args: ["-e", body],
+  port,
+  ready: name === "api" ? /at_e2e_[0-9a-f]{32}[\s\S]*BOUND/ : /BOUND/,
+});
+const api = (port: number, o: Fake = {}) => spec("api", port, server(port, { name: true, exitOnEof: true, ...o }));
+const ui = (port: number, o: Fake = {}) => spec("ui", port, server(port, o));
 const occupied: net.Server[] = [];
 afterEach(() => occupied.splice(0).forEach((s) => s.close()));
 
 describe("startStack", () => {
   it("starts both, and teardown stops them so both ports are free again", async () => {
     const [a, u] = ports();
-    const teardown = await startStack(spec("api", a, server(a, { name: true, exitOnEof: true })), spec("ui", u, server(u, {})), 10_000, 5_000);
+    const teardown = await startStack(api(a), ui(u), 10_000, 5_000);
     expect(await portFree(a)).toBe(false);
     await teardown();
     expect(await portFree(a)).toBe(true);
@@ -35,41 +47,65 @@ describe("startStack", () => {
     const s = net.createServer().listen(which === "api" ? a : u, "127.0.0.1");
     occupied.push(s);
     await new Promise((r) => s.once("listening", r));
-    await expect(startStack(spec("api", a, server(a, { name: true, exitOnEof: true })), spec("ui", u, server(u, {})), 5_000, 2_000)).rejects.toThrow(
-      /already in use/,
-    );
+    await expect(startStack(api(a), ui(u), 5_000, 2_000)).rejects.toThrow(/already in use/);
+  });
+
+  it("rejects a UI port that answers without the UI's own post-bind evidence (a listener that appeared after preflight)", async () => {
+    const [a, u] = ports();
+    await expect(startStack(api(a), ui(u, { bound: false }), 1_500, 2_000)).rejects.toThrow(/ui was not ready/);
+    expect(await portFree(a)).toBe(true); // launcher stopped
+  });
+
+  it("requires the launcher's at_e2e evidence and its own bind, not just a healthy port", async () => {
+    const [a, u] = ports();
+    await expect(startStack(spec("api", a, server(a, { exitOnEof: true })), ui(u), 1_500, 2_000)).rejects.toThrow(/api was not ready/);
+    expect(await portFree(a)).toBe(true);
   });
 
   it("fails fast on a missing executable", async () => {
     const [a, u] = ports();
-    await expect(startStack(spec("api", a, "", "definitely-not-a-real-python-binary"), spec("ui", u, server(u, {})), 5_000, 2_000)).rejects.toThrow(
-      /exited before it was ready/,
+    await expect(startStack(spec("api", a, "", "definitely-not-a-real-python-binary"), ui(u), 5_000, 2_000)).rejects.toThrow(
+      /api exited before it was ready/,
     );
   });
 
   it("fails fast when the launcher exits during startup", async () => {
     const [a, u] = ports();
-    await expect(startStack(spec("api", a, server(a, { crash: 3 })), spec("ui", u, server(u, {})), 5_000, 2_000)).rejects.toThrow(/api exited before/);
+    await expect(startStack(spec("api", a, server(a, { crash: 3 })), ui(u), 5_000, 2_000)).rejects.toThrow(/api exited before/);
+  });
+
+  it("fails when the launcher dies while the UI is still starting", async () => {
+    const [a, u] = ports();
+    await expect(startStack(api(a, { exitAfterMs: 300, code: 2 }), ui(u, { delayMs: 1_500 }), 5_000, 2_000)).rejects.toThrow(
+      /api exited before it was ready/,
+    );
   });
 
   it("stops the launcher when the UI fails to start", async () => {
     const [a, u] = ports();
-    await expect(
-      startStack(spec("api", a, server(a, { name: true, exitOnEof: true })), spec("ui", u, server(u, { crash: 1 })), 5_000, 2_000),
-    ).rejects.toThrow(/ui exited before/);
+    await expect(startStack(api(a), ui(u, { crash: 1 }), 5_000, 2_000)).rejects.toThrow(/ui exited before/);
     expect(await portFree(a)).toBe(true);
   });
 
   it("does not hang when the launcher already exited before teardown, and reports the abnormal exit", async () => {
     const [a, u] = ports();
-    const teardown = await startStack(spec("api", a, server(a, { name: true, exitAfterMs: 400, code: 2 })), spec("ui", u, server(u, {})), 5_000, 2_000);
-    await new Promise((r) => setTimeout(r, 800));
-    await expect(teardown()).rejects.toThrow(/api exited with code 2/);
+    const teardown = await startStack(api(a, { exitAfterMs: 600, code: 2 }), ui(u), 5_000, 2_000);
+    await new Promise((r) => setTimeout(r, 900));
+    await expect(teardown()).rejects.toThrow(/api exited with code 2; an at_e2e_ database may remain/);
   });
 
-  it("requires the launcher's at_e2e startup evidence, not just a healthy port", async () => {
+  it("reports a launcher that ignores the stop channel and had to be killed, within the bound", async () => {
     const [a, u] = ports();
-    await expect(startStack(spec("api", a, server(a, { exitOnEof: true })), spec("ui", u, server(u, {})), 1_500, 2_000)).rejects.toThrow(/not ready/);
-    expect(await portFree(a)).toBe(true);
+    const teardown = await startStack(api(a, { exitOnEof: false }), ui(u), 5_000, 800);
+    const t0 = Date.now();
+    await expect(teardown()).rejects.toThrow(/did not stop within .* killed; an at_e2e_ database may remain/);
+    expect(Date.now() - t0).toBeLessThan(5_000);
+  });
+
+  it("keeps a cleanup failure in the startup error", async () => {
+    const [a, u] = ports();
+    await expect(startStack(api(a, { exitOnEof: false }), ui(u, { crash: 1 }), 5_000, 800)).rejects.toThrow(
+      /ui exited before it was ready[\s\S]*cleanup also failed: api did not stop/,
+    );
   });
 });
