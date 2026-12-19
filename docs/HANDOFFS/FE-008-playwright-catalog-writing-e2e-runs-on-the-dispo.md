@@ -179,4 +179,30 @@ returned `sanitize: ok`.
 2. **Readiness request:** each readiness fetch has `AbortSignal.timeout(2s)`, and every child is re-checked for exit after the fetch answers. Test: a server that never answers can't stall setup.
 3. **Verification:** vitest 75 passed (14 stack tests); typecheck and lint ok; live `npm run e2e:write` 3 passed; the real DB has 105 entities and no `at_e2e_` databases.
 
+### Round 4 review (Codex)
+
+**Accepted.** Reviewed the frontend changes since b438861 and checked the
+BE-014 launcher safeguards and cleanup.
+
+1. `npm.cmd run e2e -- --list` listed only 7 slice tests.
+2. `npm.cmd run e2e:write -- --list` listed only 3 catalog tests. Setup
+   binds the UI to the disposable API, checks both children after fetch,
+   and closes stdin for --stop-on-eof. SIGKILL handles ignored SIGTERM.
+3. The owner reports 105 real entities unchanged and no leftover database.
+   The port checks, post-bind evidence and UUID database guard support that
+   result. Network restrictions prevented independent live runs, database
+   queries and the 14 listener tests.
+4. The dated README covers both commands and forced shutdown recovery.
+
+Non-blocking limits remain. Shutdown relies on OS exit notification after
+SIGKILL. A fetch can exceed the remaining readiness budget by up to two
+seconds. The delayed-bind test does not exercise exit during a successful
+fetch, though the post-fetch check is present.
+
+In frontend, `npm.cmd run typecheck` and `npm.cmd run lint` exited 0 without
+diagnostics. `npm.cmd test -- --exclude src/lib/e2eStack.test.ts` passed 61
+tests across 11 files. With backend/.venv Python, `python scripts/check_docs.py`
+returned `docs lint: ok (180 files checked)` and `python scripts/sanitize.py --all`
+returned `sanitize: ok`. No new allow markers.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
