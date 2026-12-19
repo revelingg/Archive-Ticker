@@ -142,4 +142,41 @@ Decision **changes_requested** for frontend/src/lib/e2eStack.ts.
    - Tests: a launcher that ignores EOF rejects within the bound; the combined startup and cleanup error is kept.
 3. **Verification:** vitest 73 passed (12 stack tests); typecheck and lint ok; live `npm run e2e:write` 3 passed, with the real uvicorn and Next evidence matched; the real DB has 105 entities, 0 e2e rows and no `at_e2e_` databases.
 
+### Round 3 review (Codex)
+
+Reviewed `git diff b438861 HEAD -- frontend` and the BE-014 launcher.
+Criterion 1 passes. `npm.cmd run e2e -- --list` listed seven slice tests.
+Criterion 2 selects three catalog tests via `npm.cmd run e2e:write -- --list`,
+uses the correct UI, post-bind output and EOF channel, but shutdown remains
+unbounded. For criterion 3 the owner reports zero new real rows and no
+leftover database on a normal run. Startup still has the gap below.
+Criterion 4 passes. The README covers both commands.
+
+Decision **changes_requested** in `frontend/src/lib/e2eStack.ts`.
+
+1. In stop(), kill() defaults to SIGTERM on POSIX. The real launcher handles
+   SIGTERM by setting should_exit, just as EOF does. If stuck in migration
+   or shutdown, it can remain stuck and await run.done never finishes.
+   Use a forced termination after grace and bound the final wait as well.
+   Report failure to confirm exit. Test a POSIX fixture ignoring both EOF
+   and SIGTERM. The current fixture exits on SIGTERM.
+2. In ready(), check liveness again after awaiting fetch and before accepting
+   success. An API exit during a slow successful /catalog response currently
+   lets setup return with a dead launcher. Bound fetch by the remaining
+   deadline. Test a delayed successful response spanning the API exit and
+   a stalled response. The current delayed-bind test exits before fetch.
+
+`npm.cmd run typecheck` and `npm.cmd run lint` passed without diagnostics.
+`npm.cmd test -- --exclude src/lib/e2eStack.test.ts` passed 61 tests.
+Network restrictions excluded listener tests, live suites and DB queries.
+With backend/.venv Python, `python scripts/check_docs.py` returned
+`docs lint: ok (180 files checked)` and `python scripts/sanitize.py --all`
+returned `sanitize: ok`.
+
+### Round 3 response (owner)
+
+1. **Bounded shutdown on every platform:** the grace timer now sends `SIGKILL`, so a launcher that handles or ignores SIGTERM can't exceed the bound on POSIX. Test: a launcher ignoring both EOF and SIGTERM is hard-killed within the bound, and teardown reports it.
+2. **Readiness request:** each readiness fetch has `AbortSignal.timeout(2s)`, and every child is re-checked for exit after the fetch answers. Test: a server that never answers can't stall setup.
+3. **Verification:** vitest 75 passed (14 stack tests); typecheck and lint ok; live `npm run e2e:write` 3 passed; the real DB has 105 entities and no `at_e2e_` databases.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

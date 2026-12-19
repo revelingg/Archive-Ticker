@@ -43,8 +43,12 @@ async function ready(run: Running, url: string, alive: Running[], timeoutMs: num
     if (dead) throw new Error(`${dead.spec.name} exited before it was ready: ${dead.output.join("").slice(-400)}`);
     if (run.spec.ready.test(run.output.join(""))) {
       try {
-        if ((await fetch(url)).ok) return;
-      } catch {
+        const answered = (await fetch(url, { signal: AbortSignal.timeout(2_000) })).ok; // a hung request can't stall setup
+        const late = alive.find((r) => r.exited); // a child may die between the evidence and the answer
+        if (late) throw new Error(`${late.spec.name} exited before it was ready: ${late.output.join("").slice(-400)}`);
+        if (answered) return;
+      } catch (e) {
+        if (e instanceof Error && e.message.includes("exited before it was ready")) throw e;
         // not answering yet
       }
     }
@@ -65,7 +69,7 @@ async function stop(run: Running, graceMs: number): Promise<string | null> {
   }
   const timer = setTimeout(() => {
     forced = true;
-    run.child.kill();
+    run.child.kill("SIGKILL"); // a hard kill on every platform, so the bound holds even if SIGTERM is handled
   }, graceMs);
   const code = await run.done;
   clearTimeout(timer);

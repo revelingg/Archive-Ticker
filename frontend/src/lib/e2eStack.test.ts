@@ -5,12 +5,13 @@ import { portFree, startStack, type Spec } from "./e2eStack";
 
 // Fake children: tiny node HTTP servers standing in for the launcher and the UI. "BOUND" is printed only after
 // listen() succeeds (the real children print uvicorn's "running on" line and Next's "Ready in").
-type Fake = { name?: boolean; bound?: boolean; exitOnEof?: boolean; crash?: number; exitAfterMs?: number; code?: number; delayMs?: number };
+type Fake = { name?: boolean; bound?: boolean; exitOnEof?: boolean; crash?: number; exitAfterMs?: number; code?: number; delayMs?: number; hang?: boolean; ignoreTerm?: boolean };
 const server = (port: number, o: Fake) => `
 const http = require("http");
 ${o.crash !== undefined ? `process.exit(${o.crash});` : ""}
 ${o.name ? `console.log("at_e2e_" + "a".repeat(32));` : ""}
-setTimeout(() => http.createServer((q, r) => { r.statusCode = 200; r.end("ok"); }).listen(${port}, "127.0.0.1", () => {
+${o.ignoreTerm ? `process.on("SIGTERM", () => {});` : ""}
+setTimeout(() => http.createServer((q, r) => { ${o.hang ? "return;" : ""} r.statusCode = 200; r.end("ok"); }).listen(${port}, "127.0.0.1", () => {
   ${o.bound === false ? "" : `console.log("BOUND ${port}");`}
   ${o.exitAfterMs ? `setTimeout(() => process.exit(${o.code ?? 2}), ${o.exitAfterMs});` : ""}
 }), ${o.delayMs ?? 0});
@@ -107,5 +108,21 @@ describe("startStack", () => {
     await expect(startStack(api(a, { exitOnEof: false }), ui(u, { crash: 1 }), 5_000, 800)).rejects.toThrow(
       /ui exited before it was ready[\s\S]*cleanup also failed: api did not stop/,
     );
+  });
+
+  it("bounds a readiness request that never answers", async () => {
+    const [a, u] = ports();
+    const t0 = Date.now();
+    await expect(startStack(api(a, { hang: true }), ui(u), 3_000, 800)).rejects.toThrow(/api was not ready/);
+    expect(Date.now() - t0).toBeLessThan(8_000);
+  });
+
+  it("hard-kills a launcher that ignores both EOF and SIGTERM, within the bound", async () => {
+    const [a, u] = ports();
+    const teardown = await startStack(api(a, { exitOnEof: false, ignoreTerm: true }), ui(u), 5_000, 800);
+    const t0 = Date.now();
+    await expect(teardown()).rejects.toThrow(/did not stop within/);
+    expect(Date.now() - t0).toBeLessThan(5_000);
+    expect(await portFree(a)).toBe(true);
   });
 });
