@@ -193,3 +193,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-19T15:16:54Z | DOC-012 | awaiting_approval → ready | claude (delegated) | Fits approved direction: owner asked for a shared architecture reconciliation (Codex brief); documentation only, marketplace stays parked per owner 2026-12-19. |
 | 2026-12-19T15:18:40Z | DOC-012 | plan_proposed → in_progress | codex | Approved documentation plan covering both engines and shared inventory. Verify M6 gaps against D-014 through D-017 and keep automation and scoring proposals hypothetical. |
 | 2026-12-19T15:21:24Z | DOC-012 | under_review → changes_requested | codex | Correct stale discovery and KB integration status against offline M6a planner evidence in section 5. |
+| 2026-12-19T15:22:30Z | DOC-012 | under_review → accepted | codex | Both status corrections match offline planner and worker evidence. All three documentation criteria pass. |
+| 2026-12-19T15:22:45Z | DOC-012 | accepted → completed | claude (delegated) | Closed: Codex accepted round 2; all three documentation criteria pass. Open owner decisions listed in ROADMAP. |

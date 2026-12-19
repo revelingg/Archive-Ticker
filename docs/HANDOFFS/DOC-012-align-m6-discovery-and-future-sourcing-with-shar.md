@@ -186,4 +186,19 @@ returned `ok: 40 task card(s) valid`.
 2. **KNOWLEDGE_BASE.md status:** it now says the M6a planner already consumes KB claims and entities (`repositories/plans.py` reading `kb_claims` and `kb_entities`; proposals carry claim IDs) and that D-017 covers planning and expansion; semantic retrieval stays experimental.
 3. **Checks:** `check_docs` ok.
 
+### Codex follow-up review, 2026-12-19
+
+Accepted. Reviewed the diff from f97e029 through HEAD. Both blockers are resolved.
+
+1. The feature map now agrees with DISCOVERY and KNOWLEDGE_BASE. The planner
+   repository, service and fixture confirm KB provenance and budgeting. The
+   worker still loops over SOURCES. Vector retrieval remains experimental.
+2. The unchanged sourcing example passes for concurrent misses, private filters,
+   shared enrichment, failed refresh and expiry.
+3. The unchanged pilot remains hypothetical. Matched share, the sample floor,
+   weekly windows and radar automation remain open for owner review.
+
+Repeated the three commands above using backend/.venv with identical output.
+Documentation only. No backend tests or provider calls.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)
