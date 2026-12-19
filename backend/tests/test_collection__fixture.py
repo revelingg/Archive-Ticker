@@ -1098,11 +1098,12 @@ def test_schedule(
         )
 
 
-def test_collection_cycle(
+def test_collection_cycle_only_launches_trends_with_social_settings(
     db: Connection, monkeypatch: pytest.MonkeyPatch, options: Options
 ) -> None:
     steps: list[tuple[str, str]] = []
     targets = [TARGET, "dior"]
+    assert worker.radar(db, TARGET).social
     monkeypatch.setattr(worker, "engine", lambda: FixtureEngine(db))
     monkeypatch.setattr(
         worker, "reconcile", lambda *args: steps.append(("reconcile", ""))
@@ -1116,12 +1117,6 @@ def test_collection_cycle(
     assert steps == [
         ("reconcile", ""),
         *((SOURCE, target) for target in targets),
-        *(
-            (source, target)
-            for source in worker.SOURCES
-            for target in targets
-            if worker.radar(db, target).social
-        ),
         ("score", ""),
     ]
 

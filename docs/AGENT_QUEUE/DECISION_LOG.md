@@ -198,3 +198,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-19T15:26:49Z | BE-015 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-19: 'Should searches run automatically within your budget caps? Yes' (D-018). M6b implements it offline; no paid runs. |
 | 2026-12-19T15:28:00Z | BE-015 | plan_proposed → in_progress | claude | Plan approved: radar = Trends only (DISCOVERY §6; cost vs $19 budget); social only for already-enabled seeds using their approved queries; fallback and auto-approval on new saves as proposed. |
 | 2026-12-19T15:35:16Z | BE-015 | under_review → changes_requested | claude | Radar Trends path passes; D-019 (owner, today) makes social niche-first: remove per-seed social dispatch from collection_cycle (Trends only), keep providers for the niche collector; test no social runs. |
+| 2026-12-19T15:38:11Z | BE-015 | under_review → accepted | claude | Trends-only scheduled collection verified; 179 tests; checks clean. |
+| 2026-12-19T15:38:11Z | BE-015 | accepted → completed | claude (delegated) | Closed under D-005; niche collector next. |

@@ -86,6 +86,19 @@ with engine().connect() as db:
 - **Follow-up before live scheduling** ? The approved social gate uses entity_social_settings existence. seed.py creates rows for every seeded entity, so all monitored seeds may qualify. This gate alone does not guarantee a small social subset. Verify coverage and costs before live use. Apply 0009 before running updated services.
 - **Docs updated** ? DISCOVERY, ARCHITECTURE section 11, DATABASE, API_CONTRACTS and .env.example. From root, `python scripts/check_docs.py` ? docs lint: ok (197 files checked). `python scripts/sanitize.py --all` ? sanitize: ok. No markers added.
 
+### D-019 revision after review
+
+Scheduled collection launches Google Trends only. The cycle regression test confirms social settings exist and asserts the exact dispatch sequence. Explicit provider paths and normalization remain available. No live calls. Docs updated in DISCOVERY, ARCHITECTURE and .env.example.
+
+From backend with the virtual environment on PATH
+
+- `ruff check` produced All checks passed!
+- `ruff format --check` produced 69 files already formatted
+- `mypy app tests` produced Success: no issues found in 59 source files
+- `alembic check` produced No new upgrade operations detected.
+- `pytest -q --tb=short --basetemp ".pytest_cache/be015-$([guid]::NewGuid())"` produced 179 passed, 1 warning in 47.80s including PostgreSQL. Starlette warns about deprecated httpx support in TestClient.
+- From root, `python scripts/check_docs.py` produced docs lint: ok (213 files checked). `python scripts/sanitize.py --all` produced sanitize: ok.
+
 ## 5. Review (written by reviewer: claude)
 
 - **Re-run:** pytest 179 passed, including PostgreSQL; `alembic upgrade head` (0009) on the dev DB, then `alembic check` clean.
@@ -97,4 +110,10 @@ with engine().connect() as db:
      - Make scheduled cycles collect **Trends only** from approved radar plans. Social and video collection must not run per seed.
      - Keep the social providers and normalisation in place, since the niche collector (the next card) reuses them, but don't dispatch them from `collection_cycle`.
      - Update DISCOVERY, ARCHITECTURE §11 and `.env.example` to match. Add a test that a scheduled cycle with social settings present launches no social or video runs.
+### Round 2 review (Claude)
+
+- **Re-run:** pytest 179 passed, including PostgreSQL; ruff and mypy clean; `alembic check` clean; docs lint ok.
+- **Diff:** `collection_cycle` now dispatches only `apify_google_trends` from approved radar plans. Social and video providers are kept but no longer dispatched (D-019). A regression test confirms that no social or video runs launch when social settings exist.
+- **Decision:** accepted. The niche-first social collector follows as its own card.
+
 ## 6. Closure (written by user, or recorded on the user's behalf)

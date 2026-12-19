@@ -61,7 +61,7 @@ name, alias and keyword checks see the preceding write. The seed runs separately
 with `python -m app.seed`. M3a adds `app.providers`, the collection service,
 and `app.worker`. Scoring uses the score job, scoring functions and score read services with the scores repository. Intelligence remains planned. The CLI and opt-in scheduler share
 one collection path. With `WORKER_SCHEDULE_ENABLED=true`, one job reconciles charges,
-refreshes all monitored Trends targets, then collects social snapshots and scores committed observations.
+refreshes all monitored Trends targets, then scores committed observations.
 The offline `python -m app.worker score` command uses the same workspace lock and
 [scoring rules](SCORING.md). Catalog, trends, dashboard and report routes read
 stored scores. Evidence reads resolve live references to honor deletions. The UTC
@@ -219,7 +219,7 @@ borrow each other's evidence:
 | Trend board ("what's trending and why") | Trend | **Delivered** | FE-004 to FE-007 (board, detail, Google Trends chart); BE-009 and BE-011 scoring; D-016 |
 | Fashion knowledge store | Shared | **Delivered** | BE-010 importer and store; about 8.5k cited claims imported |
 | Search planner (seeds + KB → searches, with provenance and budget) | Trend | **Delivered offline; live pending** | BE-012 and BE-013; no live OpenAI plan yet (O5 credits) |
-| Plan-driven collection (tiers: radar, focus, deep dive) | Trend | **Radar implemented offline** | Trends first, then existing social settings. Focus and deep dive remain future work. |
+| Plan-driven collection (tiers: radar, focus, deep dive) | Trend | **Radar implemented offline** | Scheduled runs use Google Trends only. Social and video discovery will sample the niche separately (D-019). Focus and deep dive remain future work. |
 | Niche discovery trigger (archive-fashion sampling) | Trend | **Experimental** | Local prototype only; a lead generator, not a score ([DISCOVERY.md](DISCOVERY.md) §8) |
 | Multilingual retrieval (lexical + vector) | Shared | **Experimental** | Local prototype (multilingual E5); model not adopted ([KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) §7) |
 | Witch Hunt (find a requested garment, optional size and price) | Sourcing | **Future, parked** | Owner decision of 2026-12-19: marketplace work waits for the trend board |

@@ -123,7 +123,7 @@ therefore runs in tiers:
 | Tier | Who | What runs each biweekly cycle | Approximate cost |
 |---|---|---|---|
 | **Radar** | Every seeded designer and creative director | Google Trends only, with up to 5 terms per run, plus related and rising queries | about $0.006 a run, or about $1–2 a cycle for everything |
-| **Focus** | Seeds whose radar momentum, rising queries or **creator spike** crossed a threshold, plus owner-pinned seeds | TikTok newest-first, Instagram hashtag posts, and Instagram keyword reels for the expanded queries | about $0.50–1.00 per seed |
+| **Focus** | Evidence-backed seeds or owner pins | Planned analysis of matches in the shared niche sample (D-019) | No per-seed social launches |
 | **Deep dive** | Candidates promoted in the last cycle | The focus set, plus named-item queries and language variants | Budgeted per candidate |
 
 Thresholds, the size of the focus set and the monthly budget are owner decisions. They
@@ -211,15 +211,14 @@ plan IDs. Rejected, retired and evidence-gated terms are excluded, including
 from fallback. Without eligible approvals, Trends uses the canonical name and
 aliases. The worker reports a skip when nothing remains.
 
-Trends runs first in groups of up to five. Only seeds with existing social
-settings also use Instagram hashtags and TikTok searches, with configured
-inputs as fallback. Seeding creates settings for every seeded entity, so this
-condition can include all monitored seeds. Each Actor launch requires budget
+Scheduled cycles launch only Google Trends, in groups of up to five terms.
+Seed settings never trigger social or video runs. D-019 reserves social
+discovery for a separate niche sample. Each Actor launch requires budget
 admission. A budget refusal stops launches and preserves completed writes.
 The scheduler never generates plans or calls OpenAI.
 
 RADAR_EMPTY_CYCLES is a positive integer (default 3). A complete cycle with
-no non-null term or social measurement increments the query streak once.
+no non-null Trends measurement for a term increments its query streak once.
 Group totals cannot rescue an empty term. A measurement resets the streak.
 Failures, skips, pending billing and replayed Trends deliveries leave the
 affected streak unchanged. A budget interruption skips all streak updates.

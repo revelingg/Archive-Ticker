@@ -21,19 +21,16 @@ def run_score() -> None:
 
 
 def collection_cycle(options: Options) -> None:
-    """Reconcile once, then refresh Trends for all targets before social collection."""
+    """Reconcile once, then refresh Trends for all monitored targets."""
     reconcile(engine().begin, options)
     with engine().begin() as db:
         targets = monitored(db)
         cycles = {target: Cycle(radar(db, target)) for target in targets}
-    for source in ("apify_google_trends", *SOURCES):
-        for target, cycle in cycles.items():
-            if source in SOURCES and not cycle.plan.social:
-                continue
-            scheduled(engine().begin, options, source, target, cycle)
-            if cycle.capped:
-                run_score()
-                return
+    for target, cycle in cycles.items():
+        scheduled(engine().begin, options, "apify_google_trends", target, cycle)
+        if cycle.capped:
+            run_score()
+            return
     with engine().begin() as db:
         for cycle in cycles.values():
             record_cycle(
