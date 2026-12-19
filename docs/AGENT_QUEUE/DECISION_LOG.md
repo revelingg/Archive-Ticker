@@ -196,3 +196,4 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-19T15:22:30Z | DOC-012 | under_review → accepted | codex | Both status corrections match offline planner and worker evidence. All three documentation criteria pass. |
 | 2026-12-19T15:22:45Z | DOC-012 | accepted → completed | claude (delegated) | Closed: Codex accepted round 2; all three documentation criteria pass. Open owner decisions listed in ROADMAP. |
 | 2026-12-19T15:26:49Z | BE-015 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-19: 'Should searches run automatically within your budget caps? Yes' (D-018). M6b implements it offline; no paid runs. |
+| 2026-12-19T15:28:00Z | BE-015 | plan_proposed → in_progress | claude | Plan approved: radar = Trends only (DISCOVERY §6; cost vs $19 budget); social only for already-enabled seeds using their approved queries; fallback and auto-approval on new saves as proposed. |
