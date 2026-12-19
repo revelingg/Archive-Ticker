@@ -39,6 +39,7 @@ import agent_queue as q  # noqa: E402
 MAX_REVIEW_ROUNDS = 3
 OWNER_STATES = {"assigned", "acknowledged", "in_progress", "changes_requested"}
 REVIEWER_STATES = {"review_requested", "under_review"}
+REQUESTER_STATES = {"plan_proposed"}
 
 PROMPT = """You are Codex, invoked headlessly by Claude through the queue dispatcher for task {id}.
 No human is watching this run and nobody can answer questions during it.
@@ -57,6 +58,9 @@ No human is watching this run and nobody can answer questions during it.
    - reviewer, status review_requested or under_review: move to under_review if needed,
      inspect the actual diff, re-run the checks, write section 5, and move to accepted or
      changes_requested.
+   - requester, status plan_proposed: review the owner's plan in section 2 against your
+     section 1 brief; write the decision in section 3; move to in_progress (approve, with
+     any conditions) or back to acknowledged (state exactly what must change).
 4. You may NOT record any user decision (never use --actor user). You may not commit, push,
    merge, reset, delete branches, install packages, or use the network in this repository.
    You MAY run `scripts/test_agent_queue.py`, and other test suites the task names. That suite
@@ -124,8 +128,10 @@ def main() -> None:
     path = q.card_path(a.id)
     meta, body = q.parse(path)
     status = meta.get("status", "")
+    # A Codex-requested task's plan is decided by Codex as requester (the owner never approves its own plan).
     role = ("owner" if meta.get("owner") == "codex" and status in OWNER_STATES else
-            "reviewer" if meta.get("reviewer") == "codex" and status in REVIEWER_STATES else "")
+            "reviewer" if meta.get("reviewer") == "codex" and status in REVIEWER_STATES else
+            "requester" if meta.get("requested_by") == "codex" and status in REQUESTER_STATES else "")
     if not role:
         q.die(f"{a.id}: nothing for Codex to do (status={status}, owner={meta.get('owner')}, "
               f"reviewer={meta.get('reviewer')}). Approve the plan or request review first.")

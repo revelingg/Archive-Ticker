@@ -119,6 +119,7 @@ the user to switch agents for routine handoffs.
     Commit first. Codex stops on uncommitted changes it did not make, and a clean
     tree keeps Codex's diff reviewable on its own.
   - The previous dispatch must have made progress.
+  - The dispatcher sends Codex as owner, reviewer, or (on a Codex-requested task in plan_proposed) requester to decide the plan.
   - Fewer than 3 change-request rounds. After 3, escalate instead of looping. A user
     de-escalation logged after the latest change request grants exactly one more round.
 - **While Codex runs, Claude edits nothing.** Run the dispatcher in the background
