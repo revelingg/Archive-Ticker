@@ -1,6 +1,6 @@
 # Discovery engine: from seeds to trends
 
-> **Status:** M6a planner implemented (offline; live plan pending O5 credits); M6b radar implemented offline, higher tiers and niche trigger pending · Last reviewed: 2026-12-19 (BE-015).
+> **Status:** M6a planner implemented (offline; live plan pending O5 credits); M6b radar implemented offline, higher tiers and niche trigger pending · Last reviewed: 2026-12-19 (BE-016).
 
 This document explains how Archive Ticker finds what is trending, starting only from its
 seeds. The owner's direction is in D-012, D-013 and D-014: discovery starts from the
@@ -151,7 +151,29 @@ the engine find what is moving?
 - **Conclusion:** creator seeds and query expansion are what make discovery work. The
   brand seed alone missed the trend.
 
-## 8. Experimental: niche sampling and the investigation trigger (not accepted behaviour)
+## 8. Weekly niche sampling (implemented offline, D-019)
+
+The worker divides 500 recent candidates per platform across NICHE_TAGS,
+defaulting to archivefashion, archivedesigner and designervintage. It never
+widens the search. It filters to the previous Monday-to-Monday UTC week,
+orders newest first and deduplicates platform IDs and explicit originalPostId
+links. Copies without those links can remain. Neither adapter establishes
+popularity under approved inputs, so the separate 100-post leads target
+reports a full shortfall. No lead enters the denominator.
+
+Caption and hashtag matches use case and accent folding, word boundaries,
+Japanese script, catalog names and aliases, KB names and current single-source
+or corroborated known_as claims including codes. A single four-digit year
+and one compatible creative director tenure can add a creator attribution.
+Ambiguous transition years get no inferred creator. Direct mentions stand
+independently. The lexical matcher can be replaced for future retrieval.
+
+Each entity's niche_share divides distinct matched posts by all distinct
+eligible posts on its platform. Below 300 is partial, as is any unproven
+coverage, including both current adapters. Local sorting cannot establish
+coverage. Empty samples yield NULL. Scoring remains pending.
+
+### Experimental investigation trigger
 
 The owner's local prototype explores discovery inside the **archive-fashion niche**, starting from
 `#archivefashion`. It is recorded here as **experimental lead generation**. It doesn't change any score, label,

@@ -1,6 +1,6 @@
 # Archive Ticker database
 
-> **Status:** v7, M4, KB-1 and M6a · Last reviewed: 2026-12-19 (BE-015). Owner: Codex.
+> **Status:** v7, M4, KB-1 and M6a · Last reviewed: 2026-12-19 (BE-016). Owner: Codex.
 
 [Specification](SPECIFICATION.md) §§7, 8.1 and
 24.19 define PostgreSQL as the source of truth, SQLAlchemy 2.x for mappings
@@ -260,6 +260,15 @@ text only where permitted. I(workspace_id, mention_type).
 ### Measurements and scores
 
 #### observations — Mixed
+
+Revision 0010 permits a workspace-scoped kb_entity_id for niche_share alone,
+exclusive of catalog and keyword subjects. The collection key includes the subject
+UUID. Each platform's final ingestion run stores the distinct weekly denominator,
+tags, coverage, truncation and both shortfalls in warnings_json. Its sampled
+observations carry mentions, sample_size and post IDs mapped to name, alias or
+claim UUIDs. The ratio is NULL (insufficient) for an empty sample. A successful
+tag or active run blocks a fresh cycle for that platform and week, including
+after interruption. Incomplete cycles require review before retry.
 Immutable measurement of a subject for one source, metric and time.
 
 **Proposed (Codex)** · `workspace_id?->workspaces, entity_id?->entities, keyword_id?->keywords, data_source_id->data_sources, source_record_id?->source_records, ingestion_run_id->ingestion_runs, metric_name, metric_value?:numeric, metric_unit, measured_at:timestamptz, collected_at:timestamptz, time_window_start?:timestamptz, time_window_end?:timestamptz, geography?, language?, methodology_version, signal_family, value_nature, quality_status, metadata_json, collection_key, revision:integer, supersedes_id?->observations, created_at:timestamptz`

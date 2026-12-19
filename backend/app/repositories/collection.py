@@ -29,7 +29,7 @@ class DeliveryConflict(ValueError):
 class Job:
     workspace: UUID
     source: UUID
-    entity: UUID
+    entity: UUID | None
     terms: list[str]
     run: UUID
     backfill: bool
@@ -38,6 +38,8 @@ class Job:
     provider_run_id: str | None = None
 
     inputs: Inputs = field(default_factory=dict)
+
+    niche_window: str | None = None
 
     def provenance(self, term: str | None = None) -> dict[str, list[str]]:
         ids = (
@@ -53,6 +55,9 @@ class Job:
             "entity_id": str(self.entity),
             "backfill": self.backfill,
         }
+        if self.niche_window:
+            del data["entity_id"]
+            data["niche_window"] = self.niche_window
         if self.inputs:
             data["plan_inputs"] = self.inputs
         if self.kind:
@@ -175,31 +180,8 @@ def reserve(
         reason = gate
     elif name.startswith("apify_") and source.provider_type != "apify":
         reason = "invalid_source"
-    elif source.provider_type == "apify":
-        # Only the total is shared across workspaces using the same provider account.
-        start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        spend = db.execute(
-            select(
-                func.sum(r.c.cost_estimate), func.count(), func.count(r.c.cost_estimate)
-            )
-            .join(s, r.c.data_source_id == s.c.id)
-            .where(
-                s.c.provider_type == "apify",
-                r.c.status != "skipped",
-                or_(
-                    r.c.started_at >= start,
-                    r.c.finished_at >= start,
-                    r.c.status.in_(["queued", "running"]),
-                    r.c.request_json["reserved"].as_boolean().is_(True),
-                ),
-            )
-        ).one()
-        if (
-            ceiling is None
-            or spend[1] != spend[2]
-            or (spend[0] or 0) + ceiling > budget
-        ):
-            reason = "rate_limited"
+    elif source.provider_type == "apify" and not affordable(db, now, ceiling, budget):
+        reason = "rate_limited"
     job = Job(
         w,
         source.id,
@@ -621,3 +603,28 @@ def settle_stale(
             cost_estimate=cost, request_json={**request, "reserved": False}
         )
     return db.execute(stmt).rowcount
+
+
+def affordable(
+    db: Connection, now: datetime, ceiling: Decimal | None, budget: Decimal
+) -> bool:
+    """Check account spend under the caller's admission lock."""
+    # Only the total is shared across workspaces using the same provider account.
+    start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    spend = db.execute(
+        select(func.sum(r.c.cost_estimate), func.count(), func.count(r.c.cost_estimate))
+        .join(s, r.c.data_source_id == s.c.id)
+        .where(
+            s.c.provider_type == "apify",
+            r.c.status != "skipped",
+            or_(
+                r.c.started_at >= start,
+                r.c.finished_at >= start,
+                r.c.status.in_(["queued", "running"]),
+                r.c.request_json["reserved"].as_boolean().is_(True),
+            ),
+        )
+    ).one()
+    return not (
+        ceiling is None or spend[1] != spend[2] or (spend[0] or 0) + ceiling > budget
+    )

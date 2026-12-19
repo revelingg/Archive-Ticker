@@ -442,6 +442,7 @@ source_records = sa.Table(
 observations = sa.Table(
     "observations",
     metadata,
+    sa.Column("kb_entity_id", sa.UUID),
     sa.Column("id", sa.UUID, primary_key=True),
     sa.Column(
         "workspace_id",
@@ -499,6 +500,12 @@ observations = sa.Table(
     sa.Column("value_nature", sa.Text, nullable=False),
     sa.Column("quality_status", sa.Text, nullable=False),
     sa.Column("metadata_json", JSONB, nullable=False),
+    sa.ForeignKeyConstraint(
+        ["workspace_id", "kb_entity_id"],
+        ["kb_entities.workspace_id", "kb_entities.id"],
+        name="fk_niche_subject",
+        ondelete="RESTRICT",
+    ),
     sa.Column("collection_key", sa.Text, nullable=False),
     sa.Column("revision", sa.Integer, nullable=False),
     sa.Column(
@@ -526,7 +533,7 @@ observations = sa.Table(
         name="ck_observations_nature",
     ),
     sa.CheckConstraint(
-        "entity_id IS NOT NULL OR keyword_id IS NOT NULL",
+        "((entity_id IS NOT NULL OR keyword_id IS NOT NULL) AND kb_entity_id IS NULL) OR (metric_name='niche_share' AND workspace_id IS NOT NULL AND kb_entity_id IS NOT NULL AND entity_id IS NULL AND keyword_id IS NULL)",
         name="ck_observations_subject",
     ),
     sa.CheckConstraint(

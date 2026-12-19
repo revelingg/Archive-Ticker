@@ -202,3 +202,5 @@ the reversal is logged as a new entry. Material decisions also get a record in
 | 2026-12-19T15:38:11Z | BE-015 | accepted → completed | claude (delegated) | Closed under D-005; niche collector next. |
 | 2026-12-19T15:38:59Z | BE-016 | awaiting_approval → ready | user (recorded by claude) | User 2026-12-19: 'ur simply scraping a fashion niche and seeing what designer is currently popping in the space' and 'social media posts should contribute to the score' (D-019). |
 | 2026-12-19T15:40:01Z | BE-016 | plan_proposed → in_progress | claude | Plan approved: shortfalls reported (no paid sorts or broadening), coverage-unproven means partial, default tags archivefashion/archivedesigner/designervintage (tunable), NULL for empty denominators. |
+| 2026-12-19T15:47:47Z | BE-016 | under_review → accepted | claude | 181 tests incl PostgreSQL; real-KB probe: JA aliases, eras, tenures, items recognised; ambiguity of common-word brands carried to the tag-pool card. |
+| 2026-12-19T15:47:47Z | BE-016 | accepted → completed | claude (delegated) | Closed under D-005. Tag pool (seed hashtags + outfit tags, rotation, ambiguity guard) next, pending owner budget choice. |

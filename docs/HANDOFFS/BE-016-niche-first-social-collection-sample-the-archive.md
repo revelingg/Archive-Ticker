@@ -72,23 +72,42 @@ add later sections below them.
 
 ## 4. Completion report (written by owner)
 
-- **Summary:**
-- **Files created / modified / deleted:**
-- **Diff (or how to view it):**
-- **Commands actually run and their results:**
-- **Tests not run and why:**
-- **Mocked / incomplete / unverified behavior:**
-- **Deviations from the approved plan:**
-- **Follow-up work:**
-- **Docs updated (or 'none needed: <reason>'), and `scripts/check_docs.py` result:**
-- **`scripts/sanitize.py --all` result, and any `sanitize: allow` markers added (with reasons):**
+- **Summary** - Weekly opt-in niche collection, scoped recognition and sampled shares. No scoring, vector, UI or provider access changes.
+- **Files and diff** - See `git diff` and `git status --short`. New backend files are alembic/versions/0010_niche.py, app/repositories/niche.py, app/services/niche.py and tests/test_niche.py. Changed worker, Apify settings, collection guard, observation model, offline DDL assertions, .env.example and docs. No deletions.
+- **Verification** - From backend with .venv/Scripts executables (the system python alias was inaccessible).
+  - `ruff check` - All checks passed!
+  - `ruff format --check` - 73 files already formatted
+  - `mypy app tests` - Success: no issues found in 62 source files
+  - `python -m pytest -q --tb=short --basetemp=".venv/pytest-$([guid]::NewGuid())"` - 181 passed, 1 warning in 48.09s (Starlette TestClient deprecation), including PostgreSQL. Initial run had 168 passes, 12 temporary directory permission errors and a DDL assertion failure. Used a fresh workspace temp directory and asserted the 0010 ALTER statements. An earlier targeted fixture failed on shell Unicode conversion, corrected with Unicode escapes.
+  - `alembic upgrade head --sql > $null` - exit 0. Checked head in a rolled-back PostgreSQL transaction using the following Python input. Output was "No new upgrade operations detected." Existing dev schema left unchanged.
+
+```python
+from alembic.config import Config
+from alembic import command
+from app.core.database import engine
+with engine().connect() as db:
+    tx=db.begin()
+    cfg=Config("alembic.ini")
+    cfg.attributes["connection"]=db
+    command.upgrade(cfg,"head")
+    command.check(cfg)
+    tx.rollback()
+```
+
+- **Limits and follow-up** - Synthetic responses only. Live calls await owner funding and configuration. Popular is unsupported on both approved input paths (100 shortfall each). Coverage remains unproven, so all nonempty shares are partial. Only explicit originalPostId detects copies. Era inference uses a single four-digit year and unique compatible tenure. A successful tag blocks same-week relaunch after interruption to avoid repeat charges. No automatic recovery of discarded captions. Review before live use.
+- **Plan** - Added migration 0010 for KB-only subjects. The final tag run holds the distinct denominator and sample diagnostics. No additional table or scoring changes.
+- **Docs updated** - DISCOVERY section 8, ARCHITECTURE section 11, DATABASE, DATA_POLICY. From root, `backend/.venv/Scripts/python scripts/check_docs.py` - docs lint: ok (213 files checked). `backend/.venv/Scripts/python scripts/sanitize.py --all` - sanitize: ok. No allow markers. `git diff --check` - no output.
 
 ## 5. Review (written by reviewer: claude)
 
-- **What was inspected (diff, files, commands re-run):**
-- **Acceptance criteria, one by one:**
-- **Docs current?** The affected docs are updated and the lint passes. Stale or contradicting docs are a blocking finding.
-- **Findings (blocking / non-blocking):**
-- **Decision:** accepted | changes_requested
-
+- **Re-run:** pytest 181 passed, including PostgreSQL; `alembic upgrade head` (0010) on the dev DB; `alembic check` clean.
+- **Real-KB recognition probe:** `repo.vocabulary` plus `lexical` over the live workspace (1,908 entities, 2,848 terms), on realistic captions:
+  - "アンダーカバー 2003 Scab jacket" → Undercover and the Undercover SS03 "Scab" collection (Japanese alias and era);
+  - "number (n)ine kurt cobain tee 2003" → Number (N)ine, Takahiro Miyashita (tenure) and Kurt Cobain;
+  - "Kris Van Assche era Dior Homme 2012" → Dior and Kris Van Assche, not Slimane;
+  - "sacai x nike ldwaffle" → the sacai, Nike and LDWaffle item;
+  - "Riot Riot Riot bomber" → the Raf Simons AW01 collection.
+- **Non-blocking finding (carried to the tag-pool card):** "undercover cop show, gucci gang song lyrics" matched Undercover and Gucci. Brand names that are common words need context (a hashtag form, niche or tag-pool context, or a fashion co-term) before counting. It's rare inside the niche tags BE-016 samples, but the owner's new request to add outfit tags would make it common.
+- **Accepted limits (documented by the owner of the work):** the popular sample is unsupported on both input paths (shortfall reported); all non-empty shares are `partial` until coverage is shown; reposts are caught only by an explicit `originalPostId`.
+- **Decision:** accepted.
 ## 6. Closure (written by user, or recorded on the user's behalf)

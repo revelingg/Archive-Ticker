@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** M4 and KB-1 backend + M5 slice frontend · Last reviewed: 2026-12-19 (BE-015). Compose runs
+> **Status:** M4 and KB-1 backend + M5 slice frontend · Last reviewed: 2026-12-19 (BE-016). Compose runs
 > PostgreSQL and the catalog API; the frontend runs as a local Node app. The worker runs separately with scheduling off by default. This document condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §8, §12, and §24, and the owner's
 > [MVP_HIGH_LEVEL_DESIGN.md](MVP_HIGH_LEVEL_DESIGN.md) as reconciled in D-007. The backend sections are
@@ -219,7 +219,8 @@ borrow each other's evidence:
 | Trend board ("what's trending and why") | Trend | **Delivered** | FE-004 to FE-007 (board, detail, Google Trends chart); BE-009 and BE-011 scoring; D-016 |
 | Fashion knowledge store | Shared | **Delivered** | BE-010 importer and store; about 8.5k cited claims imported |
 | Search planner (seeds + KB → searches, with provenance and budget) | Trend | **Delivered offline; live pending** | BE-012 and BE-013; no live OpenAI plan yet (O5 credits) |
-| Plan-driven collection (tiers: radar, focus, deep dive) | Trend | **Radar implemented offline** | Scheduled runs use Google Trends only. Social and video discovery will sample the niche separately (D-019). Focus and deep dive remain future work. |
+| Plan-driven collection (tiers: radar, focus, deep dive) | Trend | **Radar implemented offline** | Scheduled runs use Google Trends only. Social sampling runs separately (D-019). Focus and deep dive remain future work. |
+| Weekly niche sample | Trend | Implemented offline | With WORKER_SCHEDULE_ENABLED and NICHE_ENABLED, app.worker runs services/niche.py Mondays at 01:00 UTC. repositories/niche.py admits each tag under the shared Apify lock and writes sampled shares. No page-load launches or scoring. |
 | Niche discovery trigger (archive-fashion sampling) | Trend | **Experimental** | Local prototype only; a lead generator, not a score ([DISCOVERY.md](DISCOVERY.md) §8) |
 | Multilingual retrieval (lexical + vector) | Shared | **Experimental** | Local prototype (multilingual E5); model not adopted ([KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) §7) |
 | Witch Hunt (find a requested garment, optional size and price) | Sourcing | **Future, parked** | Owner decision of 2026-12-19: marketplace work waits for the trend board |

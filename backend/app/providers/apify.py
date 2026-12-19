@@ -39,6 +39,12 @@ class Options(BaseSettings):
     apify_tiktok_start_fee_usd: Decimal | None = Field(default=None, ge=0)
     apify_tiktok_margin_usd: Decimal | None = Field(default=None, ge=0)
 
+    niche_tags: tuple[str, ...] = (
+        "archivefashion",
+        "archivedesigner",
+        "designervintage",
+    )
+    niche_enabled: bool = False
     social_schedule: Literal["biweekly", "weekly", "daily"] = "biweekly"
     social_max_items: int = Field(default=20, ge=1)
     social_small_limit: int = Field(default=3, ge=1)

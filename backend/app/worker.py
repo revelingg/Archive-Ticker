@@ -40,6 +40,12 @@ def collection_cycle(options: Options) -> None:
     run_score()
 
 
+def niche_cycle(options: Options) -> None:
+    from app.services.niche import cycle
+
+    print(cycle(engine().begin, options, datetime.now(UTC)))
+
+
 def expire() -> None:
     with engine().begin() as db:
         print(redact(db))
@@ -136,6 +142,10 @@ def main() -> int:
         max_instances=1,
         coalesce=True,
     )
+    if options.niche_enabled:
+        scheduler.add_job(
+            niche_cycle, "cron", day_of_week="mon", hour=1, args=[options]
+        )
     scheduler.add_job(expire, "cron", hour=2)
     scheduler.start()
     return 0

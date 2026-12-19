@@ -23,6 +23,20 @@ def test_baseline_sql() -> None:
             constraint = f"CONSTRAINT uq_{table.name}_scope UNIQUE (workspace_id, id)"
             assert f"ALTER TABLE {table.name} ADD {constraint};" in sql
             ddl = ddl.replace(", " + constraint, "")
+        if table.name == "observations":
+            definition = str(
+                CreateColumn(table.c.kb_entity_id).compile(dialect=dialect())
+            )
+            assert f"ALTER TABLE observations ADD COLUMN {definition};" in sql
+            assert (
+                "ALTER TABLE observations DROP CONSTRAINT ck_observations_subject;"
+                in sql
+            )
+            assert "ALTER TABLE observations ADD CONSTRAINT fk_niche_subject" in sql
+            assert (
+                "ALTER TABLE observations ADD CONSTRAINT ck_observations_subject" in sql
+            )
+            ddl = ddl.replace(definition + ", ", "")
         if table.name == "search_plans":
             definition = str(CreateColumn(table.c.tenures).compile(dialect=dialect()))
             added = definition.replace(" NOT NULL", " DEFAULT '[]' NOT NULL")

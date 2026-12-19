@@ -1,6 +1,6 @@
 # Data policy
 
-> **Status:** Draft v1 · Last reviewed: 2026-12-17 (BE-013). Claude coordinates this document and
+> **Status:** Draft v1 · Last reviewed: 2026-12-19 (BE-016). Claude coordinates this document and
 > Codex validates its technical handling (specification §16.3). It condenses
 > [SPECIFICATION.md](SPECIFICATION.md) §4, §5, §6.1, §13, and §24.5. **No provider
 > is approved yet.** Enabling a provider is a security- and rights-sensitive decision
@@ -160,3 +160,16 @@ insufficient_quota or rate_limit_exceeded (429) release the reservation
 at zero tokens and cost. Ambiguous errors, timeouts, transport failures,
 5xx and other unknown usage retain the
 reservation through the UTC month. No live pricing defaults are supplied.
+
+## Weekly niche sampling (BE-016)
+
+Local research only. NICHE_ENABLED defaults off. Wait for owner activation
+of Starter and APIFY_MONTHLY_BUDGET_USD. APIFY_LIVE, credentials and Actor
+pricing remain required. The worker reports the sum of configured per-launch
+ceilings and checks remaining account budget before each tag. D-019 estimated
+about $3.80 weekly for 600 posts per platform at 2026-12-15 prices. Current
+approved inputs target 500 each and skip unsupported popular sorts.
+Use Instagram hashtag posts and TikTok video search on configured hashtags
+only. No paid filters. Discard captions, handles and author data after matching.
+Keep only post IDs for evidence, matched references and aggregate sampling
+metadata. No redistribution or commercial use.
